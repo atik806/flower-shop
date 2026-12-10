@@ -5,7 +5,8 @@ import Link from "next/link";
 import { ViewTransition } from "react";
 import { HeartIcon, StarIcon, TruckIcon } from "@/components/icons";
 import { formatPrice } from "@/lib/addons";
-import { fromPrice, type Product } from "@/lib/catalog";
+import { fromPrice } from "@/lib/catalog";
+import type { AdminProduct } from "@/lib/shop-data";
 import { toast, toggleWishlist, wishlistStore } from "@/lib/shop-state";
 
 export function Rating({ value, count, size = 13 }: { value: number; count?: number; size?: number }) {
@@ -43,7 +44,7 @@ export function WishlistButton({ slug, name, className = "" }: { slug: string; n
   );
 }
 
-export default function ProductCard({ product, priority = false }: { product: Product; priority?: boolean }) {
+export default function ProductCard({ product, priority = false }: { product: AdminProduct; priority?: boolean }) {
   const [main, hover] = product.images;
   return (
     <article className="group relative">
@@ -62,11 +63,16 @@ export default function ProductCard({ product, priority = false }: { product: Pr
           {hover && (
             <Image src={hover} alt="" fill sizes="(min-width: 1024px) 290px, 45vw" className="object-cover opacity-0 transition duration-700 group-hover:opacity-100" />
           )}
+          {product.soldOut && (
+            <span className="absolute inset-0 flex items-center justify-center bg-paper/55">
+              <span className="rounded-full bg-ink px-4 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-paper">Sold out</span>
+            </span>
+          )}
           {product.badge && (
             <span className="absolute left-3 top-3 rounded-full bg-white/92 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#8f4253] shadow-sm">{product.badge}</span>
           )}
           <span className="absolute inset-x-3 bottom-3 flex translate-y-0 items-center justify-center gap-2 bg-white/95 py-3 text-[11px] font-bold uppercase tracking-[0.14em] text-[#4a3b36] opacity-100 shadow-sm transition duration-300 md:translate-y-3 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100 md:group-focus-within:translate-y-0 md:group-focus-within:opacity-100">
-            Choose &amp; send
+            {product.soldOut ? "See details" : <>Choose &amp; send</>}
           </span>
         </div>
         <div className="pt-4">

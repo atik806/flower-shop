@@ -1,14 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ChevronRightIcon } from "@/components/icons";
 import { Reveal } from "@/components/motion";
-import ProductCard, { Rating } from "@/components/product-card";
-import { fromPrice, getProduct, products, relatedProducts, typeLabel } from "@/lib/catalog";
+import { Rating } from "@/components/product-card";
+import { fromPrice, getProduct, products } from "@/lib/catalog";
 import { reviewsFor, reviews as allReviews } from "@/lib/reviews";
 import { formatDate } from "@/lib/delivery";
-import ProductDetail from "./product-detail";
+import ProductShell from "./product-shell";
 
 export function generateStaticParams() {
   return products.map((product) => ({ slug: product.slug }));
@@ -50,11 +47,17 @@ function ProductSkeleton() {
 async function ProductContent({ params }: { params: PageProps<"/product/[slug]">["params"] }) {
   const { slug } = await params;
   const product = getProduct(slug);
-  if (!product) notFound();
+  // Not in the seed catalogue: it may be a product added in the admin (stored in the browser).
+  if (!product) {
+    return (
+      <div className="mx-auto max-w-[1240px] px-5 pb-20 pt-6 lg:px-8">
+        <ProductShell slug={slug} />
+      </div>
+    );
+  }
 
   const own = reviewsFor(slug);
   const reviews = own.length >= 3 ? own : [...own, ...allReviews.filter((review) => review.product !== slug)].slice(0, 4);
-  const related = relatedProducts(product);
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -76,14 +79,7 @@ async function ProductContent({ params }: { params: PageProps<"/product/[slug]">
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <div className="mx-auto max-w-[1240px] px-5 pb-20 pt-6 lg:px-8">
-        <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap items-center gap-1.5 text-xs text-subtle">
-          <Link href="/" className="hover:text-rose-ink">Home</Link>
-          <ChevronRightIcon size={12} />
-          <Link href={`/shop?type=${product.type}`} className="hover:text-rose-ink">{typeLabel(product.type)}</Link>
-          <ChevronRightIcon size={12} />
-          <span aria-current="page" className="text-ink">{product.name}</span>
-        </nav>
-        <ProductDetail slug={slug} />
+        <ProductShell slug={slug}>
 
         <section id="reviews" aria-labelledby="reviews-heading" className="mt-24">
           <Reveal className="flex flex-wrap items-end justify-between gap-4">
@@ -114,19 +110,7 @@ async function ProductContent({ params }: { params: PageProps<"/product/[slug]">
           </div>
         </section>
 
-        <section aria-labelledby="related-heading" className="mt-24">
-          <Reveal>
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-rose-ink">You may also like</p>
-            <h2 id="related-heading" className="display-font mt-2 text-3xl font-bold text-ink">More to love</h2>
-          </Reveal>
-          <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
-            {related.map((item, index) => (
-              <Reveal key={item.slug} delay={index * 70}>
-                <ProductCard product={item} />
-              </Reveal>
-            ))}
-          </div>
-        </section>
+        </ProductShell>
       </div>
     </>
   );

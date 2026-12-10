@@ -8,15 +8,18 @@ import DeliveryPicker from "@/components/delivery-picker";
 import { CameraIcon, CheckIcon, LeafIcon, ShieldIcon, TruckIcon } from "@/components/icons";
 import { flyToBasket } from "@/components/motion";
 import { Rating, WishlistButton } from "@/components/product-card";
-import { addons, formatPrice } from "@/lib/addons";
-import { getProduct, typeLabel, type Size } from "@/lib/catalog";
+import { formatPrice } from "@/lib/addons";
+import { typeLabel, type Size } from "@/lib/catalog";
+import { enabledAddons, findProduct, useShopData } from "@/lib/shop-data";
 import { addToCart, cartOpenStore, deliveryStore, linePrice, toast } from "@/lib/shop-state";
 
 const MESSAGE_LIMIT = 200;
 const messageIdeas = ["Happy birthday! Wishing you the most beautiful year.", "Happy anniversary, my love. Here's to forever.", "Thinking of you and sending love.", "Congratulations! So proud of you."];
 
 export default function ProductDetail({ slug }: { slug: string }) {
-  const product = getProduct(slug)!;
+  const data = useShopData();
+  // ProductShell only renders this when the product exists.
+  const product = findProduct(slug, data)!;
   const router = useRouter();
   const [imageIndex, setImageIndex] = useState(0);
   const [sizeId, setSizeId] = useState<Size["id"]>("deluxe");
@@ -28,23 +31,30 @@ export default function ProductDetail({ slug }: { slug: string }) {
   const delivery = deliveryStore.use();
 
   const size = product.sizes.find((item) => item.id === sizeId) ?? product.sizes[0];
-  const total = linePrice({ slug, sizeId, addons: selectedAddons });
-  const availableAddons = product.type === "combos" ? addons.filter((addon) => !addon.id.startsWith("chocolate-cake")) : addons;
+  const shopAddons = enabledAddons(data);
+  const availableAddons = product.type === "combos" ? shopAddons.filter((addon) => !addon.id.startsWith("chocolate-cake")) : shopAddons;
+  // Drop extras the admin switched off since they were picked.
+  const chosenAddons = selectedAddons.filter((id) => availableAddons.some((addon) => addon.id === id));
+  const total = linePrice({ slug, sizeId, addons: chosenAddons }, data);
+  const soldOut = !!product.soldOut;
+  const minFee = Math.min(...data.delivery.zones.map((zone) => zone.fee));
+  const freeZone = data.delivery.zones.find((zone) => zone.freeOver);
 
   const add = (thenCheckout: boolean) => {
+    if (soldOut) return;
     if (!delivery.date || !delivery.slot) {
       setDeliveryError("Please choose a delivery date and time.");
       deliveryRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
     setDeliveryError(undefined);
-    addToCart({ slug, sizeId, addons: selectedAddons, message: message.trim() });
+    addToCart({ slug, sizeId, addons: chosenAddons, message: message.trim() });
     if (thenCheckout) {
       router.push("/checkout");
       return;
     }
     flyToBasket(imageRef.current);
-    toast("Added to your basket", `${product.name} · ${size.label}${selectedAddons.length ? ` + ${selectedAddons.length} extra${selectedAddons.length > 1 ? "s" : ""}` : ""}`);
+    toast("Added to your basket", `${product.name} · ${size.label}${chosenAddons.length ? ` + ${chosenAddons.length} extra${chosenAddons.length > 1 ? "s" : ""}` : ""}`);
     window.setTimeout(() => cartOpenStore.set(true), 900);
   };
 
@@ -158,11 +168,12 @@ export default function ProductDetail({ slug }: { slug: string }) {
           </div>
         </section>
 
+        {availableAddons.length > 0 && (
         <section aria-labelledby="addons-heading" className="mt-8">
           <h2 id="addons-heading" className="text-xs font-bold uppercase tracking-[0.16em] text-ink">4. Make it extra special <span className="font-normal normal-case tracking-normal text-subtle">(optional)</span></h2>
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
             {availableAddons.map((addon) => {
-              const active = selectedAddons.includes(addon.id);
+              const active = chosenAddons.includes(addon.id);
               return (
                 <button
                   key={addon.id}
@@ -188,6 +199,7 @@ export default function ProductDetail({ slug }: { slug: string }) {
             })}
           </div>
         </section>
+        )}
 
         <div className="sticky bottom-0 z-10 -mx-5 mt-8 border-t border-line bg-paper/95 px-5 py-4 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
           <div className="flex items-end justify-between gap-4">
@@ -198,16 +210,20 @@ export default function ProductDetail({ slug }: { slug: string }) {
               </p>
             </div>
             <p className="text-right text-[11px] leading-4 text-subtle">
-              Delivery from ৳150
-              <br />
-              Free over ৳5,000 in Dhaka city
+              Delivery from {formatPrice(minFee)}
+              {freeZone && data.delivery.freeThreshold > 0 && (
+                <>
+                  <br />
+                  Free over {formatPrice(data.delivery.freeThreshold)} in {freeZone.label}
+                </>
+              )}
             </p>
           </div>
           <div className="mt-4 grid grid-cols-[1fr_auto] gap-3">
-            <button type="button" onClick={() => add(false)} className="press bg-rose py-4 text-xs font-bold uppercase tracking-[0.14em] text-white shadow-[0_10px_26px_rgba(165,82,97,0.28)] hover:bg-rose-dark">
-              Add to basket
+            <button type="button" onClick={() => add(false)} disabled={soldOut} className="press bg-rose py-4 text-xs font-bold uppercase tracking-[0.14em] text-white shadow-[0_10px_26px_rgba(165,82,97,0.28)] hover:bg-rose-dark disabled:cursor-not-allowed disabled:bg-line-strong disabled:shadow-none">
+              {soldOut ? "Sold out" : "Add to basket"}
             </button>
-            <button type="button" onClick={() => add(true)} className="press border border-line-strong px-5 py-4 text-xs font-bold uppercase tracking-[0.14em] text-ink hover:border-rose-ink hover:text-rose-ink">
+            <button type="button" onClick={() => add(true)} disabled={soldOut} className="press disabled:cursor-not-allowed disabled:opacity-40 border border-line-strong px-5 py-4 text-xs font-bold uppercase tracking-[0.14em] text-ink hover:border-rose-ink hover:text-rose-ink">
               Buy now
             </button>
           </div>

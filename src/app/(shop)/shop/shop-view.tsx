@@ -6,6 +6,8 @@ import { Dialog } from "@/components/dialog";
 import { CloseIcon, FilterIcon, SearchIcon } from "@/components/icons";
 import ProductCard from "@/components/product-card";
 import { colours, fromPrice, matchesQuery, occasions, productTypes, type Product } from "@/lib/catalog";
+import { formatClock } from "@/lib/delivery";
+import { enabledOccasions, enabledTypes, isTypeEnabled, sectionForType, sectionInfo, useShopData, visibleProducts, type ShopData } from "@/lib/shop-data";
 
 const sorts = [
   { id: "popular", label: "Most popular" },
@@ -63,36 +65,38 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
   );
 }
 
-function FilterPanel({ filters, toggle, set }: { filters: Filters; toggle: (key: "type" | "occasion" | "colour", value: string) => void; set: (patch: Partial<Filters>) => void }) {
+function FilterPanel({ filters, toggle, set, data, lockedOccasion }: { filters: Filters; toggle: (key: "type" | "occasion" | "colour", value: string) => void; set: (patch: Partial<Filters>) => void; data: ShopData; lockedOccasion?: string }) {
   return (
     <div className="space-y-8">
       <label className="flex cursor-pointer items-center justify-between gap-3 rounded-md bg-sage px-4 py-3">
         <span>
           <span className="block text-sm font-bold text-sage-ink">Same-day delivery</span>
-          <span className="block text-[11px] text-sage-muted">Order by 2 pm, arrives today</span>
+          <span className="block text-[11px] text-sage-muted">Order by {formatClock(data.delivery.cutoffMinutes)}, arrives today</span>
         </span>
         <input type="checkbox" checked={filters.sameDay} onChange={(e) => set({ sameDay: e.target.checked })} className="h-5 w-5 accent-[var(--sage-ink)]" />
       </label>
       <fieldset>
         <legend className="text-[10px] font-bold uppercase tracking-[0.18em] text-rose-ink">Flower type</legend>
         <div className="mt-3 flex flex-wrap gap-2">
-          {productTypes.map((t) => (
+          {enabledTypes(data).map((t) => (
             <Chip key={t.slug} active={filters.type.includes(t.slug)} onClick={() => toggle("type", t.slug)}>
               {t.label}
             </Chip>
           ))}
         </div>
       </fieldset>
+      {!lockedOccasion && (
       <fieldset>
         <legend className="text-[10px] font-bold uppercase tracking-[0.18em] text-rose-ink">Occasion</legend>
         <div className="mt-3 flex flex-wrap gap-2">
-          {occasions.map((o) => (
+          {enabledOccasions(data).map((o) => (
             <Chip key={o.slug} active={filters.occasion.includes(o.slug)} onClick={() => toggle("occasion", o.slug)}>
               {o.label}
             </Chip>
           ))}
         </div>
       </fieldset>
+      )}
       <fieldset>
         <legend className="text-[10px] font-bold uppercase tracking-[0.18em] text-rose-ink">Colour</legend>
         <div className="mt-3 flex flex-wrap gap-2">
@@ -118,7 +122,7 @@ function FilterPanel({ filters, toggle, set }: { filters: Filters; toggle: (key:
   );
 }
 
-export default function ShopView({ products, title, intro, lockedOccasion }: { products: Product[]; title?: string; intro?: string; lockedOccasion?: string }) {
+export default function ShopView({ title, intro, lockedOccasion }: { title?: string; intro?: string; lockedOccasion?: string }) {
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -133,6 +137,13 @@ export default function ShopView({ products, title, intro, lockedOccasion }: { p
     setQuery(filters.q);
   }
 
+  const data = useShopData();
+  const products = useMemo(
+    () => visibleProducts(data).filter((p) => !lockedOccasion || p.occasions.includes(lockedOccasion as Product["occasions"][number])),
+    [data, lockedOccasion],
+  );
+  const closedTypes = filters.type.filter((t) => !isTypeEnabled(t as Product["type"], data));
+  const occasionClosed = !!lockedOccasion && !data.occasions[lockedOccasion as Product["occasions"][number]];
   const results = useMemo(() => applyFilters(products, { ...filters, occasion: lockedOccasion ? [] : filters.occasion }), [products, filters, lockedOccasion]);
 
   const write = (next: Filters) => {
@@ -197,7 +208,7 @@ export default function ShopView({ products, title, intro, lockedOccasion }: { p
               <p className="text-sm font-bold text-ink">Filters</p>
               {activeCount > 0 && <button onClick={clearAll} className="text-xs font-semibold text-rose-ink">Clear all</button>}
             </div>
-            <FilterPanel filters={filters} toggle={toggle} set={set} />
+            <FilterPanel filters={filters} toggle={toggle} set={set} data={data} lockedOccasion={lockedOccasion} />
           </div>
         </aside>
 
@@ -240,8 +251,19 @@ export default function ShopView({ products, title, intro, lockedOccasion }: { p
             </div>
           ) : (
             <div className="animate-fade py-24 text-center">
-              <p className="display-font text-2xl font-semibold text-ink">Nothing matches just yet</p>
-              <p className="mt-2 text-sm text-muted">Try fewer filters, or search for “rose”, “orchid” or “cake”.</p>
+              {closedTypes.length > 0 || occasionClosed ? (
+                <>
+                  <p className="display-font text-2xl font-semibold text-ink">
+                    {occasionClosed ? "This collection is taking a break" : `${sectionInfo[sectionForType(closedTypes[0] as Product["type"]) ?? "plants"].label} are not available right now`}
+                  </p>
+                  <p className="mt-2 text-sm text-muted">Have a look at our fresh flowers instead. Same-day delivery across Dhaka.</p>
+                </>
+              ) : (
+                <>
+                  <p className="display-font text-2xl font-semibold text-ink">Nothing matches just yet</p>
+                  <p className="mt-2 text-sm text-muted">Try fewer filters, or search for “rose”, “orchid” or another flower.</p>
+                </>
+              )}
               <button onClick={clearAll} className="press mt-6 bg-rose px-6 py-3 text-xs font-bold uppercase tracking-[0.14em] text-white">Clear filters</button>
             </div>
           )}
@@ -253,7 +275,7 @@ export default function ShopView({ products, title, intro, lockedOccasion }: { p
           <p className="display-font text-2xl font-bold text-ink">Filters</p>
           <button onClick={() => setSheetOpen(false)} aria-label="Close filters" className="rounded-full p-2 hover:bg-blush"><CloseIcon /></button>
         </div>
-        <FilterPanel filters={filters} toggle={toggle} set={set} />
+        <FilterPanel filters={filters} toggle={toggle} set={set} data={data} lockedOccasion={lockedOccasion} />
         <div className="sticky bottom-0 -mx-6 mt-8 grid grid-cols-2 gap-3 border-t border-line bg-paper px-6 pt-4">
           <button onClick={clearAll} className="border border-line-strong py-3.5 text-xs font-bold uppercase tracking-widest text-ink">Clear</button>
           <button onClick={() => setSheetOpen(false)} className="bg-rose py-3.5 text-xs font-bold uppercase tracking-widest text-white">Show {results.length}</button>

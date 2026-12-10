@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { getOccasion, occasions, products } from "@/lib/catalog";
+import { getOccasion, occasions } from "@/lib/catalog";
 import ShopView, { ShopSkeleton } from "../../shop/shop-view";
 
 export function generateStaticParams() {
@@ -25,6 +25,5 @@ export default function OccasionPage({ params }: PageProps<"/occasions/[slug]">)
 async function OccasionContent({ params }: { params: PageProps<"/occasions/[slug]">["params"] }) {
   const occasion = getOccasion((await params).slug);
   if (!occasion) notFound();
-  const matching = products.filter((product) => product.occasions.includes(occasion.slug));
-  return <ShopView products={matching} title={`${occasion.label} flowers & gifts`} intro={occasion.intro} lockedOccasion={occasion.slug} />;
+  return <ShopView title={`${occasion.label} flowers & gifts`} intro={occasion.intro} lockedOccasion={occasion.slug} />;
 }
