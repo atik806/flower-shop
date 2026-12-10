@@ -1,7 +1,7 @@
 "use client";
 
-import { getAddon } from "@/lib/addons";
-import { getProduct, type Size } from "@/lib/catalog";
+import { type Size } from "@/lib/catalog";
+import { findAddon, findProduct, getShopData, unavailableReason, type ShopData } from "@/lib/shop-data";
 import { createStore } from "@/lib/store";
 
 export type CartLine = {
@@ -35,7 +35,12 @@ export type Order = {
   deliveryFee: number;
   surcharge: number;
   total: number;
+  /** Set by the admin (0 placed … 3 delivered). Without it the demo advances by time. */
+  status?: OrderStatus;
+  demo?: boolean;
 };
+
+export type OrderStatus = 0 | 1 | 2 | 3;
 
 export type Reminder = { id: string; name: string; occasion: string; date: string };
 
@@ -56,16 +61,27 @@ export function toast(title: string, body?: string) {
   window.setTimeout(() => toastStore.set((current) => current.filter((item) => item.id !== id)), 3800);
 }
 
-export function linePrice(line: Pick<CartLine, "slug" | "sizeId" | "addons">) {
-  const product = getProduct(line.slug);
+export function linePrice(line: Pick<CartLine, "slug" | "sizeId" | "addons">, data: ShopData = getShopData()) {
+  const product = findProduct(line.slug, data);
   const size = product?.sizes.find((item) => item.id === line.sizeId) ?? product?.sizes[0];
-  const addonTotal = line.addons.reduce((sum, id) => sum + (getAddon(id)?.price ?? 0), 0);
+  const addonTotal = line.addons.reduce((sum, id) => sum + (findAddon(id, data)?.price ?? 0), 0);
   return (size?.price ?? 0) + addonTotal;
 }
 
 export const cartCount = (lines: CartLine[]) => lines.reduce((sum, line) => sum + line.qty, 0);
-export const cartSubtotal = (lines: CartLine[]) => lines.reduce((sum, line) => sum + linePrice(line) * line.qty, 0);
-export const cartAllSameDay = (lines: CartLine[]) => lines.every((line) => getProduct(line.slug)?.sameDay ?? false);
+export const cartSubtotal = (lines: CartLine[], data: ShopData = getShopData()) => lines.reduce((sum, line) => sum + linePrice(line, data) * line.qty, 0);
+export const cartAllSameDay = (lines: CartLine[], data: ShopData = getShopData()) => lines.every((line) => findProduct(line.slug, data)?.sameDay ?? false);
+
+/** Why a basket line can't be ordered any more (product hidden, section off, sold out, add-on removed), or null. */
+export function lineProblem(line: CartLine, data: ShopData) {
+  const reason = unavailableReason(findProduct(line.slug, data), data);
+  if (reason) return reason;
+  const missing = line.addons.find((id) => {
+    const addon = findAddon(id, data);
+    return !addon || !addon.enabled || (addon.section && !data.sections[addon.section]);
+  });
+  return missing ? "One of the extras on this item is no longer available." : null;
+}
 
 export function addToCart(line: Omit<CartLine, "id" | "qty">, qty = 1) {
   cartStore.set((current) => {
@@ -97,10 +113,21 @@ export const findOrder = (id: string) => ordersStore.get().find((order) => order
 /** Demo tracking: status advances with time since the order was placed. */
 export const orderSteps = ["Order placed", "Being arranged", "Out for delivery", "Delivered"] as const;
 
-export function orderProgress(order: Order, now = Date.now()) {
+export function orderProgress(order: Order, now = Date.now()): OrderStatus {
+  if (order.status !== undefined) return order.status;
   const minutes = (now - new Date(order.placedAt).getTime()) / 60000;
   if (minutes < 2) return 0;
   if (minutes < 6) return 1;
   if (minutes < 12) return 2;
   return 3;
 }
+
+/** Admin: set an order's status. Updates the customer's confirmation and tracking pages too. */
+export function updateOrderStatus(id: string, status: OrderStatus) {
+  const apply = (orders: Order[]) => orders.map((order) => (order.id === id ? { ...order, status } : order));
+  if (ordersStore.get().some((order) => order.id === id)) ordersStore.set(apply);
+  else demoOrdersStore.set((orders) => (orders ? apply(orders) : orders));
+}
+
+/** Sample orders so the admin isn't empty. Kept apart from the customer's own orders. */
+export const demoOrdersStore = createStore<Order[] | null>("lumiere-demo-orders", null);
