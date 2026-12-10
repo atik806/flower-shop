@@ -33,16 +33,35 @@ starts reloading in a loop. Stop the dev server first, or restart it after the b
 | `/track` | Order lookup by order number + sender's or recipient's mobile |
 | `/account` | Orders (reorder), wishlist, saved addresses, occasion reminders |
 | `/delivery`, `/care`, `/faq`, `/contact`, `/about` | Info pages |
-| `/admin` | The original admin mock-up (unchanged) |
+| `/admin` | Admin panel: overview, orders, products, sections & payments, delivery & add-ons, store content (see below) |
+
+## Admin panel
+
+Open `/admin` and enter the demo passcode **`lumiere-admin`**. This lock is for demos only and is not real security.
+
+| Page | What you can do |
+|---|---|
+| Overview | Today's orders and sales, open orders, orders by status, best sellers, sold-out and hidden products |
+| Orders | Search and filter orders, open one to see the items, card message and address, and move it through Placed → Arranging → Out for delivery → Delivered. The customer's `/order` and `/track` pages follow along |
+| Products | Add, edit, hide or mark sold out. You can change names, sizes and prices, photos (from the library or uploaded), occasions, colours and badges. Products you added can be deleted |
+| Sections & payments | Switch **Cakes & gifts** and **Plants** on or off, along with their menu items, products, filters and gift extras. Also show or hide occasions, and turn payment methods on or off |
+| Delivery & add-ons | Same-day cut-off, notice time, free-delivery threshold, zones (areas, fee, cash on delivery) and time slots, plus add-on names, prices and on/off |
+| Store content | Announcement bar, home hero (text and photo) and contact details |
+
+"Reset demo data…" in the sidebar puts everything back to the original values.
+
+**Demo storage.** Admin changes are saved in this browser's `localStorage` under the key `lumiere-shop-data`. They show on the shop in the same browser, and other open tabs update live. Other visitors and devices don't see them yet. The admin lists orders placed in this browser plus 8 sample orders.
+
+**Moving to a database.** Every read and write goes through `src/lib/shop-data.ts`. For orders, it's `ordersStore`, `demoOrdersStore` and `updateOrderStatus` in `src/lib/shop-state.ts`. Reimplement those (for example with Supabase and server actions) and replace the passcode with real sign-in. The pages don't need to change.
 
 ## Demo rules worth knowing
 
-- **Same-day cut-off** is 2 pm Dhaka time, and slots need 3 hours' notice (`src/lib/delivery.ts`).
+- **Same-day cut-off** defaults to 2 pm Dhaka time, and slots need 3 hours' notice. Both can be changed in the admin; the defaults are in `defaultDelivery` in `src/lib/delivery.ts`.
 - **Delivery fees**: central Dhaka ৳150, outer areas ৳300. Free in Dhaka city over ৳5,000. Midnight slot +৳300.
   Cash on delivery is only offered in central areas.
 - **Phone validation** accepts Bangladeshi mobiles (`01[3-9]` + 8 digits, with or without `+880`).
-- **Order status** moves forward on its own for the demo: arranged after 2 min, out for delivery after
-  6 min, delivered after 12 min.
+- **Order status** moves forward on its own for the demo (arranged after 2 min, out for delivery after
+  6 min, delivered after 12 min) until the admin sets it by hand.
 - To reset everything, clear the site's `localStorage` (all keys start with `lumiere-`).
 
 ## Placeholder content
@@ -56,6 +75,8 @@ illustrative. Replace them before using this for a real shop.
 - `src/lib/catalog.ts`: products, occasions, types, colours, search
 - `src/lib/delivery.ts`: zones, slots, cut-off, Dhaka-time date helpers
 - `src/lib/addons.ts`: add-ons and `formatPrice`
+- `src/lib/shop-data.ts`: everything the admin controls (products, sections, delivery, add-ons, payments, content)
+- `src/app/admin/`: the admin panel
 - `src/lib/store.ts`, `src/lib/shop-state.ts`: `localStorage`-backed stores (basket, wishlist, delivery choice, orders, reminders, toasts)
 - `src/components/`: header (mega menu, search), footer, basket drawer, dialogs, product card, delivery picker, motion helpers
 - `src/app/(shop)/`: storefront pages sharing one header and footer layout
