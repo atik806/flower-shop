@@ -5,12 +5,17 @@ import { useState } from "react";
 import { TruckIcon } from "@/components/icons";
 import OrderTimeline from "@/components/order-timeline";
 import { formatDate, getSlot, normalizeBdPhone } from "@/lib/delivery";
-import { findOrder, type Order } from "@/lib/shop-state";
+import { useShopData } from "@/lib/shop-data";
+import { findOrder, ordersStore, type Order } from "@/lib/shop-state";
 
 export default function TrackView() {
   const [id, setId] = useState("");
   const [phone, setPhone] = useState("");
-  const [result, setResult] = useState<Order | null>(null);
+  const [found, setResult] = useState<Order | null>(null);
+  const orders = ordersStore.use();
+  const { contact } = useShopData().content;
+  // Re-read the saved order so status changes made in the admin show up live.
+  const result = found ? (orders.find((order) => order.id === found.id) ?? found) : null;
   const [error, setError] = useState("");
 
   const submit = (event: React.FormEvent) => {
@@ -61,7 +66,7 @@ export default function TrackView() {
         </section>
       )}
       <p className="mt-12 text-sm text-muted">
-        Need help? Call <strong className="text-ink">09612-345678</strong> or message us on WhatsApp, 9 am to 10 pm every day.
+        Need help? Call <strong className="text-ink">{contact.phone}</strong> or message us on WhatsApp {contact.whatsapp}, {contact.hours}.
       </p>
     </div>
   );

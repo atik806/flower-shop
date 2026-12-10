@@ -9,36 +9,58 @@ import { Dialog } from "@/components/dialog";
 import { BagIcon, ChevronDownIcon, CloseIcon, HeartIcon, MenuIcon, SearchIcon, UserIcon } from "@/components/icons";
 import ThemeToggle from "@/components/theme-toggle";
 import { formatPrice } from "@/lib/addons";
-import { fromPrice, matchesQuery, occasions, products, productTypes } from "@/lib/catalog";
+import { fromPrice } from "@/lib/catalog";
+import { formatClock } from "@/lib/delivery";
+import { enabledOccasions, enabledTypes, searchProducts, useShopData, type ShopData } from "@/lib/shop-data";
 import { cartCount, cartOpenStore, cartStore, wishlistStore } from "@/lib/shop-state";
 
-const menus = [
-  {
-    label: "Occasions",
-    href: "/shop",
-    columns: [{ title: "Send flowers for", links: occasions.map((o) => ({ label: o.label, href: `/occasions/${o.slug}` })) }],
-    feature: { title: "Midnight surprise", text: "Delivered between 11:30 pm and 12:30 am, anywhere in Dhaka city.", href: "/occasions/anniversary", image: "/products/anniversary-cake-roses.jpg" },
-  },
-  {
-    label: "Flowers",
-    href: "/shop",
-    columns: [
-      { title: "By flower", links: productTypes.filter((t) => !["plants", "combos"].includes(t.slug)).map((t) => ({ label: t.label, href: `/shop?type=${t.slug}` })) },
-      { title: "By colour", links: ["red", "pink", "white", "yellow"].map((c) => ({ label: `${c[0].toUpperCase()}${c.slice(1)} flowers`, href: `/shop?colour=${c}` })) },
-    ],
-    feature: { title: "Same-day picks", text: "Order by 2 pm and it arrives today.", href: "/shop?sameDay=1", image: "/products/crimson-promise.jpg" },
-  },
-  {
-    label: "Cakes & gifts",
-    href: "/shop?type=combos",
-    columns: [{ title: "Gifts", links: [{ label: "Flowers & cake", href: "/shop?type=combos" }, { label: "Birthday combos", href: "/occasions/birthday" }, { label: "Anniversary combos", href: "/occasions/anniversary" }, { label: "Gifts for Ammu", href: "/occasions/mothers-day" }] }],
-    feature: { title: "Birthday Roses & Cake", text: "Our most-loved combo, with your message piped on the cake.", href: "/product/birthday-roses-cake", image: "/products/birthday-roses-cake.jpg" },
-  },
-  { label: "Plants", href: "/shop?type=plants" },
-  { label: "Track order", href: "/track" },
-];
+type Menu = {
+  label: string;
+  href: string;
+  columns?: { title: string; links: { label: string; href: string }[] }[];
+  feature?: { title: string; text: string; href: string; image: string };
+};
 
-function MegaMenu({ menu, onNavigate }: { menu: (typeof menus)[number]; onNavigate: () => void }) {
+function buildMenus(data: ShopData): Menu[] {
+  const cutoff = formatClock(data.delivery.cutoffMinutes);
+  const menus: Menu[] = [
+    {
+      label: "Occasions",
+      href: "/shop",
+      columns: [{ title: "Send flowers for", links: enabledOccasions(data).map((o) => ({ label: o.label, href: `/occasions/${o.slug}` })) }],
+      feature: data.delivery.slots.some((slot) => slot.id === "midnight" && slot.enabled)
+        ? { title: "Midnight surprise", text: "Delivered between 11:30 pm and 12:30 am, anywhere in Dhaka city.", href: "/occasions/anniversary", image: "/products/anniversary-cake-roses.jpg" }
+        : { title: "Just because", text: "No reason needed. Our florists' seasonal picks.", href: "/occasions/just-because", image: "/products/garden-party.jpg" },
+    },
+    {
+      label: "Flowers",
+      href: "/shop",
+      columns: [
+        { title: "By flower", links: enabledTypes(data).filter((t) => !["plants", "combos"].includes(t.slug)).map((t) => ({ label: t.label, href: `/shop?type=${t.slug}` })) },
+        { title: "By colour", links: ["red", "pink", "white", "yellow"].map((c) => ({ label: `${c[0].toUpperCase()}${c.slice(1)} flowers`, href: `/shop?colour=${c}` })) },
+      ],
+      feature: { title: "Same-day picks", text: `Order by ${cutoff} and it arrives today.`, href: "/shop?sameDay=1", image: "/products/crimson-promise.jpg" },
+    },
+  ];
+  if (data.sections.cakesGifts) {
+    const occasionLinks = [
+      { label: "Birthday combos", href: "/occasions/birthday", slug: "birthday" },
+      { label: "Anniversary combos", href: "/occasions/anniversary", slug: "anniversary" },
+      { label: "Gifts for Ammu", href: "/occasions/mothers-day", slug: "mothers-day" },
+    ].filter((link) => data.occasions[link.slug as keyof ShopData["occasions"]]);
+    menus.push({
+      label: "Cakes & gifts",
+      href: "/shop?type=combos",
+      columns: [{ title: "Gifts", links: [{ label: "Flowers & cake", href: "/shop?type=combos" }, ...occasionLinks.map(({ label, href }) => ({ label, href }))] }],
+      feature: { title: "Birthday Roses & Cake", text: "Our most-loved combo, with your message piped on the cake.", href: "/product/birthday-roses-cake", image: "/products/birthday-roses-cake.jpg" },
+    });
+  }
+  if (data.sections.plants) menus.push({ label: "Plants", href: "/shop?type=plants" });
+  menus.push({ label: "Track order", href: "/track" });
+  return menus;
+}
+
+function MegaMenu({ menu, onNavigate }: { menu: Menu; onNavigate: () => void }) {
   if (!menu.columns) return null;
   return (
     <div className="animate-drop absolute left-1/2 top-full z-50 w-[min(760px,92vw)] -translate-x-1/2 pt-3">
@@ -76,7 +98,9 @@ function MegaMenu({ menu, onNavigate }: { menu: (typeof menus)[number]; onNaviga
 function SearchDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
-  const results = useMemo(() => (query.trim() ? products.filter((p) => matchesQuery(p, query)).slice(0, 5) : []), [query]);
+  const data = useShopData();
+  const results = useMemo(() => (query.trim() ? searchProducts(query, data).slice(0, 5) : []), [query, data]);
+  const popular = ["Red roses", "Birthday", "Orchids", ...(data.sections.cakesGifts ? ["Flowers & cake"] : []), "Sympathy", ...(data.sections.plants ? ["Plants"] : [])];
   const go = (href: string) => {
     onClose();
     setQuery("");
@@ -121,7 +145,7 @@ function SearchDialog({ open, onClose }: { open: boolean; onClose: () => void })
         <div className="mt-5">
           <p className="text-xs text-subtle">{query.trim() ? "No matches yet. Try “rose”, “orchid” or “cake”." : "Popular searches"}</p>
           <div className="mt-3 flex flex-wrap gap-2">
-            {["Red roses", "Birthday", "Orchids", "Flowers & cake", "Sympathy", "Plants"].map((term) => (
+            {popular.map((term) => (
               <button key={term} type="button" onClick={() => setQuery(term)} className="rounded-full border border-line px-4 py-2 text-xs font-semibold text-muted hover:border-rose-ink hover:text-rose-ink">
                 {term}
               </button>
@@ -134,6 +158,13 @@ function SearchDialog({ open, onClose }: { open: boolean; onClose: () => void })
 }
 
 function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const data = useShopData();
+  const shopLinks = [
+    ["All flowers", "/shop"],
+    ["Same-day delivery", "/shop?sameDay=1"],
+    ...(data.sections.cakesGifts ? [["Flowers & cake", "/shop?type=combos"]] : []),
+    ...(data.sections.plants ? [["Plants", "/shop?type=plants"]] : []),
+  ];
   return (
     <Dialog open={open} onClose={onClose} label="Menu" variant="left" className="p-6">
       <div className="flex items-center justify-between">
@@ -148,7 +179,7 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
         <div>
           <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-rose-ink">Shop</p>
           <ul className="mt-3 space-y-1">
-            {[["All flowers", "/shop"], ["Same-day delivery", "/shop?sameDay=1"], ["Flowers & cake", "/shop?type=combos"], ["Plants", "/shop?type=plants"]].map(([label, href]) => (
+            {shopLinks.map(([label, href]) => (
               <li key={href}>
                 <Link onClick={onClose} href={href} className="block py-2 text-lg text-ink">
                   {label}
@@ -160,7 +191,7 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
         <div>
           <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-rose-ink">Occasions</p>
           <ul className="mt-3 grid grid-cols-2 gap-x-4">
-            {occasions.map((o) => (
+            {enabledOccasions(data).map((o) => (
               <li key={o.slug}>
                 <Link onClick={onClose} href={`/occasions/${o.slug}`} className="block py-2 text-sm text-muted">
                   {o.label}
@@ -183,6 +214,8 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
 
 export default function SiteHeader() {
   const pathname = usePathname();
+  const data = useShopData();
+  const menus = useMemo(() => buildMenus(data), [data]);
   const cart = cartStore.use();
   const wishlist = wishlistStore.use();
   const count = cartCount(cart);
@@ -218,9 +251,12 @@ export default function SiteHeader() {
     <header className={`sticky top-0 z-40 border-b transition-[box-shadow,background-color] duration-300 ${scrolled ? "border-line bg-paper/92 shadow-[0_8px_30px_rgba(60,35,30,0.07)] backdrop-blur-md" : "border-transparent bg-paper"}`}>
       <div className="bg-bark px-4 py-2 text-center text-[11px] font-semibold tracking-[0.06em] text-[#f9eee8]">
         <CutoffNotice />
-        <span className="hidden md:inline">
-          <span className="mx-3 text-[#e7aab0]">•</span>Free delivery in Dhaka city on orders over ৳5,000
-        </span>
+        {data.content.announcement.trim() && (
+          <span className="hidden md:inline">
+            <span className="mx-3 text-[#e7aab0]">•</span>
+            {data.content.announcement}
+          </span>
+        )}
       </div>
       <div className="mx-auto flex max-w-[1240px] items-center justify-between gap-3 px-4 py-3 sm:px-5 lg:px-8">
         <div className="flex items-center gap-1">

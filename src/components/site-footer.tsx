@@ -1,18 +1,36 @@
+"use client";
+
 import Link from "next/link";
 import { ChatIcon, MailIcon, PhoneIcon, PinIcon } from "@/components/icons";
 import NewsletterForm from "@/components/newsletter-form";
-import { occasions } from "@/lib/catalog";
+import { enabledOccasions, useShopData, type ShopData } from "@/lib/shop-data";
 
-const columns = [
-  { title: "Shop", links: [["All flowers", "/shop"], ["Same-day delivery", "/shop?sameDay=1"], ["Roses", "/shop?type=roses"], ["Flowers & cake", "/shop?type=combos"], ["Plants", "/shop?type=plants"]] },
-  { title: "Occasions", links: occasions.slice(0, 6).map((o) => [o.label, `/occasions/${o.slug}`]) },
+const buildColumns = (data: ShopData) => [
+  {
+    title: "Shop",
+    links: [
+      ["All flowers", "/shop"],
+      ["Same-day delivery", "/shop?sameDay=1"],
+      ["Roses", "/shop?type=roses"],
+      ...(data.sections.cakesGifts ? [["Flowers & cake", "/shop?type=combos"]] : []),
+      ...(data.sections.plants ? [["Plants", "/shop?type=plants"]] : []),
+    ],
+  },
+  { title: "Occasions", links: enabledOccasions(data).slice(0, 6).map((o) => [o.label, `/occasions/${o.slug}`]) },
   { title: "Help", links: [["Track your order", "/track"], ["Delivery information", "/delivery"], ["Flower care", "/care"], ["FAQ", "/faq"], ["Contact us", "/contact"]] },
   { title: "Lumiere", links: [["Our story", "/about"], ["Your account", "/account"], ["Wishlist", "/account#wishlist"]] },
 ];
 
-const payments = ["bKash", "Nagad", "Visa", "Mastercard", "Cash on delivery"];
-
 export default function SiteFooter() {
+  const data = useShopData();
+  const columns = buildColumns(data);
+  const { contact } = data.content;
+  const payments = [
+    ...(data.payments.bkash ? ["bKash"] : []),
+    ...(data.payments.nagad ? ["Nagad"] : []),
+    ...(data.payments.card ? ["Visa", "Mastercard"] : []),
+    ...(data.payments.cod ? ["Cash on delivery"] : []),
+  ];
   return (
     <footer className="bg-bark text-[#f9eee8]">
       <div className="mx-auto max-w-[1240px] px-5 pb-10 pt-16 lg:px-8">
@@ -23,10 +41,10 @@ export default function SiteFooter() {
             </p>
             <p className="mt-3 max-w-[300px] text-sm leading-6 text-[#cfbdb5]">Hand-tied flowers, cakes and plants, delivered across Dhaka by our own riders since 2019.</p>
             <ul className="mt-6 space-y-2.5 text-sm text-[#cfbdb5]">
-              <li className="flex items-center gap-3"><PhoneIcon size={16} className="text-[#e7aab0]" /> 09612-345678 (9 am – 10 pm)</li>
-              <li className="flex items-center gap-3"><ChatIcon size={16} className="text-[#e7aab0]" /> WhatsApp +880 1700-000000</li>
-              <li className="flex items-center gap-3"><MailIcon size={16} className="text-[#e7aab0]" /> hello@lumiere.example</li>
-              <li className="flex items-center gap-3"><PinIcon size={16} className="text-[#e7aab0]" /> Studio: Road 11, Banani, Dhaka</li>
+              {contact.phone && <li className="flex items-center gap-3"><PhoneIcon size={16} className="text-[#e7aab0]" /> {contact.phone}{contact.hours && ` (${contact.hours})`}</li>}
+              {contact.whatsapp && <li className="flex items-center gap-3"><ChatIcon size={16} className="text-[#e7aab0]" /> WhatsApp {contact.whatsapp}</li>}
+              {contact.email && <li className="flex items-center gap-3"><MailIcon size={16} className="text-[#e7aab0]" /> {contact.email}</li>}
+              {contact.address && <li className="flex items-center gap-3"><PinIcon size={16} className="text-[#e7aab0]" /> Studio: {contact.address}</li>}
             </ul>
           </div>
           <div className="grid grid-cols-2 gap-10 sm:grid-cols-4">
