@@ -6,14 +6,15 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import DeliveryPicker from "@/components/delivery-picker";
 import { BagIcon, CheckIcon, ShieldIcon } from "@/components/icons";
-import { formatPrice, getAddon } from "@/lib/addons";
-import { getProduct } from "@/lib/catalog";
-import { deliveryFee, formatDate, getSlot, normalizeBdPhone, relativeDayLabel, zoneForArea, zones } from "@/lib/delivery";
+import { formatPrice } from "@/lib/addons";
+import { deliveryFee, formatDate, getSlot, normalizeBdPhone, relativeDayLabel, zoneForArea } from "@/lib/delivery";
+import { findAddon, findProduct, useShopData } from "@/lib/shop-data";
 import {
   cartAllSameDay,
   cartStore,
   cartSubtotal,
   deliveryStore,
+  lineProblem,
   linePrice,
   newOrderId,
   ordersStore,
@@ -57,17 +58,22 @@ export default function CheckoutView() {
   const [errors, setErrors] = useState<Errors>({});
   const [recipient, setRecipient] = useState<Recipient>({ name: "", phone: "", area: "", address: "", landmark: "" });
   const [sender, setSender] = useState<Sender>({ name: "", phone: "", email: "", anonymous: false });
-  const [payment, setPayment] = useState<Order["payment"]>("bkash");
+  const [paymentChoice, setPayment] = useState<Order["payment"]>("bkash");
   const [agreed, setAgreed] = useState(false);
   const [placing, setPlacing] = useState(false);
   const topRef = useRef<HTMLDivElement>(null);
 
-  const subtotal = cartSubtotal(lines);
-  const zone = zoneForArea(recipient.area);
-  const fee = deliveryFee(zone, subtotal);
-  const surcharge = getSlot(delivery.slot ?? undefined)?.surcharge ?? 0;
+  const data = useShopData();
+  const cfg = data.delivery;
+  const methods = paymentMethods.filter((method) => data.payments[method.id]);
+  const payment = methods.some((method) => method.id === paymentChoice) ? paymentChoice : (methods[0]?.id ?? paymentChoice);
+  const subtotal = cartSubtotal(lines, data);
+  const zone = zoneForArea(recipient.area, cfg);
+  const fee = deliveryFee(zone, subtotal, cfg);
+  const surcharge = getSlot(delivery.slot ?? undefined, cfg)?.surcharge ?? 0;
   const total = subtotal + fee + surcharge;
-  const allSameDay = cartAllSameDay(lines);
+  const allSameDay = cartAllSameDay(lines, data);
+  const problemCount = lines.filter((line) => lineProblem(line, data)).length;
 
   if (!hydrated) {
     return (
@@ -97,6 +103,7 @@ export default function CheckoutView() {
   const validate = (index: number): Errors => {
     const e: Errors = {};
     if (index === 0) {
+      if (problemCount > 0) e.items = "Some items in your basket are no longer available.";
       if (!delivery.date || !delivery.slot) e.delivery = "Choose a delivery date and time slot.";
       if (recipient.name.trim().length < 2) e.rName = "Enter the recipient's name.";
       if (!normalizeBdPhone(recipient.phone)) e.rPhone = "Enter a valid Bangladeshi mobile number, e.g. 01712 345678.";
@@ -110,7 +117,8 @@ export default function CheckoutView() {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(sender.email.trim())) e.email = "Enter a valid email for your receipt.";
     }
     if (index === 2) {
-      if (payment === "cod" && zone && !zone.cod) e.payment = "Cash on delivery is available in Dhaka city only.";
+      if (methods.length === 0) e.payment = "Online ordering is paused. Please call us to order.";
+      else if (payment === "cod" && zone && !zone.cod) e.payment = `Cash on delivery isn't available in ${zone.label}.`;
     }
     if (index === 3 && !agreed) e.agree = "Please accept the substitution and delivery policy.";
     return e;
@@ -165,7 +173,7 @@ export default function CheckoutView() {
     }, 1400);
   };
 
-  const slot = getSlot(delivery.slot ?? undefined);
+  const slot = getSlot(delivery.slot ?? undefined, cfg);
 
   return (
     <div ref={topRef} className="mx-auto max-w-[1160px] scroll-mt-32 px-5 pb-20 pt-10 lg:px-8">
@@ -198,6 +206,15 @@ export default function CheckoutView() {
         ))}
       </ol>
 
+      {problemCount > 0 && (
+        <div role="alert" className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-rose-ink/30 bg-blush-soft px-5 py-4 text-sm text-ink">
+          <span>
+            {problemCount === 1 ? "One item" : `${problemCount} items`} in your basket can&apos;t be ordered right now. Remove {problemCount === 1 ? "it" : "them"} to continue.
+          </span>
+          <Link href="/cart" className="text-xs font-bold uppercase tracking-wider text-rose-ink">Edit basket →</Link>
+        </div>
+      )}
+
       <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_380px]">
         <div className="-mx-1 overflow-x-clip px-1">
           <div key={step} style={{ animation: `${direction === 1 ? "step-in-right" : "step-in-left"} 420ms cubic-bezier(0.2,0.8,0.2,1) both` }}>
@@ -222,7 +239,7 @@ export default function CheckoutView() {
                   <Field label="Area" error={errors.area}>
                     <select className={inputClass(errors.area)} value={recipient.area} onChange={(e) => setRecipient({ ...recipient, area: e.target.value })}>
                       <option value="">Choose an area</option>
-                      {zones.map((z) => (
+                      {cfg.zones.map((z) => (
                         <optgroup key={z.id} label={`${z.label} · ${formatPrice(z.fee)}`}>
                           {z.areas.map((area) => (
                             <option key={area} value={area}>{area}</option>
@@ -270,7 +287,7 @@ export default function CheckoutView() {
               <section>
                 <h2 className="display-font text-2xl font-bold text-ink">How would you like to pay?</h2>
                 <div role="radiogroup" aria-label="Payment method" className="mt-5 space-y-3">
-                  {paymentMethods.map((method) => {
+                  {methods.map((method) => {
                     const active = payment === method.id;
                     const disabled = method.id === "cod" && zone && !zone.cod;
                     return (
@@ -360,7 +377,7 @@ export default function CheckoutView() {
           <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-rose-ink">Order summary</p>
           <ul className="mt-5 space-y-4">
             {lines.map((line) => {
-              const product = getProduct(line.slug);
+              const product = findProduct(line.slug, data);
               if (!product) return null;
               return (
                 <li key={line.id} className="flex gap-3">
@@ -370,9 +387,9 @@ export default function CheckoutView() {
                   </div>
                   <div className="min-w-0 flex-1 text-xs">
                     <p className="display-font text-sm font-semibold text-ink">{product.name}</p>
-                    <p className="text-subtle">{product.sizes.find((s) => s.id === line.sizeId)?.label}{line.addons.length > 0 && ` + ${line.addons.map((id) => getAddon(id)?.name).join(", ")}`}</p>
+                    <p className="text-subtle">{product.sizes.find((s) => s.id === line.sizeId)?.label}{line.addons.length > 0 && ` + ${line.addons.map((id) => findAddon(id, data)?.name ?? "Extra").join(", ")}`}</p>
                   </div>
-                  <p className="text-sm font-semibold text-ink">{formatPrice(linePrice(line) * line.qty)}</p>
+                  <p className="text-sm font-semibold text-ink">{formatPrice(linePrice(line, data) * line.qty)}</p>
                 </li>
               );
             })}

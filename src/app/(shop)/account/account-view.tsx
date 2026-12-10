@@ -6,7 +6,8 @@ import { useState } from "react";
 import { CalendarIcon, HeartIcon, PinIcon, TrashIcon } from "@/components/icons";
 import ProductCard from "@/components/product-card";
 import { formatPrice } from "@/lib/addons";
-import { getProduct, type OccasionSlug } from "@/lib/catalog";
+import { type OccasionSlug } from "@/lib/catalog";
+import { findProduct, useShopData } from "@/lib/shop-data";
 import { formatDate, getSlot } from "@/lib/delivery";
 import { addToCart, cartOpenStore, orderProgress, orderSteps, ordersStore, remindersStore, toast, wishlistStore } from "@/lib/shop-state";
 import { useHydrated } from "@/lib/store";
@@ -93,6 +94,7 @@ function Reminders() {
 }
 
 export default function AccountView() {
+  const data = useShopData();
   const hydrated = useHydrated();
   const orders = ordersStore.use();
   const wishlist = wishlistStore.use();
@@ -131,7 +133,7 @@ export default function AccountView() {
           ) : (
             <ul className="space-y-4">
               {orders.map((order, index) => {
-                const first = getProduct(order.lines[0]?.slug);
+                const first = findProduct(order.lines[0]?.slug, data);
                 const status = orderSteps[orderProgress(order)];
                 return (
                   <li key={order.id} className="flex flex-col gap-4 rounded-lg border border-line bg-surface p-5 sm:flex-row sm:items-center">
@@ -139,9 +141,9 @@ export default function AccountView() {
                     <div className="flex-1 text-sm">
                       <p className="font-bold text-ink">{order.id} <span className={`ml-2 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${status === "Delivered" ? "bg-sage text-sage-ink" : "bg-blush text-rose-ink"}`}>{status}</span></p>
                       <p className="mt-1 text-xs text-subtle">
-                        {order.lines.map((l) => `${l.qty} × ${getProduct(l.slug)?.name}`).join(", ")} · to {order.recipient.name}
+                        {order.lines.map((l) => `${l.qty} × ${findProduct(l.slug, data)?.name}`).join(", ")} · to {order.recipient.name}
                       </p>
-                      <p className="text-xs text-subtle">{formatDate(order.delivery.date, "long")} · {getSlot(order.delivery.slot)?.label} · {formatPrice(order.total)}</p>
+                      <p className="text-xs text-subtle">{formatDate(order.delivery.date, "long")} · {getSlot(order.delivery.slot, data.delivery)?.label} · {formatPrice(order.total)}</p>
                     </div>
                     <div className="flex gap-3">
                       <Link href={`/order?id=${order.id}`} className="border border-line-strong px-4 py-2.5 text-[11px] font-bold uppercase tracking-wider text-ink hover:border-rose-ink">Track</Link>
@@ -159,7 +161,7 @@ export default function AccountView() {
             <p className="text-sm text-subtle">Tap the heart on any bouquet to save it here.</p>
           ) : (
             <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
-              {wishlist.map((slug) => getProduct(slug)).filter((p) => p !== undefined).map((product) => (
+              {wishlist.map((slug) => findProduct(slug, data)).filter((p) => p !== undefined).map((product) => (
                 <div key={product.slug} className="animate-fade"><ProductCard product={product} /></div>
               ))}
             </div>

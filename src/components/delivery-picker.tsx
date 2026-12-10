@@ -6,6 +6,7 @@ import { formatCountdown, useCutoffMinutes } from "@/components/cutoff";
 import { deliveryDates, formatDate, relativeDayLabel, getSlot } from "@/lib/delivery";
 import { deliveryStore } from "@/lib/shop-state";
 import { formatPrice } from "@/lib/addons";
+import { useShopData } from "@/lib/shop-data";
 import { useHydrated } from "@/lib/store";
 
 /**
@@ -16,8 +17,9 @@ export default function DeliveryPicker({ allSameDay, error }: { allSameDay: bool
   const hydrated = useHydrated();
   const choice = deliveryStore.use();
   const minutes = useCutoffMinutes();
+  const { delivery } = useShopData();
   // Recompute when the cut-off ticks so slots disappear as time passes.
-  const days = useMemo(() => (hydrated ? deliveryDates(allSameDay) : []), [hydrated, allSameDay, minutes]); // eslint-disable-line react-hooks/exhaustive-deps
+  const days = useMemo(() => (hydrated ? deliveryDates(allSameDay, new Date(), delivery) : []), [hydrated, allSameDay, minutes, delivery]); // eslint-disable-line react-hooks/exhaustive-deps
   const selectedDay = days.find((day) => day.date === choice.date);
 
   // Drop a stale choice (date passed, slot gone, or item not available same-day).
@@ -108,7 +110,7 @@ export default function DeliveryPicker({ allSameDay, error }: { allSameDay: bool
       )}
       {choice.date && choice.slot && (
         <p className="mt-3 text-xs text-sage-ink">
-          Arrives {relativeDayLabel(choice.date).toLowerCase() === "today" || relativeDayLabel(choice.date).toLowerCase() === "tomorrow" ? relativeDayLabel(choice.date).toLowerCase() : `on ${formatDate(choice.date, "long")}`}, {getSlot(choice.slot)?.label.replace("Midnight surprise · ", "")}.
+          Arrives {relativeDayLabel(choice.date).toLowerCase() === "today" || relativeDayLabel(choice.date).toLowerCase() === "tomorrow" ? relativeDayLabel(choice.date).toLowerCase() : `on ${formatDate(choice.date, "long")}`}, {getSlot(choice.slot, delivery)?.label.replace("Midnight surprise · ", "")}.
         </p>
       )}
       {error && <p className="mt-2 text-xs font-semibold text-rose-ink">{error}</p>}

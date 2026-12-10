@@ -4,10 +4,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { Dialog } from "@/components/dialog";
 import { BagIcon, CloseIcon, MinusIcon, PlusIcon, TrashIcon } from "@/components/icons";
-import { formatPrice, getAddon } from "@/lib/addons";
-import { getProduct, products } from "@/lib/catalog";
-import { FREE_DELIVERY_THRESHOLD } from "@/lib/delivery";
-import { cartCount, cartOpenStore, cartStore, cartSubtotal, linePrice, removeLine, toastStore, updateLine, type CartLine } from "@/lib/shop-state";
+import { formatPrice } from "@/lib/addons";
+import { findAddon, findProduct, useShopData, visibleProducts } from "@/lib/shop-data";
+import { cartCount, cartOpenStore, cartStore, cartSubtotal, lineProblem, linePrice, removeLine, toastStore, updateLine, type CartLine } from "@/lib/shop-state";
 
 export function QtyStepper({ line, compact = false }: { line: CartLine; compact?: boolean }) {
   const size = compact ? "h-8 w-8" : "h-10 w-10";
@@ -27,8 +26,19 @@ export function QtyStepper({ line, compact = false }: { line: CartLine; compact?
 }
 
 export function LineSummary({ line, onNavigate }: { line: CartLine; onNavigate?: () => void }) {
-  const product = getProduct(line.slug);
-  if (!product) return null;
+  const data = useShopData();
+  const product = findProduct(line.slug, data);
+  const problem = lineProblem(line, data);
+  if (!product) {
+    return (
+      <div className="flex items-center justify-between gap-4 rounded-md bg-blush-soft p-4">
+        <p className="text-sm text-ink">This item is no longer available.</p>
+        <button type="button" onClick={() => removeLine(line.id)} className="text-[11px] font-bold uppercase tracking-wider text-rose-ink">
+          Remove
+        </button>
+      </div>
+    );
+  }
   const size = product.sizes.find((s) => s.id === line.sizeId);
   return (
     <div className="flex gap-4">
@@ -40,13 +50,14 @@ export function LineSummary({ line, onNavigate }: { line: CartLine; onNavigate?:
           <Link href={`/product/${product.slug}`} onClick={onNavigate} className="display-font font-semibold text-ink hover:text-rose-ink">
             {product.name}
           </Link>
-          <p className="shrink-0 text-sm font-bold text-ink">{formatPrice(linePrice(line) * line.qty)}</p>
+          <p className="shrink-0 text-sm font-bold text-ink">{formatPrice(linePrice(line, data) * line.qty)}</p>
         </div>
         <p className="mt-0.5 text-xs text-subtle">
           {size?.label} · {size?.detail}
         </p>
-        {line.addons.length > 0 && <p className="mt-1 text-xs text-subtle">+ {line.addons.map((id) => getAddon(id)?.name).join(", ")}</p>}
+        {line.addons.length > 0 && <p className="mt-1 text-xs text-subtle">+ {line.addons.map((id) => findAddon(id, data)?.name ?? "Extra").join(", ")}</p>}
         {line.message && <p className="mt-1 line-clamp-1 text-xs italic text-muted">“{line.message}”</p>}
+        {problem && <p className="mt-2 rounded bg-blush px-2.5 py-1.5 text-xs font-semibold text-rose-ink">{problem} Please remove it to continue.</p>}
         <div className="mt-3 flex items-center justify-between">
           <QtyStepper line={line} compact />
           <button type="button" onClick={() => removeLine(line.id)} className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-subtle hover:text-rose-ink">
@@ -59,11 +70,15 @@ export function LineSummary({ line, onNavigate }: { line: CartLine; onNavigate?:
 }
 
 export function FreeDeliveryBar({ subtotal }: { subtotal: number }) {
-  const left = FREE_DELIVERY_THRESHOLD - subtotal;
-  const pct = Math.min(100, (subtotal / FREE_DELIVERY_THRESHOLD) * 100);
+  const { delivery } = useShopData();
+  const threshold = delivery.freeThreshold;
+  const freeZone = delivery.zones.find((zone) => zone.freeOver);
+  if (!freeZone || threshold <= 0) return null;
+  const left = threshold - subtotal;
+  const pct = Math.min(100, (subtotal / threshold) * 100);
   return (
     <div className="rounded-md bg-blush-soft p-4">
-      <p className="text-xs text-ink">{left > 0 ? <>Add <strong>{formatPrice(left)}</strong> more for free delivery in Dhaka city.</> : <>You&apos;ve unlocked <strong>free delivery</strong> in Dhaka city.</>}</p>
+      <p className="text-xs text-ink">{left > 0 ? <>Add <strong>{formatPrice(left)}</strong> more for free delivery in {freeZone.label}.</> : <>You&apos;ve unlocked <strong>free delivery</strong> in {freeZone.label}.</>}</p>
       <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-line">
         <div className="h-full rounded-full bg-rose transition-[width] duration-700 ease-out" style={{ width: `${pct}%` }} />
       </div>
@@ -75,8 +90,11 @@ function CartDrawer() {
   const open = cartOpenStore.use();
   const lines = cartStore.use();
   const close = () => cartOpenStore.set(false);
-  const subtotal = cartSubtotal(lines);
-  const upsell = products.filter((p) => p.type === "combos" && !lines.some((l) => l.slug === p.slug)).slice(0, 2);
+  const data = useShopData();
+  const subtotal = cartSubtotal(lines, data);
+  const upsell = visibleProducts(data)
+    .filter((p) => p.type === "combos" && !p.soldOut && !lines.some((l) => l.slug === p.slug))
+    .slice(0, 2);
 
   return (
     <Dialog open={open} onClose={close} label="Your basket" variant="right" className="flex flex-col">
@@ -152,7 +170,7 @@ function CartDrawer() {
   );
 }
 
-function Toaster() {
+export function Toaster() {
   const toasts = toastStore.use();
   return (
     <div aria-live="polite" className="pointer-events-none fixed bottom-5 left-1/2 z-[70] flex w-[min(380px,92vw)] -translate-x-1/2 flex-col gap-2 sm:left-auto sm:right-5 sm:translate-x-0">

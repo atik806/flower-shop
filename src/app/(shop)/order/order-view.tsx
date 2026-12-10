@@ -6,8 +6,8 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { PetalBurst } from "@/components/motion";
 import OrderTimeline from "@/components/order-timeline";
-import { formatPrice, getAddon } from "@/lib/addons";
-import { getProduct } from "@/lib/catalog";
+import { formatPrice } from "@/lib/addons";
+import { findAddon, findProduct, useShopData } from "@/lib/shop-data";
 import { formatDate, getSlot, relativeDayLabel } from "@/lib/delivery";
 import { ordersStore } from "@/lib/shop-state";
 import { useHydrated } from "@/lib/store";
@@ -15,6 +15,7 @@ import { useHydrated } from "@/lib/store";
 const paymentLabel = { bkash: "bKash", nagad: "Nagad", card: "Card", cod: "Cash on delivery" } as const;
 
 export default function OrderView() {
+  const data = useShopData();
   const id = useSearchParams().get("id") ?? "";
   const hydrated = useHydrated();
   const order = ordersStore.use().find((item) => item.id === id);
@@ -65,7 +66,7 @@ export default function OrderView() {
         <section className="rounded-lg border border-line bg-surface p-6 sm:p-8">
           <h2 className="text-[11px] font-bold uppercase tracking-[0.16em] text-rose-ink">Tracking</h2>
           <p className="display-font mt-2 text-xl font-semibold text-ink">
-            {relativeDayLabel(order.delivery.date)}, {getSlot(order.delivery.slot)?.label.replace("Midnight surprise · ", "")}
+            {relativeDayLabel(order.delivery.date)}, {getSlot(order.delivery.slot, data.delivery)?.label.replace("Midnight surprise · ", "")}
           </p>
           <p className="text-xs text-subtle">{formatDate(order.delivery.date, "long")}</p>
           <div className="mt-7">
@@ -77,14 +78,14 @@ export default function OrderView() {
           <h2 className="text-[11px] font-bold uppercase tracking-[0.16em] text-rose-ink">Details</h2>
           <ul className="mt-4 space-y-4">
             {order.lines.map((line) => {
-              const product = getProduct(line.slug);
+              const product = findProduct(line.slug, data);
               if (!product) return null;
               return (
                 <li key={line.id} className="flex gap-3">
                   <Image src={product.images[0]} alt="" width={56} height={64} className="h-16 w-14 rounded object-cover" />
                   <div className="text-xs">
                     <p className="display-font text-sm font-semibold text-ink">{line.qty} × {product.name}</p>
-                    <p className="text-subtle">{product.sizes.find((s) => s.id === line.sizeId)?.label}{line.addons.length > 0 && ` + ${line.addons.map((a) => getAddon(a)?.name).join(", ")}`}</p>
+                    <p className="text-subtle">{product.sizes.find((s) => s.id === line.sizeId)?.label}{line.addons.length > 0 && ` + ${line.addons.map((a) => findAddon(a, data)?.name).join(", ")}`}</p>
                     {line.message && <p className="mt-1 italic text-muted">“{line.message}”</p>}
                   </div>
                 </li>
