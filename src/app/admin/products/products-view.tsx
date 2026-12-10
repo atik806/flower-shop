@@ -1,0 +1,122 @@
+"use client";
+
+import Image from "next/image";
+import { useMemo, useState } from "react";
+import { Dialog } from "@/components/dialog";
+import { PlusIcon, SearchIcon } from "@/components/icons";
+import { fromPrice, matchesQuery, productTypes, typeLabel } from "@/lib/catalog";
+import { isTypeEnabled, sectionForType, sectionInfo, setProductFlags, useShopData, type AdminProduct } from "@/lib/shop-data";
+import { toast } from "@/lib/shop-state";
+import { Button, Card, inputClass, money, PageHeader, Switch } from "../ui";
+import ProductForm from "./product-form";
+
+type StatusFilter = "all" | "live" | "soldOut" | "hidden";
+
+export default function ProductsView() {
+  const data = useShopData();
+  const [query, setQuery] = useState("");
+  const [type, setType] = useState("all");
+  const [status, setStatus] = useState<StatusFilter>("all");
+  const [editing, setEditing] = useState<AdminProduct | "new" | null>(null);
+
+  const list = useMemo(
+    () =>
+      data.products.filter((p) => {
+        if (type !== "all" && p.type !== type) return false;
+        if (status === "live" && (p.hidden || p.soldOut)) return false;
+        if (status === "soldOut" && !p.soldOut) return false;
+        if (status === "hidden" && !p.hidden) return false;
+        return matchesQuery(p, query);
+      }),
+    [data.products, query, type, status],
+  );
+
+  const flag = (product: AdminProduct, patch: Pick<AdminProduct, "hidden" | "soldOut">) => {
+    if (!setProductFlags(product.slug, { hidden: product.hidden, soldOut: product.soldOut, ...patch })) {
+      toast("Couldn't save", "Browser storage is full. Remove some uploaded photos.");
+      return;
+    }
+    if ("hidden" in patch) toast(patch.hidden ? `${product.name} hidden` : `${product.name} is live`, patch.hidden ? "It no longer shows in the shop." : "It shows in the shop again.");
+    else toast(patch.soldOut ? `${product.name} marked sold out` : `${product.name} back in stock`);
+  };
+
+  return (
+    <>
+      <PageHeader
+        title="Products"
+        text="Edit prices, photos and details. Hide a product to take it off the shop, or mark it sold out to keep it visible but not buyable."
+        actions={
+          <Button onClick={() => setEditing("new")}>
+            <PlusIcon size={15} /> Add product
+          </Button>
+        }
+      />
+      <Card className="!p-0">
+        <div className="flex flex-wrap items-center gap-3 border-b border-line p-4">
+          <label className="relative min-w-[200px] flex-1">
+            <SearchIcon size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-subtle" />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search products" aria-label="Search products" className={`${inputClass} pl-9`} />
+          </label>
+          <select value={type} onChange={(e) => setType(e.target.value)} aria-label="Type" className={`${inputClass} w-auto`}>
+            <option value="all">All types</option>
+            {productTypes.map((t) => (
+              <option key={t.slug} value={t.slug}>
+                {t.label}
+              </option>
+            ))}
+          </select>
+          <select value={status} onChange={(e) => setStatus(e.target.value as StatusFilter)} aria-label="Status" className={`${inputClass} w-auto`}>
+            <option value="all">Any status</option>
+            <option value="live">Live</option>
+            <option value="soldOut">Sold out</option>
+            <option value="hidden">Hidden</option>
+          </select>
+        </div>
+        <p className="border-b border-line px-4 py-2.5 text-xs text-subtle">
+          {list.length} of {data.products.length} products
+        </p>
+        <ul className="divide-y divide-line">
+          {list.map((product) => {
+            const sectionOff = !isTypeEnabled(product.type, data);
+            const section = sectionForType(product.type);
+            return (
+              <li key={product.slug} className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3.5">
+                <button type="button" onClick={() => setEditing(product)} className="flex min-w-0 flex-1 basis-[260px] items-center gap-3 text-left">
+                  <Image src={product.images[0]} alt="" width={48} height={58} className={`h-[58px] w-12 shrink-0 rounded object-cover ${product.hidden ? "opacity-40" : ""}`} />
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-semibold text-ink hover:text-rose-ink">{product.name}</span>
+                    <span className="block truncate text-xs text-subtle">
+                      {typeLabel(product.type)} · from {money(fromPrice(product))}
+                      {product.custom && " · added by you"}
+                    </span>
+                    <span className="mt-1 flex flex-wrap gap-1">
+                      {product.badge && <span className="rounded bg-cream px-1.5 py-0.5 text-[10px] font-bold text-subtle">{product.badge}</span>}
+                      {sectionOff && section && <span className="rounded bg-blush px-1.5 py-0.5 text-[10px] font-bold text-rose-ink">{sectionInfo[section].label} off</span>}
+                    </span>
+                  </span>
+                </button>
+                <div className="flex items-center gap-5">
+                  <label className="flex items-center gap-2 text-xs text-muted">
+                    <Switch checked={!product.hidden} onChange={(on) => flag(product, { hidden: !on })} label={`Show ${product.name} in the shop`} />
+                    Visible
+                  </label>
+                  <label className="flex items-center gap-2 text-xs text-muted">
+                    <Switch checked={!product.soldOut} onChange={(on) => flag(product, { soldOut: !on })} label={`${product.name} in stock`} />
+                    In stock
+                  </label>
+                  <Button variant="ghost" onClick={() => setEditing(product)} className="!px-3 !py-2">
+                    Edit
+                  </Button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        {list.length === 0 && <p className="p-10 text-center text-sm text-subtle">No products match.</p>}
+      </Card>
+      <Dialog open={editing !== null} onClose={() => setEditing(null)} label={editing === "new" ? "Add product" : "Edit product"} variant="right" className="flex flex-col sm:!w-[640px] sm:!max-w-[92vw]">
+        {editing !== null && <ProductForm key={editing === "new" ? "new" : editing.slug} product={editing === "new" ? undefined : editing} onClose={() => setEditing(null)} />}
+      </Dialog>
+    </>
+  );
+}
