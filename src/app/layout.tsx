@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   metadataBase: new URL("http://localhost:3101"),
   title: { default: "Lumiere Flowers | Same-day flower delivery in Dhaka", template: "%s | Lumiere Flowers" },
   description: "Hand-tied bouquets, flower & cake combos and plants, delivered the same day across Dhaka. Order by 2 pm. Pay with bKash, Nagad, card or cash on delivery.",
-  openGraph: { type: "website", siteName: "Lumiere Flowers", images: ["/images/hero-garden-bouquet.jpg"] },
+  openGraph: { type: "website", siteName: "Lumiere Flowers", images: ["/images/hero-bouquet.jpg"] },
 };
 
 export const viewport: Viewport = {

@@ -28,3 +28,7 @@ All product photos are CC0 / public domain, found through Openverse (WordPress P
 - `chocolate-cake.jpg` — "Chocolate cake with “I love you mom” written in icing and decorated with flowers" by Camila Rayza Mendoza Vargas (CC0) — https://wordpress.org/photos/photo/7026a06700/
 - `white-roses.jpg` — "Three large, pale white roses with multiple layers of delicate petals are cluste" by Rabin Bhandari (CC0) — https://wordpress.org/photos/photo/8096800bee/
 - `red-garden-roses.jpg` — "A cluster of red roses surrounded by greenery in a beautiful garden." by Rabin Bhandari (CC0) — https://wordpress.org/photos/photo/2066864d86/
+
+## Home page hero
+
+- `public/images/hero-bouquet.jpg` — "A close-up of a vibrant bouquet with pink and purple roses, red and orange blooms, white flowers, and lush green foliage." by mdburnette (CC0) — https://wordpress.org/photos/photo/34868ffcec/

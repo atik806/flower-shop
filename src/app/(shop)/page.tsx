@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRightIcon, CameraIcon, GiftIcon, LeafIcon, PinIcon, ShieldIcon, TruckIcon } from "@/components/icons";
-import { Petals, Reveal } from "@/components/motion";
+import { Reveal } from "@/components/motion";
 import ProductCard, { Rating } from "@/components/product-card";
 import { formatPrice } from "@/lib/addons";
 import { occasions, products } from "@/lib/catalog";
@@ -29,49 +29,33 @@ export default function HomePage() {
   return (
     <>
       {/* Hero */}
-      <section className="hero-glow relative overflow-hidden">
-        <Petals />
-        <div className="relative mx-auto grid max-w-[1240px] items-center gap-12 px-5 pb-20 pt-10 sm:pt-16 lg:grid-cols-[0.95fr_1.05fr] lg:px-8 lg:pb-28 lg:pt-20">
-          <div className="relative z-10 max-w-[560px]">
-            <p className="animate-rise mb-6 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.22em] text-rose-ink">
-              <span className="animate-pulse-dot h-1.5 w-1.5 rounded-full bg-rose" /> Dhaka&apos;s same-day florist
-            </p>
-            <h1 className="display-font text-[46px] font-bold leading-[0.98] tracking-[-0.045em] text-ink sm:text-[62px] lg:text-[78px]">
-              <span className="animate-rise block" style={{ animationDelay: "80ms" }}>Flowers that</span>
-              <span className="animate-rise block" style={{ animationDelay: "200ms" }}>
-                <em className="font-normal text-rose-ink">say it</em> for you,
-              </span>
-              <span className="animate-rise block" style={{ animationDelay: "320ms" }}>today.</span>
+      <section className="relative overflow-hidden bg-[#2a1f1c]">
+        <Image
+          src="/images/hero-bouquet.jpg"
+          alt="A hand-tied bouquet of pink and lilac roses, red chrysanthemums and baby's breath"
+          fill
+          priority
+          sizes="100vw"
+          className="animate-ken-burns object-cover object-[70%_center]"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#21140f]/85 via-[#21140f]/55 to-transparent" />
+        <div className="relative mx-auto flex min-h-[380px] max-w-[1240px] items-center px-5 py-14 sm:min-h-[440px] lg:px-8">
+          <div className="max-w-[480px] text-white">
+            <p className="animate-rise mb-4 text-[11px] font-bold uppercase tracking-[0.22em] text-[#f3c9cf]">Same-day delivery in Dhaka</p>
+            <h1 className="animate-rise display-font text-[40px] font-bold leading-[1.02] tracking-[-0.03em] sm:text-[56px]" style={{ animationDelay: "100ms" }}>
+              Fresh flowers, delivered today.
             </h1>
-            <p className="animate-rise mt-7 max-w-[430px] text-[16px] leading-7 text-muted" style={{ animationDelay: "440ms" }}>
-              Hand-tied bouquets, flower &amp; cake combos and plants, arranged fresh every morning and delivered across Dhaka by our own riders.
+            <p className="animate-rise mt-4 text-[16px] leading-7 text-white/85" style={{ animationDelay: "200ms" }}>
+              Order by 2 pm and our florists hand-deliver it the same day.
             </p>
-            <div className="animate-rise mt-9 flex flex-wrap items-center gap-4" style={{ animationDelay: "560ms" }}>
-              <Link href="/shop" className="press group flex items-center gap-2 bg-rose px-7 py-4 text-xs font-bold uppercase tracking-[0.14em] text-white shadow-[0_12px_30px_rgba(165,82,97,0.28)] hover:bg-rose-dark">
+            <div className="animate-rise mt-8 flex flex-wrap items-center gap-5" style={{ animationDelay: "300ms" }}>
+              <Link href="/shop" className="press group flex items-center gap-2 bg-rose px-7 py-4 text-xs font-bold uppercase tracking-[0.14em] text-white shadow-[0_12px_30px_rgba(0,0,0,0.25)] hover:bg-rose-dark">
                 Shop flowers <ArrowRightIcon size={16} className="transition-transform group-hover:translate-x-1" />
               </Link>
-              <Link href="/shop?sameDay=1" className="link-grow pb-1 text-xs font-bold uppercase tracking-[0.14em] text-rose-ink">
+              <Link href="/shop?sameDay=1" className="link-grow pb-1 text-xs font-bold uppercase tracking-[0.14em] text-white">
                 Send today
               </Link>
             </div>
-            <div className="animate-rise mt-10 flex items-center gap-4" style={{ animationDelay: "680ms" }}>
-              <Rating value={4.9} size={14} />
-              <span className="text-xs text-subtle">4.9 from 2,400+ reviews · 38,000 deliveries in Dhaka</span>
-            </div>
-          </div>
-          <div className="animate-fade relative mx-auto w-full max-w-[580px]" style={{ animationDuration: "1200ms" }}>
-            <div className="absolute -right-6 -top-8 h-40 w-40 rounded-full bg-[#e6c6c1]/60 blur-3xl" />
-            <div className="relative aspect-[0.9] overflow-hidden rounded-b-[12px] rounded-t-[48%] bg-cream shadow-[0_30px_80px_rgba(70,40,35,0.22)]">
-              <Image src="/images/hero-garden-bouquet.jpg" alt="Golden poppies in full bloom under a blue sky" fill priority sizes="(min-width: 1024px) 580px, 92vw" className="animate-ken-burns object-cover" />
-            </div>
-            <Link href="/product/crimson-promise" className="animate-rise group absolute -bottom-6 left-3 flex items-center gap-4 bg-surface p-3 pr-6 shadow-xl sm:-left-8" style={{ animationDelay: "900ms" }}>
-              <Image src="/products/crimson-promise.jpg" alt="" width={56} height={64} className="h-16 w-14 rounded object-cover" />
-              <span>
-                <span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-rose-ink">Today&apos;s best seller</span>
-                <span className="display-font block text-lg font-semibold text-ink">Crimson Promise</span>
-                <span className="text-xs text-subtle">from {formatPrice(2450)} <ArrowRightIcon size={12} className="inline transition-transform group-hover:translate-x-1" /></span>
-              </span>
-            </Link>
           </div>
         </div>
       </section>
