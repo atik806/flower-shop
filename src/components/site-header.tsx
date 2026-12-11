@@ -250,11 +250,11 @@ export default function SiteHeader() {
   return (
     <>
     <header className={`sticky top-0 z-40 border-b transition-[box-shadow,background-color] duration-300 ${scrolled ? "border-line bg-paper/92 shadow-[0_8px_30px_rgba(60,35,30,0.07)] backdrop-blur-md" : "border-transparent bg-paper"}`}>
-      <div className="bg-bark px-4 py-2 text-center text-[11px] font-semibold tracking-[0.06em] text-[#f9eee8]">
+      <div className="bg-bark px-4 py-2 text-center text-[11px] font-semibold tracking-[0.06em] text-[#fbf6ea]">
         <CutoffNotice />
         {data.content.announcement.trim() && (
           <span className="hidden md:inline">
-            <span className="mx-3 text-[#e7aab0]">•</span>
+            <span className="mx-3 text-[#f4b6c2]">•</span>
             {data.content.announcement}
           </span>
         )}

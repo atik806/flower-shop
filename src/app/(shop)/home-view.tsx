@@ -153,12 +153,12 @@ export default function HomeView() {
           <Reveal className="relative min-h-[320px] lg:min-h-[480px]">
             <Image src="/products/birthday-roses-cake.jpg" alt="Red roses with a birthday cake" fill sizes="(min-width: 1024px) 620px, 100vw" className="object-cover" />
           </Reveal>
-          <Reveal delay={150} className="flex flex-col justify-center p-8 text-[#f9eee8] sm:p-12 lg:p-16">
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#e7aab0]">Flowers &amp; cake</p>
+          <Reveal delay={150} className="flex flex-col justify-center p-8 text-[#fbf6ea] sm:p-12 lg:p-16">
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#f4b6c2]">Flowers &amp; cake</p>
             <h2 className="display-font mt-3 text-4xl font-bold leading-tight sm:text-5xl">
-              Make it a <em className="font-normal text-[#e7aab0]">celebration.</em>
+              Make it a <em className="font-normal text-[#f4b6c2]">celebration.</em>
             </h2>
-            <p className="mt-5 max-w-[420px] text-sm leading-7 text-[#cfbdb5]">
+            <p className="mt-5 max-w-[420px] text-sm leading-7 text-[#d5dcc6]">
               Pair any bouquet with a cake baked that morning by our partner bakery, your message piped on top. Add candles, balloons or a teddy in one click.
             </p>
             <ul className="mt-7 space-y-3">
@@ -166,7 +166,7 @@ export default function HomeView() {
                 <li key={combo.slug}>
                   <Link href={`/product/${combo.slug}`} className="group flex items-center justify-between gap-4 border-b border-white/15 pb-3 text-sm">
                     <span className="display-font text-lg">{combo.name}</span>
-                    <span className="flex items-center gap-2 text-[#e7aab0]">
+                    <span className="flex items-center gap-2 text-[#f4b6c2]">
                       from {formatPrice(combo.sizes[0].price)} <ArrowRightIcon size={14} className="transition-transform group-hover:translate-x-1" />
                     </span>
                   </Link>

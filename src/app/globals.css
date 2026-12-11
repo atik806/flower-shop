@@ -2,56 +2,56 @@
 
 /* Light theme tokens */
 :root {
-  --paper: #fffaf6;
+  --paper: #fffaf3;
   --canvas: #f7f5f2;
   --surface: #ffffff;
-  --cream: #f7eee7;
-  --blush: #f3e4df;
-  --blush-soft: #f8f2ed;
-  --ink: #3d302d;
-  --muted: #766b66;
-  --subtle: #8b7b73;
-  --line: #eaded7;
-  --line-strong: #cdbdb4;
-  --rose: #a55261;
-  --rose-dark: #843e4e;
-  --rose-ink: #a55261;
-  --bark: #3d302d;
-  --sage: #e6eee2;
-  --sage-ink: #537453;
-  --sage-muted: #617060;
-  --sage-line: #91a78d;
+  --cream: #f8efe3;
+  --blush: #f9e3e6;
+  --blush-soft: #fcf3f1;
+  --ink: #2f2a24;
+  --muted: #6d665b;
+  --subtle: #786f62;
+  --line: #ebe2d5;
+  --line-strong: #cfc3b2;
+  --rose: #b63c58;
+  --rose-dark: #952e47;
+  --rose-ink: #b03854;
+  --bark: #30411b;
+  --sage: #e8eedc;
+  --sage-ink: #46602a;
+  --sage-muted: #5f6e4f;
+  --sage-line: #93a67b;
   --hero-a: rgba(255, 255, 255, 0.82);
   --hero-b: rgba(232, 199, 193, 0.45);
-  --hero-base: #f5e8e2;
+  --hero-base: #f6ebe1;
   --grain: rgba(80, 55, 45, 0.07);
   color-scheme: light;
 }
 
 /* Dark theme tokens — applied by the .dark class set before first paint */
 html.dark {
-  --paper: #1d1715;
-  --canvas: #161110;
-  --surface: #2a211e;
-  --cream: #261d1b;
-  --blush: #3d2b2b;
-  --blush-soft: #2f2321;
-  --ink: #f6ebe5;
-  --muted: #cbbab1;
-  --subtle: #a8958c;
-  --line: #3e302c;
-  --line-strong: #5c4943;
-  --rose: #b35b6c;
-  --rose-dark: #9b4a5a;
-  --rose-ink: #e5a0ad;
-  --bark: #120d0c;
-  --sage: #1f2a22;
-  --sage-ink: #a9cba6;
+  --paper: #181b14;
+  --canvas: #12140f;
+  --surface: #22261c;
+  --cream: #1f2319;
+  --blush: #3a2a2c;
+  --blush-soft: #272a20;
+  --ink: #f5efe4;
+  --muted: #c8c2b3;
+  --subtle: #a49e8f;
+  --line: #343a2c;
+  --line-strong: #535a47;
+  --rose: #c24966;
+  --rose-dark: #a63a54;
+  --rose-ink: #f29aae;
+  --bark: #0e120a;
+  --sage: #1e2818;
+  --sage-ink: #b4d19c;
   --sage-muted: #9fb39c;
-  --sage-line: #56704f;
+  --sage-line: #5d7548;
   --hero-a: rgba(179, 91, 108, 0.16);
   --hero-b: rgba(120, 70, 60, 0.28);
-  --hero-base: #231a18;
+  --hero-base: #1e2219;
   --grain: rgba(255, 235, 225, 0.05);
   color-scheme: dark;
 }
