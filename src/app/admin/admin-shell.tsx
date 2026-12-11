@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import BrandLogo from "@/components/brand-logo";
 import { Dialog } from "@/components/dialog";
 import { ArrowRightIcon, BagIcon, ClockIcon, GiftIcon, MenuIcon, SearchIcon, TruckIcon, CloseIcon } from "@/components/icons";
 import { Toaster } from "@/components/overlays";
@@ -35,9 +36,8 @@ function LockScreen() {
         }}
         className="animate-rise w-full max-w-[380px] rounded-lg border border-line bg-surface p-8 shadow-[0_20px_60px_rgba(60,35,30,0.08)]"
       >
-        <p className="display-font text-3xl font-bold text-ink">
-          lumiere<span className="text-rose-ink">.</span> <span className="text-base font-semibold text-subtle">admin</span>
-        </p>
+        <BrandLogo variant="full" sizes="180px" className="mx-auto h-36" />
+        <p className="mt-2 text-center text-[11px] font-bold uppercase tracking-[0.18em] text-subtle">Shop admin</p>
         <p className="mt-3 text-sm text-muted">Enter the admin passcode to manage the shop.</p>
         <input
           type="password"
@@ -141,8 +141,8 @@ function Sidebar({ onNavigate, onReset }: { onNavigate?: () => void; onReset: ()
   return (
     <div className="flex h-full flex-col gap-8">
       <div>
-        <Link href="/admin" onClick={onNavigate} className="display-font text-2xl font-bold text-ink">
-          lumiere<span className="text-rose-ink">.</span>
+        <Link href="/admin" onClick={onNavigate} aria-label="Phool Ghor admin home" className="inline-block">
+          <BrandLogo className="h-16" />
         </Link>
         <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.16em] text-subtle">Shop admin</p>
       </div>

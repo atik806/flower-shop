@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import BrandLogo from "@/components/brand-logo";
 import { ChatIcon, MailIcon, PhoneIcon, PinIcon } from "@/components/icons";
 import NewsletterForm from "@/components/newsletter-form";
 import { enabledOccasions, useShopData, type ShopData } from "@/lib/shop-data";
@@ -36,9 +37,9 @@ export default function SiteFooter() {
       <div className="mx-auto max-w-[1240px] px-5 pb-10 pt-16 lg:px-8">
         <div className="grid gap-12 lg:grid-cols-[1.1fr_2fr]">
           <div>
-            <p className="display-font text-3xl font-bold">
-              lumiere<span className="text-[#e7aab0]">.</span>
-            </p>
+            <Link href="/" aria-label="Phool Ghor home" className="inline-block">
+              <BrandLogo variant="full" tone="onDark" sizes="200px" className="h-[132px] sm:h-[150px]" />
+            </Link>
             <p className="mt-3 max-w-[300px] text-sm leading-6 text-[#cfbdb5]">Hand-tied flowers, cakes and plants, delivered across Dhaka by our own riders since 2019.</p>
             <ul className="mt-6 space-y-2.5 text-sm text-[#cfbdb5]">
               {contact.phone && <li className="flex items-center gap-3"><PhoneIcon size={16} className="text-[#e7aab0]" /> {contact.phone}{contact.hours && ` (${contact.hours})`}</li>}

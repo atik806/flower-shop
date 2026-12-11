@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import BrandLogo from "@/components/brand-logo";
 import { CutoffNotice } from "@/components/cutoff";
 import { Dialog } from "@/components/dialog";
 import { BagIcon, ChevronDownIcon, CloseIcon, HeartIcon, MenuIcon, SearchIcon, UserIcon } from "@/components/icons";
@@ -168,9 +169,9 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
     <Dialog open={open} onClose={onClose} label="Menu" variant="left" className="p-6">
       <div className="flex items-center justify-between">
-        <span className="display-font text-2xl font-bold">
-          lumiere<span className="text-rose-ink">.</span>
-        </span>
+        <Link href="/" onClick={onClose} aria-label="Phool Ghor home">
+          <BrandLogo className="h-14" />
+        </Link>
         <button onClick={onClose} aria-label="Close menu" className="rounded-full p-2 hover:bg-blush">
           <CloseIcon />
         </button>
@@ -258,13 +259,13 @@ export default function SiteHeader() {
           </span>
         )}
       </div>
-      <div className="mx-auto flex max-w-[1240px] items-center justify-between gap-3 px-4 py-3 sm:px-5 lg:px-8">
-        <div className="flex items-center gap-1">
+      <div className="mx-auto flex max-w-[1240px] items-center justify-between gap-3 px-3 py-2 sm:px-5 lg:px-8">
+        <div className="flex min-w-0 items-center gap-0.5 sm:gap-1">
           <button onClick={() => setMobileOpen(true)} aria-label="Open menu" className={`${iconButton} lg:hidden`}>
             <MenuIcon />
           </button>
-          <Link href="/" className="display-font text-[26px] font-bold tracking-[-0.04em] text-ink sm:text-[28px]">
-            lumiere<span className="text-rose-ink">.</span>
+          <Link href="/" aria-label="Phool Ghor home" className="press -my-1 ml-0.5 rounded-md">
+            <BrandLogo priority className="h-[50px] sm:h-[58px] lg:h-[64px]" />
           </Link>
         </div>
         <nav aria-label="Main" className="hidden items-center gap-1 lg:flex" onMouseLeave={() => (closeTimer.current = window.setTimeout(() => setOpenMenu(null), 120))}>
