@@ -84,10 +84,10 @@ export default function HomeView() {
 
       {/* Promises */}
       <section aria-label="Our promises" className="border-y border-line bg-paper">
-        <ul className="mx-auto grid max-w-[1240px] grid-cols-2 gap-y-6 px-5 py-8 lg:grid-cols-4 lg:px-8">
+        <ul className="mx-auto grid max-w-[1240px] grid-cols-2 gap-x-5 gap-y-7 px-5 py-8 sm:gap-x-0 lg:grid-cols-4 lg:px-8">
           {promises.map(({ icon: Icon, title, text }, index) => (
-            <Reveal as="li" key={title} delay={index * 90} className="flex items-start gap-3 pr-4">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-blush text-rose-ink">
+            <Reveal as="li" key={title} delay={index * 90} className="flex flex-col items-start gap-2.5 sm:flex-row sm:gap-3 sm:pr-4">
+              <span className="flex h-10 w-10 shrink-0 sm:h-11 sm:w-11 items-center justify-center rounded-full bg-blush text-rose-ink">
                 <Icon size={20} />
               </span>
               <span>
@@ -115,7 +115,7 @@ export default function HomeView() {
                 <Image src={occasion.image} alt="" fill sizes="(min-width: 768px) 290px, 50vw" className="object-cover transition duration-[1000ms] ease-out group-hover:scale-[1.07]" />
                 <div className="image-overlay absolute inset-0 transition-opacity duration-500 group-hover:opacity-90" />
                 <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5">
-                  <p className="display-font text-xl font-semibold text-white sm:text-2xl">{occasion.label}</p>
+                  <p className="display-font break-words text-lg font-semibold leading-tight text-white min-[400px]:text-xl sm:text-2xl">{occasion.label}</p>
                   <p className="mt-1 flex items-center gap-1 text-[11px] font-semibold uppercase tracking-widest text-white/80">
                     Shop now <ArrowRightIcon size={12} className="transition-transform duration-300 group-hover:translate-x-1" />
                   </p>
@@ -165,8 +165,8 @@ export default function HomeView() {
               {combos.map((combo) => (
                 <li key={combo.slug}>
                   <Link href={`/product/${combo.slug}`} className="group flex items-center justify-between gap-4 border-b border-white/15 pb-3 text-sm">
-                    <span className="display-font text-lg">{combo.name}</span>
-                    <span className="flex items-center gap-2 text-[#f4b6c2]">
+                    <span className="display-font min-w-0 text-lg leading-snug">{combo.name}</span>
+                    <span className="flex shrink-0 items-center gap-2 whitespace-nowrap text-[#f4b6c2]">
                       from {formatPrice(combo.sizes[0].price)} <ArrowRightIcon size={14} className="transition-transform group-hover:translate-x-1" />
                     </span>
                   </Link>
