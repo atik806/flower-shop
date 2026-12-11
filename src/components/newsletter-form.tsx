@@ -11,7 +11,7 @@ export default function NewsletterForm({ tone = "light" }: { tone?: "light" | "d
   if (state === "done") {
     return (
       <p role="status" className={`animate-rise mt-5 flex items-center gap-2 text-sm ${dark ? "text-[#f9eee8]" : "text-sage-ink"}`}>
-        <CheckIcon size={18} /> You&apos;re on the list. Welcome to the Lumiere letter.
+        <CheckIcon size={18} /> You&apos;re on the list. Welcome to the Phool Ghor letter.
       </p>
     );
   }

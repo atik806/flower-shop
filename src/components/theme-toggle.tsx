@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 type ThemeMode = "light" | "dark" | "system";
 
-const STORAGE_KEY = "lumiere-theme";
+const STORAGE_KEY = "phoolghor-theme";
 const options: { mode: ThemeMode; label: string; icon: string }[] = [
   { mode: "light", label: "Light", icon: "☼" },
   { mode: "dark", label: "Dark", icon: "☾" },

@@ -26,7 +26,7 @@ const blank = (): AdminProduct => ({
     { id: "grand", label: "Grand", detail: "50 stems", price: 6450 },
   ],
   images: [],
-  included: ["Hand-tied by a Lumiere florist", "Premium wrapping paper and satin ribbon", "Free message card", "Flower food and care card"],
+  included: ["Hand-tied by a Phool Ghor florist", "Premium wrapping paper and satin ribbon", "Free message card", "Flower food and care card"],
   rating: 5,
   reviewCount: 0,
   popularity: 50,

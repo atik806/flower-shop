@@ -47,7 +47,7 @@ export default function ContactForm() {
           <option>Something else</option>
         </select>
       </label>
-      <label className="block"><span className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Order number (optional)</span><input name="order" className={input} placeholder="LM-123456" /></label>
+      <label className="block"><span className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Order number (optional)</span><input name="order" className={input} placeholder="PG-123456" /></label>
       <label className="block"><span className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Message</span><textarea name="message" rows={5} className={`${input} resize-none`} /></label>
       {error && <p role="alert" className="text-xs font-semibold text-rose-ink">{error}</p>}
       <button className="press w-full bg-rose py-4 text-xs font-bold uppercase tracking-[0.14em] text-white hover:bg-rose-dark">Send message</button>

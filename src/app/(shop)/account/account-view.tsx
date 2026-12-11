@@ -117,7 +117,7 @@ export default function AccountView() {
 
   return (
     <div className="mx-auto max-w-[1100px] px-5 pb-20 pt-12 lg:px-8">
-      <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-rose-ink">Your Lumiere</p>
+      <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-rose-ink">Your Phool Ghor</p>
       <h1 className="display-font mt-2 text-4xl font-bold tracking-[-0.03em] text-ink sm:text-5xl">Welcome back.</h1>
       <p className="mt-3 max-w-[560px] text-sm text-muted">Demo account: everything here is saved in this browser only. Connect your sign-in API to make it real.</p>
       <nav aria-label="Account sections" className="hide-scrollbar mt-8 flex gap-2 overflow-x-auto">

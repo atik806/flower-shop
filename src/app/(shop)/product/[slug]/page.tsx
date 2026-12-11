@@ -64,7 +64,7 @@ async function ProductContent({ params }: { params: PageProps<"/product/[slug]">
     name: product.name,
     description: product.description,
     image: product.images,
-    brand: { "@type": "Brand", name: "Lumiere Flowers" },
+    brand: { "@type": "Brand", name: "Phool Ghor" },
     aggregateRating: { "@type": "AggregateRating", ratingValue: product.rating, reviewCount: product.reviewCount },
     offers: {
       "@type": "AggregateOffer",

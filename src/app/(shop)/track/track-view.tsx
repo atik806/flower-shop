@@ -37,11 +37,11 @@ export default function TrackView() {
         <TruckIcon size={26} />
       </span>
       <h1 className="display-font mt-5 text-4xl font-bold tracking-[-0.03em] text-ink sm:text-5xl">Track your order</h1>
-      <p className="mt-3 text-sm text-muted">Enter the order number from your confirmation (it starts with LM-) and the sender&apos;s or recipient&apos;s mobile.</p>
+      <p className="mt-3 text-sm text-muted">Enter the order number from your confirmation (it starts with PG-) and the sender&apos;s or recipient&apos;s mobile.</p>
       <form onSubmit={submit} className="mt-8 grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
         <label className="block">
           <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Order number</span>
-          <input value={id} onChange={(e) => setId(e.target.value)} placeholder="LM-123456" required className="mt-2 w-full rounded-md border border-line bg-surface px-4 py-3 text-sm text-ink outline-none focus:border-rose-ink" />
+          <input value={id} onChange={(e) => setId(e.target.value)} placeholder="PG-123456" required className="mt-2 w-full rounded-md border border-line bg-surface px-4 py-3 text-sm text-ink outline-none focus:border-rose-ink" />
         </label>
         <label className="block">
           <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Mobile number</span>

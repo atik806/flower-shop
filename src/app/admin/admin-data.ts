@@ -6,8 +6,8 @@ import { getShopData } from "@/lib/shop-data";
 import { demoOrdersStore, linePrice, orderProgress, ordersStore, type Order, type OrderStatus } from "@/lib/shop-state";
 import { createStore } from "@/lib/store";
 
-export const ADMIN_PASSCODE = "lumiere-admin"; // Demo only: real sign-in comes with the database.
-export const adminSessionStore = createStore<boolean>("lumiere-admin-session", false);
+export const ADMIN_PASSCODE = "phoolghor-admin"; // Demo only: real sign-in comes with the database.
+export const adminSessionStore = createStore<boolean>("phoolghor-admin-session", false);
 
 type Sample = { slug: string; size: "classic" | "deluxe" | "grand"; addons: string[]; sender: string; recipient: string; area: string; payment: Order["payment"]; minutesAgo: number; slot: string };
 
@@ -41,7 +41,7 @@ function buildDemoOrders(now = Date.now()): Order[] {
     const placedDay = dhakaNow(placed).date;
     const status: OrderStatus = sample.minutesAgo > 1000 ? 3 : sample.minutesAgo > 300 ? 2 : sample.minutesAgo > 60 ? 1 : 0;
     return {
-      id: `LM-${240000 + index * 7919}`,
+      id: `PG-${240000 + index * 7919}`,
       placedAt: placed.toISOString(),
       lines: [line],
       delivery: { date: sample.minutesAgo > 120 ? placedDay : addDays(placedDay, 1), slot: sample.slot },

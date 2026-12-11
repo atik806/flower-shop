@@ -18,7 +18,7 @@ const buildColumns = (data: ShopData) => [
   },
   { title: "Occasions", links: enabledOccasions(data).slice(0, 6).map((o) => [o.label, `/occasions/${o.slug}`]) },
   { title: "Help", links: [["Track your order", "/track"], ["Delivery information", "/delivery"], ["Flower care", "/care"], ["FAQ", "/faq"], ["Contact us", "/contact"]] },
-  { title: "Lumiere", links: [["Our story", "/about"], ["Your account", "/account"], ["Wishlist", "/account#wishlist"]] },
+  { title: "Phool Ghor", links: [["Our story", "/about"], ["Your account", "/account"], ["Wishlist", "/account#wishlist"]] },
 ];
 
 export default function SiteFooter() {
@@ -82,7 +82,7 @@ export default function SiteFooter() {
           </div>
         </div>
         <div className="mt-10 flex flex-col justify-between gap-3 border-t border-white/15 pt-6 text-xs text-[#a9958e] sm:flex-row">
-          <p>© 2026 Lumiere Flowers. A VibeFlow demo storefront. No real orders or payments.</p>
+          <p>© 2026 Phool Ghor. A VibeFlow demo storefront. No real orders or payments.</p>
           <p>Prices in BDT, VAT included.</p>
         </div>
       </div>

@@ -27,7 +27,7 @@ export default function CarePage() {
   return (
     <>
       <PageIntro eyebrow="Care guide" title="Make them last">
-        A few small habits keep most Lumiere bouquets fresh for 5–8 days, even in a Dhaka summer.
+        A few small habits keep most Phool Ghor bouquets fresh for 5–8 days, even in a Dhaka summer.
       </PageIntro>
       <div className="mx-auto max-w-[1100px] space-y-20 px-5 py-16">
         <section>

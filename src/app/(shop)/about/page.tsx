@@ -6,7 +6,7 @@ import PageIntro from "@/components/page-intro";
 
 export const metadata: Metadata = {
   title: "Our story",
-  description: "Lumiere is a Dhaka flower studio hand-tying bouquets every morning and delivering them with our own riders.",
+  description: "Phool Ghor is a Dhaka flower studio hand-tying bouquets every morning and delivering them with our own riders.",
 };
 
 const stats = [
@@ -20,7 +20,7 @@ export default function AboutPage() {
   return (
     <>
       <PageIntro eyebrow="Our story" title="A small studio with big feelings">
-        Lumiere started with one florist, one motorbike and a belief that sending flowers in Dhaka should feel as good as receiving them.
+        Phool Ghor started with one florist, one motorbike and a belief that sending flowers in Dhaka should feel as good as receiving them.
       </PageIntro>
       <div className="mx-auto max-w-[1100px] space-y-20 px-5 py-16">
         <section className="grid items-center gap-10 md:grid-cols-2">
@@ -46,7 +46,7 @@ export default function AboutPage() {
             </Reveal>
           ))}
         </section>
-        <p className="text-center text-xs text-subtle">Lumiere is a demo storefront built by VibeFlow. Figures and contact details are illustrative.</p>
+        <p className="text-center text-xs text-subtle">Phool Ghor is a demo storefront built by VibeFlow. Figures and contact details are illustrative.</p>
       </div>
     </>
   );

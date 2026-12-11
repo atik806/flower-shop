@@ -7,9 +7,9 @@ const body = DM_Sans({ subsets: ["latin"], variable: "--font-body", display: "sw
 
 export const metadata: Metadata = {
   metadataBase: new URL("http://localhost:3101"),
-  title: { default: "Lumiere Flowers | Same-day flower delivery in Dhaka", template: "%s | Lumiere Flowers" },
+  title: { default: "Phool Ghor | Same-day flower delivery in Dhaka", template: "%s | Phool Ghor" },
   description: "Hand-tied bouquets, flower & cake combos and plants, delivered the same day across Dhaka. Order by 2 pm. Pay with bKash, Nagad, card or cash on delivery.",
-  openGraph: { type: "website", siteName: "Lumiere Flowers", images: ["/images/hero-bouquet.jpg"] },
+  openGraph: { type: "website", siteName: "Phool Ghor", images: ["/images/hero-bouquet.jpg"] },
 };
 
 export const viewport: Viewport = {
@@ -22,7 +22,7 @@ export const viewport: Viewport = {
 };
 
 // Runs before first paint so a saved dark theme never flashes light.
-const themeScript = `(function(){try{var m=localStorage.getItem("lumiere-theme");if(m!=="dark"&&m!=="system")m="light";var d=m==="dark"||(m==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);var r=document.documentElement;r.classList.toggle("dark",d);r.dataset.theme=m;}catch(e){}})();`;
+const themeScript = `(function(){try{var m=localStorage.getItem("phoolghor-theme");if(m!=="dark"&&m!=="system")m="light";var d=m==="dark"||(m==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);var r=document.documentElement;r.classList.toggle("dark",d);r.dataset.theme=m;}catch(e){}})();`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

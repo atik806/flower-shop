@@ -44,11 +44,11 @@ export type OrderStatus = 0 | 1 | 2 | 3;
 
 export type Reminder = { id: string; name: string; occasion: string; date: string };
 
-export const cartStore = createStore<CartLine[]>("lumiere-cart", []);
-export const wishlistStore = createStore<string[]>("lumiere-wishlist", []);
-export const deliveryStore = createStore<DeliveryChoice>("lumiere-delivery", { date: null, slot: null });
-export const ordersStore = createStore<Order[]>("lumiere-orders", []);
-export const remindersStore = createStore<Reminder[]>("lumiere-reminders", []);
+export const cartStore = createStore<CartLine[]>("phoolghor-cart", []);
+export const wishlistStore = createStore<string[]>("phoolghor-wishlist", []);
+export const deliveryStore = createStore<DeliveryChoice>("phoolghor-delivery", { date: null, slot: null });
+export const ordersStore = createStore<Order[]>("phoolghor-orders", []);
+export const remindersStore = createStore<Reminder[]>("phoolghor-reminders", []);
 
 // UI state (not persisted)
 export const cartOpenStore = createStore<boolean>("ui-cart-open", false, false);
@@ -105,7 +105,7 @@ export function toggleWishlist(slug: string) {
 }
 
 export function newOrderId() {
-  return `LM-${Math.floor(100000 + Math.random() * 900000)}`;
+  return `PG-${Math.floor(100000 + Math.random() * 900000)}`;
 }
 
 export const findOrder = (id: string) => ordersStore.get().find((order) => order.id.toLowerCase() === id.trim().toLowerCase());
@@ -130,4 +130,4 @@ export function updateOrderStatus(id: string, status: OrderStatus) {
 }
 
 /** Sample orders so the admin isn't empty. Kept apart from the customer's own orders. */
-export const demoOrdersStore = createStore<Order[] | null>("lumiere-demo-orders", null);
+export const demoOrdersStore = createStore<Order[] | null>("phoolghor-demo-orders", null);

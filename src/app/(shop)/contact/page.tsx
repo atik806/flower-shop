@@ -5,7 +5,7 @@ import ContactForm from "./contact-form";
 
 export const metadata: Metadata = {
   title: "Contact us",
-  description: "Call, WhatsApp or email Lumiere Flowers. Open 9 am to 10 pm every day. Studio in Banani, Dhaka.",
+  description: "Call, WhatsApp or email Phool Ghor. Open 9 am to 10 pm every day. Studio in Banani, Dhaka.",
 };
 
 export default function ContactPage() {

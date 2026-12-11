@@ -232,7 +232,7 @@ export default function HomeView() {
               <br />
               <em className="font-normal text-rose-ink">No guesswork.</em>
             </h2>
-            <p className="mt-5 max-w-[360px] text-sm leading-7 text-muted">Every Lumiere order is made by a florist, checked by a second pair of eyes and photographed before it leaves the studio.</p>
+            <p className="mt-5 max-w-[360px] text-sm leading-7 text-muted">Every Phool Ghor order is made by a florist, checked by a second pair of eyes and photographed before it leaves the studio.</p>
           </Reveal>
           <div className="grid gap-8 sm:grid-cols-3">
             {steps(data).map((step, index) => (

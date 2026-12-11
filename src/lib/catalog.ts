@@ -97,7 +97,7 @@ const comboSizes = (classic: number, deluxe: number, grand: number): Size[] => [
   { id: "grand", label: "Grand", detail: "Grand bouquet + 1 kg cake + balloons", price: grand },
 ];
 
-const wrapped = ["Hand-tied by a Lumiere florist", "Premium wrapping paper and satin ribbon", "Free message card", "Flower food and care card"];
+const wrapped = ["Hand-tied by a Phool Ghor florist", "Premium wrapping paper and satin ribbon", "Free message card", "Flower food and care card"];
 const plantIncluded = ["Healthy plant, nursery-checked", "Ceramic pot with drainage saucer", "Free message card", "Plant care card"];
 const comboIncluded = ["Hand-tied bouquet", "Fresh cake from our partner bakery (baked the same day)", "Candles and a knife", "Free message card"];
 

@@ -1,4 +1,4 @@
-# Lumiere Flowers — demo storefront
+# Phool Ghor — demo storefront
 
 A VibeFlow demo of an online florist in Dhaka: same-day flower delivery, flower + cake combos and plants.
 It is **frontend-only**. Catalogue, basket, orders and reminders are mock data kept in the browser's
@@ -29,7 +29,7 @@ starts reloading in a loop. Stop the dev server first, or restart it after the b
 | `/product/[slug]` | Product page: size, delivery date + time slot, free card message, add-ons, reviews |
 | `/cart` | Full basket |
 | `/checkout` | 4 steps: delivery & recipient → your details → payment (bKash / Nagad / card / COD) → review |
-| `/order?id=LM-…` | Confirmation and tracking timeline |
+| `/order?id=PG-…` | Confirmation and tracking timeline |
 | `/track` | Order lookup by order number + sender's or recipient's mobile |
 | `/account` | Orders (reorder), wishlist, saved addresses, occasion reminders |
 | `/delivery`, `/care`, `/faq`, `/contact`, `/about` | Info pages |
@@ -37,7 +37,7 @@ starts reloading in a loop. Stop the dev server first, or restart it after the b
 
 ## Admin panel
 
-Open `/admin` and enter the demo passcode **`lumiere-admin`**. This lock is for demos only and is not real security.
+Open `/admin` and enter the demo passcode **`phoolghor-admin`**. This lock is for demos only and is not real security.
 
 | Page | What you can do |
 |---|---|
@@ -50,7 +50,7 @@ Open `/admin` and enter the demo passcode **`lumiere-admin`**. This lock is for 
 
 "Reset demo data…" in the sidebar puts everything back to the original values.
 
-**Demo storage.** Admin changes are saved in this browser's `localStorage` under the key `lumiere-shop-data`. They show on the shop in the same browser, and other open tabs update live. Other visitors and devices don't see them yet. The admin lists orders placed in this browser plus 8 sample orders.
+**Demo storage.** Admin changes are saved in this browser's `localStorage` under the key `phoolghor-shop-data`. They show on the shop in the same browser, and other open tabs update live. Other visitors and devices don't see them yet. The admin lists orders placed in this browser plus 8 sample orders.
 
 **Moving to a database.** Every read and write goes through `src/lib/shop-data.ts`. For orders, it's `ordersStore`, `demoOrdersStore` and `updateOrderStatus` in `src/lib/shop-state.ts`. Reimplement those (for example with Supabase and server actions) and replace the passcode with real sign-in. The pages don't need to change.
 
@@ -62,7 +62,7 @@ Open `/admin` and enter the demo passcode **`lumiere-admin`**. This lock is for 
 - **Phone validation** accepts Bangladeshi mobiles (`01[3-9]` + 8 digits, with or without `+880`).
 - **Order status** moves forward on its own for the demo (arranged after 2 min, out for delivery after
   6 min, delivered after 12 min) until the admin sets it by hand.
-- To reset everything, clear the site's `localStorage` (all keys start with `lumiere-`).
+- To reset everything, clear the site's `localStorage` (all keys start with `phoolghor-`).
 
 ## Placeholder content
 

@@ -57,14 +57,14 @@ export const defaultShopData: ShopData = {
     contact: {
       phone: "09612-345678",
       whatsapp: "+880 1700-000000",
-      email: "hello@lumiere.example",
+      email: "hello@phoolghor.example",
       address: "Road 11, Banani, Dhaka",
       hours: "9 am – 10 pm, every day",
     },
   },
 };
 
-const store = createStore<Partial<ShopData>>("lumiere-shop-data", {});
+const store = createStore<Partial<ShopData>>("phoolghor-shop-data", {});
 
 // Saved data may be older than the current shape: fill gaps from the defaults.
 const normalized = new WeakMap<object, ShopData>();

@@ -156,7 +156,7 @@ export default function ProductDetail({ slug }: { slug: string }) {
             onChange={(event) => setMessage(event.target.value)}
             rows={3}
             aria-labelledby="message-heading"
-            placeholder="Write your message. We hand-write it on a Lumiere card."
+            placeholder="Write your message. We hand-write it on a Phool Ghor card."
             className="mt-3 w-full resize-none rounded-md border border-line bg-surface p-4 text-sm text-ink outline-none transition focus:border-rose-ink"
           />
           <div className="mt-2 flex flex-wrap gap-2">
