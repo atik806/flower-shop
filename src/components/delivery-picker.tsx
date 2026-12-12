@@ -21,6 +21,10 @@ export default function DeliveryPicker({ allSameDay, error }: { allSameDay: bool
   // Recompute when the cut-off ticks so slots disappear as time passes.
   const days = useMemo(() => (hydrated ? deliveryDates(allSameDay, new Date(), delivery) : []), [hydrated, allSameDay, minutes, delivery]); // eslint-disable-line react-hooks/exhaustive-deps
   const selectedDay = days.find((day) => day.date === choice.date);
+  // Slots show the real charge: the cheapest zone's fee (Dhaka city) plus any slot surcharge. Checkout applies the exact zone.
+  const baseFee = delivery.zones.length ? Math.min(...delivery.zones.map((zone) => zone.fee)) : 0;
+  const slotPrice = (surcharge: number) =>
+    baseFee === 0 && surcharge === 0 ? "Free" : surcharge && baseFee ? `${formatPrice(baseFee)} + ${formatPrice(surcharge)}` : formatPrice(baseFee + surcharge);
 
   // Drop a stale choice (date passed, slot gone, or item not available same-day).
   useEffect(() => {
@@ -102,7 +106,7 @@ export default function DeliveryPicker({ allSameDay, error }: { allSameDay: bool
                 className={`press flex items-center justify-between gap-2 rounded-md border px-4 py-3 text-left text-sm transition ${slot.id === "midnight" ? "sm:col-span-2" : ""} ${active ? "border-rose bg-blush text-rose-ink" : "border-line bg-surface text-ink hover:border-rose-ink"}`}
               >
                 <span className="font-semibold">{slot.label}</span>
-                <span className="text-xs text-subtle">{slot.surcharge ? `+${formatPrice(slot.surcharge)}` : "Free"}</span>
+                <span className="shrink-0 text-xs font-semibold text-subtle">{slotPrice(slot.surcharge)}</span>
               </button>
             );
           })}

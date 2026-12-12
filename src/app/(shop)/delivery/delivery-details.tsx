@@ -59,7 +59,7 @@ export default function DeliveryDetails() {
             {cfg.slots.filter((slot) => slot.enabled).map((slot) => (
               <li key={slot.id} className="flex items-center justify-between rounded-md border border-line bg-surface px-5 py-4 text-sm">
                 <span className="font-semibold text-ink">{slot.label}</span>
-                <span className="text-subtle">{slot.surcharge ? `+${formatPrice(slot.surcharge)}` : "No extra charge"}</span>
+                <span className="text-subtle">{slot.surcharge ? `Delivery fee + ${formatPrice(slot.surcharge)}` : "Delivery fee only"}</span>
               </li>
             ))}
           </ul>
