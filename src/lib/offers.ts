@@ -26,8 +26,14 @@ export const defaultOffers: Offer[] = [
   { id: "o-roses", name: "Rose week", kind: "percent", value: 20, scope: "types", types: ["roses"], products: [], startDate: "", endDate: "", enabled: true },
 ];
 
-export function offerStatus(offer: Offer, today = dhakaNow().date): OfferStatus {
+/**
+ * The clock is read only when an offer has dates, so pages without dated
+ * offers can still be pre-rendered (reading the time there is not allowed).
+ */
+export function offerStatus(offer: Offer, today?: string): OfferStatus {
   if (!offer.enabled) return "off";
+  if (!offer.startDate && !offer.endDate) return "live";
+  today ??= dhakaNow().date;
   if (offer.startDate && today < offer.startDate) return "scheduled";
   if (offer.endDate && today > offer.endDate) return "ended";
   return "live";
@@ -47,7 +53,7 @@ export const offerText = (offer: Offer) => (offer.kind === "percent" ? `${offer.
 export type Pricing = { price: number; original: number; saving: number; offer?: Offer };
 
 /** The best live offer for one size. */
-export function priceSize(product: Pick<Product, "slug" | "type">, size: Pick<Size, "price">, offers: Offer[], today = dhakaNow().date): Pricing {
+export function priceSize(product: Pick<Product, "slug" | "type">, size: Pick<Size, "price">, offers: Offer[], today?: string): Pricing {
   let best: Pricing = { price: size.price, original: size.price, saving: 0 };
   for (const offer of offers) {
     if (offerStatus(offer, today) !== "live" || !offerApplies(offer, product)) continue;
@@ -58,7 +64,7 @@ export function priceSize(product: Pick<Product, "slug" | "type">, size: Pick<Si
 }
 
 /** Cheapest size after offers, for "from ৳…" labels, sorting and price filters. */
-export function fromPricing(product: Pick<Product, "slug" | "type" | "sizes">, offers: Offer[], today = dhakaNow().date): Pricing {
+export function fromPricing(product: Pick<Product, "slug" | "type" | "sizes">, offers: Offer[], today?: string): Pricing {
   return product.sizes.map((size) => priceSize(product, size, offers, today)).reduce((low, next) => (next.price < low.price ? next : low));
 }
 
