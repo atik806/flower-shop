@@ -13,7 +13,6 @@ const buildColumns = (data: ShopData) => [
       ["All flowers", "/shop"],
       ["Same-day delivery", "/shop?sameDay=1"],
       ["Roses", "/shop?type=roses"],
-      ...(data.sections.cakesGifts ? [["Flowers & cake", "/shop?type=combos"]] : []),
       ...(data.sections.plants ? [["Plants", "/shop?type=plants"]] : []),
     ],
   },

@@ -29,32 +29,19 @@ function buildMenus(data: ShopData): Menu[] {
       href: "/shop",
       columns: [{ title: "Send flowers for", links: enabledOccasions(data).map((o) => ({ label: o.label, href: `/occasions/${o.slug}` })) }],
       feature: data.delivery.slots.some((slot) => slot.id === "midnight" && slot.enabled)
-        ? { title: "Midnight surprise", text: "Delivered between 11:30 pm and 12:30 am, anywhere in Dhaka city.", href: "/occasions/anniversary", image: "/products/anniversary-cake-roses.jpg" }
+        ? { title: "Midnight surprise", text: "Delivered between 11:30 pm and 12:30 am, anywhere in Dhaka city.", href: "/occasions/anniversary", image: "/products/golden-hour-roses.jpg" }
         : { title: "Just because", text: "No reason needed. Our florists' seasonal picks.", href: "/occasions/just-because", image: "/products/garden-party.jpg" },
     },
     {
       label: "Flowers",
       href: "/shop",
       columns: [
-        { title: "By flower", links: enabledTypes(data).filter((t) => !["plants", "combos"].includes(t.slug)).map((t) => ({ label: t.label, href: `/shop?type=${t.slug}` })) },
+        { title: "By flower", links: enabledTypes(data).filter((t) => t.slug !== "plants").map((t) => ({ label: t.label, href: `/shop?type=${t.slug}` })) },
         { title: "By colour", links: ["red", "pink", "white", "yellow"].map((c) => ({ label: `${c[0].toUpperCase()}${c.slice(1)} flowers`, href: `/shop?colour=${c}` })) },
       ],
       feature: { title: "Same-day picks", text: `Order by ${cutoff} and it arrives today.`, href: "/shop?sameDay=1", image: "/products/crimson-promise.jpg" },
     },
   ];
-  if (data.sections.cakesGifts) {
-    const occasionLinks = [
-      { label: "Birthday combos", href: "/occasions/birthday", slug: "birthday" },
-      { label: "Anniversary combos", href: "/occasions/anniversary", slug: "anniversary" },
-      { label: "Gifts for Ammu", href: "/occasions/mothers-day", slug: "mothers-day" },
-    ].filter((link) => data.occasions[link.slug as keyof ShopData["occasions"]]);
-    menus.push({
-      label: "Cakes & gifts",
-      href: "/shop?type=combos",
-      columns: [{ title: "Gifts", links: [{ label: "Flowers & cake", href: "/shop?type=combos" }, ...occasionLinks.map(({ label, href }) => ({ label, href }))] }],
-      feature: { title: "Birthday Roses & Cake", text: "Our most-loved combo, with your message piped on the cake.", href: "/product/birthday-roses-cake", image: "/products/birthday-roses-cake.jpg" },
-    });
-  }
   if (data.sections.plants) menus.push({ label: "Plants", href: "/shop?type=plants" });
   menus.push({ label: "Track order", href: "/track" });
   return menus;
@@ -100,7 +87,7 @@ function SearchDialog({ open, onClose }: { open: boolean; onClose: () => void })
   const [query, setQuery] = useState("");
   const data = useShopData();
   const results = useMemo(() => (query.trim() ? searchProducts(query, data).slice(0, 5) : []), [query, data]);
-  const popular = ["Red roses", "Birthday", "Orchids", ...(data.sections.cakesGifts ? ["Flowers & cake"] : []), "Sympathy", ...(data.sections.plants ? ["Plants"] : [])];
+  const popular = ["Red roses", "Birthday", "Orchids", "Sympathy", ...(data.sections.plants ? ["Plants"] : [])];
   const go = (href: string) => {
     onClose();
     setQuery("");
@@ -116,7 +103,7 @@ function SearchDialog({ open, onClose }: { open: boolean; onClose: () => void })
         className="flex items-center gap-3 border-b border-line-strong pb-3"
       >
         <SearchIcon className="text-rose-ink" />
-        <input data-autofocus value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search flowers and gifts" placeholder="Search roses, birthday, orchids, cake…" className="w-full bg-transparent text-lg text-ink outline-none" />
+        <input data-autofocus value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search flowers and gifts" placeholder="Search roses, birthday, orchids, lilies…" className="w-full bg-transparent text-lg text-ink outline-none" />
         <button type="button" onClick={onClose} aria-label="Close search" className="rounded-full p-1.5 text-muted hover:bg-blush">
           <CloseIcon />
         </button>
@@ -143,7 +130,7 @@ function SearchDialog({ open, onClose }: { open: boolean; onClose: () => void })
         </ul>
       ) : (
         <div className="mt-5">
-          <p className="text-xs text-subtle">{query.trim() ? "No matches yet. Try “rose”, “orchid” or “cake”." : "Popular searches"}</p>
+          <p className="text-xs text-subtle">{query.trim() ? "No matches yet. Try “rose”, “orchid” or “lily”." : "Popular searches"}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {popular.map((term) => (
               <button key={term} type="button" onClick={() => setQuery(term)} className="rounded-full border border-line px-4 py-2 text-xs font-semibold text-muted hover:border-rose-ink hover:text-rose-ink">
@@ -162,7 +149,6 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
   const shopLinks = [
     ["All flowers", "/shop"],
     ["Same-day delivery", "/shop?sameDay=1"],
-    ...(data.sections.cakesGifts ? [["Flowers & cake", "/shop?type=combos"]] : []),
     ...(data.sections.plants ? [["Plants", "/shop?type=plants"]] : []),
   ];
   return (

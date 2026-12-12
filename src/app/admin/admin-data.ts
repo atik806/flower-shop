@@ -13,12 +13,12 @@ type Sample = { slug: string; size: "classic" | "deluxe" | "grand"; addons: stri
 
 const samples: Sample[] = [
   { slug: "crimson-promise", size: "deluxe", addons: ["chocolates"], sender: "Maya Rahman", recipient: "Nusrat Jahan", area: "Gulshan", payment: "bkash", minutesAgo: 35, slot: "late-afternoon" },
-  { slug: "birthday-roses-cake", size: "classic", addons: ["balloons"], sender: "Arif Hossain", recipient: "Tania Akter", area: "Dhanmondi", payment: "nagad", minutesAgo: 95, slot: "evening" },
+  { slug: "sunny-side-up", size: "classic", addons: ["balloons"], sender: "Arif Hossain", recipient: "Tania Akter", area: "Dhanmondi", payment: "nagad", minutesAgo: 95, slot: "evening" },
   { slug: "white-orchid-plant", size: "classic", addons: [], sender: "Oliver Chen", recipient: "Sara Ahmed", area: "Banani", payment: "card", minutesAgo: 240, slot: "afternoon" },
   { slug: "blush-and-crimson", size: "grand", addons: ["teddy"], sender: "Rafiq Islam", recipient: "Mithila Khan", area: "Uttara", payment: "cod", minutesAgo: 400, slot: "midnight" },
   { slug: "sunshine-bouquet", size: "deluxe", addons: [], sender: "Farhana Yasmin", recipient: "Rokeya Begum", area: "Mirpur", payment: "bkash", minutesAgo: 1500, slot: "morning" },
   { slug: "stargazer-lilies", size: "classic", addons: ["vase"], sender: "Tanvir Ahmed", recipient: "Shirin Akhter", area: "Bashundhara R/A", payment: "card", minutesAgo: 2900, slot: "afternoon" },
-  { slug: "anniversary-cake-roses", size: "deluxe", addons: [], sender: "Imran Kabir", recipient: "Lamia Chowdhury", area: "Mohammadpur", payment: "nagad", minutesAgo: 4300, slot: "evening" },
+  { slug: "golden-hour-roses", size: "deluxe", addons: [], sender: "Imran Kabir", recipient: "Lamia Chowdhury", area: "Mohammadpur", payment: "nagad", minutesAgo: 4300, slot: "evening" },
   { slug: "peace-lily", size: "classic", addons: [], sender: "Sabrina Hoque", recipient: "Nazmul Haque", area: "Savar", payment: "bkash", minutesAgo: 5800, slot: "late-afternoon" },
 ];
 

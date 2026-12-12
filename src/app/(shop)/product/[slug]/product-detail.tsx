@@ -35,7 +35,7 @@ export default function ProductDetail({ slug }: { slug: string }) {
   const size = product.sizes.find((item) => item.id === sizeId) ?? product.sizes[0];
   const pricing = sizePricing(product, size.id, data);
   const shopAddons = enabledAddons(data);
-  const availableAddons = product.type === "combos" ? shopAddons.filter((addon) => !addon.id.startsWith("chocolate-cake")) : shopAddons;
+  const availableAddons = shopAddons;
   // Drop extras the admin switched off since they were picked.
   const chosenAddons = selectedAddons.filter((id) => availableAddons.some((addon) => addon.id === id));
   const total = linePrice({ slug, sizeId, addons: chosenAddons }, data);

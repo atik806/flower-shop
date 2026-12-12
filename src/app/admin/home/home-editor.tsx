@@ -42,11 +42,11 @@ export default function HomeEditor() {
           <HeadingFields value={draft.bestSellers} onChange={(value) => set("bestSellers", value)} />
         </Section>
 
-        <Section title="Flowers & cake panel" text="The green panel. Shown while the Cakes & gifts section is on.">
-          <HeadingFields value={draft.combo} onChange={(value) => set("combo", { ...draft.combo, ...value })} titleLabel="Heading (first part)" />
-          <TextInput label="Heading (pink italic part)" value={draft.combo.highlight} max={40} onChange={(highlight) => set("combo", { ...draft.combo, highlight })} />
-          <TextArea label="Text" value={draft.combo.text} max={300} onChange={(text) => set("combo", { ...draft.combo, text })} />
-          <ImagePicker label="Photo" value={draft.combo.image} onChange={(image) => set("combo", { ...draft.combo, image })} />
+        <Section title="Celebration flowers panel" text="The green panel. Lists the 3 most popular birthday, anniversary and congratulations bouquets that aren't already best sellers.">
+          <HeadingFields value={draft.celebration} onChange={(value) => set("celebration", { ...draft.celebration, ...value })} titleLabel="Heading (first part)" />
+          <TextInput label="Heading (pink italic part)" value={draft.celebration.highlight} max={40} onChange={(highlight) => set("celebration", { ...draft.celebration, highlight })} />
+          <TextArea label="Text" value={draft.celebration.text} max={300} onChange={(text) => set("celebration", { ...draft.celebration, text })} />
+          <ImagePicker label="Photo" value={draft.celebration.image} onChange={(image) => set("celebration", { ...draft.celebration, image })} />
         </Section>
 
         <Section title="Same-day picks">

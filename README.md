@@ -1,6 +1,6 @@
 # Phool Ghor — demo storefront
 
-A VibeFlow demo of an online florist in Dhaka: same-day flower delivery, flower + cake combos and plants.
+A VibeFlow demo of an online florist in Dhaka: same-day flower delivery, bouquets and plants. Flowers only: no cakes.
 It is **frontend-only**. Catalogue, basket, orders and reminders are mock data kept in the browser's
 `localStorage`, and no real payment is taken. The data layer in `src/lib/` is shaped so an API can
 replace it later.
@@ -23,7 +23,7 @@ starts reloading in a loop. Stop the dev server first, or restart it after the b
 
 | Route | What it does |
 |---|---|
-| `/` | Home: hero, occasions, best sellers, combos, same-day picks, how it works, reviews, delivery areas, reminders |
+| `/` | Home: hero, occasions, best sellers, celebration flowers, same-day picks, how it works, reviews, delivery areas, reminders |
 | `/shop` | Catalogue with filters (type, occasion, colour, price, same-day), sort and search. Filters live in the URL (`?q=roses&type=roses`) |
 | `/occasions/[slug]` | Occasion landing pages (birthday, anniversary, love, …), statically generated |
 | `/product/[slug]` | Product page: size, delivery date + time slot, free card message, add-ons, reviews |
@@ -45,10 +45,10 @@ Open `/admin` and enter the demo passcode **`phoolghor-admin`**. This lock is fo
 | Orders | Search and filter orders, open one to see the items, card message and address, and move it through Placed → Arranging → Out for delivery → Delivered. The customer's `/order` and `/track` pages follow along |
 | Products | Add, edit, hide or mark sold out. You can change names, sizes and prices, photos (from the library or uploaded), occasions, colours, badges, star rating, number of ratings and best-seller rank. Products you added can be deleted |
 | Offers | Put products on sale: a percentage or taka amount off, for all products, product types or chosen products, with optional start and end dates and an on/off switch. The shop shows the sale price, the old price crossed out, "Save ৳…" and a tag on the product photo. The basket and checkout show the savings. A demo "Rose week" offer (20% off roses) is included |
-| Sections & payments | Switch **Cakes & gifts** and **Plants** on or off, along with their menu items, products, filters and gift extras. Also show or hide occasions, and turn payment methods on or off |
+| Sections & payments | Switch **Plants** on or off, along with its menu item, products and filter. Also show or hide occasions, and turn payment methods on or off |
 | Delivery & add-ons | Same-day cut-off, notice time, free-delivery threshold, zones (areas, fee, cash on delivery) and time slots, plus add-on names, prices and on/off |
 | Store content | Logo upload, announcement bar, home hero (text, photo, buttons), occasion names, intros and photos, footer text and contact details |
-| Home page | Every home-page heading and text block: promise strip, section headings, the flowers & cake panel (text and photo), how it works steps, reviews heading and rating, delivery text and reminder banner |
+| Home page | Every home-page heading and text block: promise strip, section headings, the celebration flowers panel (text and photo), how it works steps, reviews heading and rating, delivery text and reminder banner |
 | Product page | Text shown on every product page: the size tag, message placeholder and quick message ideas, trust badges, seasonal note, flower and plant care, and extra delivery text. Fees in the delivery section are written from the delivery settings |
 | Reviews | Add, edit, hide or delete customer reviews. They appear on product pages and in the home-page reviews strip |
 | Info pages | Our story (text, photo, numbers), Help & FAQ (question groups) and the Care guide (tips and plant cards) |

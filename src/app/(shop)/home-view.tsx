@@ -26,7 +26,11 @@ export default function HomeView() {
   const listed = visibleProducts(data).filter((p) => !p.soldOut);
   const bestSellers = [...listed].sort((a, b) => b.popularity - a.popularity).slice(0, 4);
   const sameDayPicks = listed.filter((p) => p.sameDay && !bestSellers.includes(p)).sort((a, b) => b.rating - a.rating).slice(0, 4);
-  const combos = listed.filter((p) => p.type === "combos");
+  const celebrationOccasions = ["birthday", "anniversary", "congratulations"];
+  const celebrationPicks = listed
+    .filter((p) => p.type !== "plants" && !bestSellers.includes(p) && p.occasions.some((o) => celebrationOccasions.includes(o)))
+    .sort((a, b) => b.popularity - a.popularity)
+    .slice(0, 3);
   const plants = listed.filter((p) => p.type === "plants").slice(0, 4);
   const { hero } = data.content;
   const cutoff = formatClock(data.delivery.cutoffMinutes);
@@ -138,28 +142,28 @@ export default function HomeView() {
         </div>
       </section>
 
-      {/* Combos banner */}
-      {data.sections.cakesGifts && combos.length > 0 && (
+      {/* Celebration flowers banner */}
+      {celebrationPicks.length > 0 && (
       <section className="mx-auto max-w-[1240px] px-5 py-20 lg:px-8">
         <div className="grid overflow-hidden rounded-lg bg-bark lg:grid-cols-2">
           <Reveal className="relative min-h-[320px] lg:min-h-[480px]">
-            <Image src={home.combo.image} alt="" fill sizes="(min-width: 1024px) 620px, 100vw" className="object-cover" />
+            <Image src={home.celebration.image} alt="" fill sizes="(min-width: 1024px) 620px, 100vw" className="object-cover" />
           </Reveal>
           <Reveal delay={150} className="flex flex-col justify-center p-8 text-[#fbf6ea] sm:p-12 lg:p-16">
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#f4b6c2]">{home.combo.eyebrow}</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#f4b6c2]">{home.celebration.eyebrow}</p>
             <h2 className="display-font mt-3 text-4xl font-bold leading-tight sm:text-5xl">
-              {home.combo.title} <em className="font-normal text-[#f4b6c2]">{home.combo.highlight}</em>
+              {home.celebration.title} <em className="font-normal text-[#f4b6c2]">{home.celebration.highlight}</em>
             </h2>
             <p className="mt-5 max-w-[420px] text-sm leading-7 text-[#d5dcc6]">
-              {home.combo.text}
+              {home.celebration.text}
             </p>
             <ul className="mt-7 space-y-3">
-              {combos.map((combo) => (
-                <li key={combo.slug}>
-                  <Link href={`/product/${combo.slug}`} className="group flex items-center justify-between gap-4 border-b border-white/15 pb-3 text-sm">
-                    <span className="display-font min-w-0 text-lg leading-snug">{combo.name}</span>
+              {celebrationPicks.map((pick) => (
+                <li key={pick.slug}>
+                  <Link href={`/product/${pick.slug}`} className="group flex items-center justify-between gap-4 border-b border-white/15 pb-3 text-sm">
+                    <span className="display-font min-w-0 text-lg leading-snug">{pick.name}</span>
                     <span className="flex shrink-0 items-center gap-2 whitespace-nowrap text-[#f4b6c2]">
-                      from {formatPrice(fromPricingOf(combo, data).price)} <ArrowRightIcon size={14} className="transition-transform group-hover:translate-x-1" />
+                      from {formatPrice(fromPricingOf(pick, data).price)} <ArrowRightIcon size={14} className="transition-transform group-hover:translate-x-1" />
                     </span>
                   </Link>
                 </li>
@@ -172,7 +176,7 @@ export default function HomeView() {
 
       {/* Same-day picks */}
       {sameDayPicks.length > 0 && (
-      <section className={`mx-auto max-w-[1240px] px-5 pb-20 lg:px-8 ${data.sections.cakesGifts && combos.length > 0 ? "" : "pt-20"}`}>
+      <section className={`mx-auto max-w-[1240px] px-5 pb-20 lg:px-8 ${celebrationPicks.length > 0 ? "" : "pt-20"}`}>
         <Reveal className="flex items-end justify-between gap-4">
           <div>
             <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-sage-ink">
