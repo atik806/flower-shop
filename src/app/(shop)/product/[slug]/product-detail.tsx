@@ -10,11 +10,11 @@ import { flyToBasket } from "@/components/motion";
 import { Rating, WishlistButton } from "@/components/product-card";
 import { formatPrice } from "@/lib/addons";
 import { typeLabel, type Size } from "@/lib/catalog";
+import { formatClock } from "@/lib/delivery";
 import { enabledAddons, findProduct, useShopData } from "@/lib/shop-data";
 import { addToCart, cartOpenStore, deliveryStore, linePrice, toast } from "@/lib/shop-state";
 
 const MESSAGE_LIMIT = 200;
-const messageIdeas = ["Happy birthday! Wishing you the most beautiful year.", "Happy anniversary, my love. Here's to forever.", "Thinking of you and sending love.", "Congratulations! So proud of you."];
 
 export default function ProductDetail({ slug }: { slug: string }) {
   const data = useShopData();
@@ -39,6 +39,17 @@ export default function ProductDetail({ slug }: { slug: string }) {
   const soldOut = !!product.soldOut;
   const minFee = Math.min(...data.delivery.zones.map((zone) => zone.fee));
   const freeZone = data.delivery.zones.find((zone) => zone.freeOver);
+  const page = data.site.product;
+  const badgeIcons = [ShieldIcon, CameraIcon, CheckIcon];
+  const isPlant = product.type === "plants" || product.slug.includes("plant");
+  // Built from the delivery settings so it always matches checkout.
+  const midnightSlot = data.delivery.slots.find((slot) => slot.id === "midnight" && slot.enabled);
+  const deliveryText = [
+    `Same-day delivery across Dhaka for orders placed by ${formatClock(data.delivery.cutoffMinutes)}.`,
+    `Delivery is ${data.delivery.zones.map((zone) => `${formatPrice(zone.fee)} to ${zone.label}${zone.freeOver && data.delivery.freeThreshold > 0 ? ` (free over ${formatPrice(data.delivery.freeThreshold)})` : ""}`).join(" and ")}.`,
+    midnightSlot?.surcharge ? `Midnight surprise delivery is +${formatPrice(midnightSlot.surcharge)}.` : "",
+    page.deliveryExtra,
+  ].filter(Boolean).join(" ");
 
   const add = (thenCheckout: boolean) => {
     if (soldOut) return;
@@ -92,10 +103,12 @@ export default function ProductDetail({ slug }: { slug: string }) {
             ))}
           </div>
         )}
-        <p className="mt-4 flex items-start gap-2 text-xs leading-5 text-subtle">
-          <LeafIcon size={16} className="mt-0.5 shrink-0 text-sage-ink" />
-          Flowers are seasonal. If a stem is unavailable, our florist swaps it for one of equal or higher value in the same colours and style.
-        </p>
+        {page.seasonalNote.trim() && (
+          <p className="mt-4 flex items-start gap-2 text-xs leading-5 text-subtle">
+            <LeafIcon size={16} className="mt-0.5 shrink-0 text-sage-ink" />
+            {page.seasonalNote}
+          </p>
+        )}
       </div>
 
       {/* Order builder */}
@@ -128,7 +141,7 @@ export default function ProductDetail({ slug }: { slug: string }) {
                   onClick={() => setSizeId(option.id)}
                   className={`press relative rounded-md border p-3 text-left transition sm:p-4 ${active ? "border-rose bg-blush-soft shadow-[0_0_0_1px_var(--rose)]" : "border-line bg-surface hover:border-rose-ink"}`}
                 >
-                  {option.id === "deluxe" && <span className="absolute -top-2.5 left-3 rounded-full bg-rose px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">Popular</span>}
+                  {option.id === "deluxe" && page.popularLabel.trim() && <span className="absolute -top-2.5 left-3 rounded-full bg-rose px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">{page.popularLabel}</span>}
                   <span className="block text-sm font-bold text-ink">{option.label}</span>
                   <span className="mt-0.5 block text-[11px] leading-4 text-subtle">{option.detail}</span>
                   <span className="mt-2 block text-sm font-semibold text-rose-ink">{formatPrice(option.price)}</span>
@@ -156,13 +169,13 @@ export default function ProductDetail({ slug }: { slug: string }) {
             onChange={(event) => setMessage(event.target.value)}
             rows={3}
             aria-labelledby="message-heading"
-            placeholder="Write your message. We hand-write it on a Phool Ghor card."
+            placeholder={page.messagePlaceholder}
             className="mt-3 w-full resize-none rounded-md border border-line bg-surface p-4 text-sm text-ink outline-none transition focus:border-rose-ink"
           />
           <div className="mt-2 flex flex-wrap gap-2">
-            {messageIdeas.map((idea) => (
+            {page.messageIdeas.filter((idea) => idea.trim()).map((idea) => (
               <button key={idea} type="button" onClick={() => setMessage(idea)} className="rounded-full bg-blush-soft px-3 py-1.5 text-[11px] text-muted hover:text-rose-ink">
-                {idea.split(/[.!]/)[0]}
+                {idea.split(/[.!?]/)[0] || idea}
               </button>
             ))}
           </div>
@@ -229,11 +242,18 @@ export default function ProductDetail({ slug }: { slug: string }) {
           </div>
         </div>
 
-        <ul className="mt-8 grid gap-3 rounded-lg bg-cream p-5 text-sm text-ink sm:grid-cols-3">
-          <li className="flex items-center gap-2.5"><ShieldIcon size={18} className="shrink-0 text-rose-ink" /> 7-day freshness promise</li>
-          <li className="flex items-center gap-2.5"><CameraIcon size={18} className="shrink-0 text-rose-ink" /> Photo before delivery</li>
-          <li className="flex items-center gap-2.5"><CheckIcon size={18} className="shrink-0 text-rose-ink" /> Secure bKash &amp; card</li>
-        </ul>
+        {page.trustBadges.some((badge) => badge.trim()) && (
+          <ul className="mt-8 grid gap-3 rounded-lg bg-cream p-5 text-sm text-ink sm:grid-cols-3">
+            {page.trustBadges.filter((badge) => badge.trim()).map((badge, index) => {
+              const Icon = badgeIcons[index % badgeIcons.length];
+              return (
+                <li key={index} className="flex items-center gap-2.5">
+                  <Icon size={18} className="shrink-0 text-rose-ink" /> {badge}
+                </li>
+              );
+            })}
+          </ul>
+        )}
 
         <div className="mt-6 border-t border-line">
           <AccordionItem title="What's included" defaultOpen>
@@ -243,17 +263,13 @@ export default function ProductDetail({ slug }: { slug: string }) {
               ))}
             </ul>
           </AccordionItem>
-          <AccordionItem title={product.type === "plants" || product.slug.includes("plant") ? "Plant care" : "Flower care"}>
-            {product.type === "plants" || product.slug.includes("plant") ? (
-              <p>Keep in bright, indirect light and away from AC vents. Water when the top 2 cm of soil is dry, roughly once a week, and never leave the pot standing in water.</p>
-            ) : (
-              <p>Trim 2 cm off each stem at an angle, place in fresh water with the flower food sachet and change the water every two days. Keep away from direct sun, fruit and the AC. Most arrangements last 5–8 days.</p>
-            )}
-          </AccordionItem>
+          {(isPlant ? page.plantCare : page.flowerCare).trim() && (
+            <AccordionItem title={isPlant ? "Plant care" : "Flower care"}>
+              <p className="whitespace-pre-line">{isPlant ? page.plantCare : page.flowerCare}</p>
+            </AccordionItem>
+          )}
           <AccordionItem title="Delivery & substitutions">
-            <p>
-              Same-day delivery across Dhaka city for orders placed by 2 pm. Delivery is ৳150 in Dhaka city (free over ৳5,000) and ৳300 to Greater Dhaka. Midnight surprise delivery is +৳300. We call the recipient before arriving and send you a photo of the arrangement before it leaves our studio.
-            </p>
+            <p>{deliveryText}</p>
           </AccordionItem>
         </div>
       </div>
