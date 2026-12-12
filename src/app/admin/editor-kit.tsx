@@ -24,7 +24,7 @@ export function useSiteDraft<K extends keyof SiteContent>(key: K, savedMessage: 
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
   const save = () => {
     if (!saveShopData({ site: { ...data.site, [key]: draft } })) {
-      toast("Couldn't save", "Browser storage is full. Try smaller photos.");
+      toast("Couldn't save", "Please try again. Try smaller photos.");
       return false;
     }
     toast("Saved", savedMessage);

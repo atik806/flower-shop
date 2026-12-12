@@ -7,8 +7,8 @@ import { Dialog } from "@/components/dialog";
 import { CheckIcon, CloseIcon, SearchIcon } from "@/components/icons";
 import { addDays, dhakaNow, formatDate, getSlot } from "@/lib/delivery";
 import { findAddon, findProduct, useShopData } from "@/lib/shop-data";
-import { orderProgress, toast, updateOrderStatus, type Order, type OrderStatus } from "@/lib/shop-state";
-import { useAllOrders } from "../admin-data";
+import { orderProgress, toast, type Order, type OrderStatus } from "@/lib/shop-state";
+import { updateOrderStatus, useAllOrders } from "../admin-data";
 import { Card, inputClass, money, PageHeader, statusLabels, StatusPill } from "../ui";
 
 const paymentLabel: Record<Order["payment"], string> = { bkash: "bKash", nagad: "Nagad", card: "Card", cod: "Cash on delivery" };
@@ -17,14 +17,16 @@ function OrderDetail({ order, now, onClose }: { order: Order; now: number; onClo
   const data = useShopData();
   const status = orderProgress(order, now);
   const setStatus = (next: OrderStatus) => {
-    updateOrderStatus(order.id, next);
-    toast(`${order.id}: ${statusLabels[next]}`, order.demo ? "Sample order updated." : "The customer's tracking page now shows this.");
+    updateOrderStatus(order.id, next).then(
+      () => toast(`${order.id}: ${statusLabels[next]}`, "The customer's tracking page now shows this."),
+      () => toast("Couldn't update the order", "Check your connection and try again."),
+    );
   };
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-start justify-between gap-3 border-b border-line px-6 py-5">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-rose-ink">{order.demo ? "Sample order" : "Order from this browser"}</p>
+          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-rose-ink">{order.uid ? "Signed-in customer" : "Guest order"}</p>
           <h2 className="display-font mt-1 text-2xl font-bold text-ink">{order.id}</h2>
           <p className="mt-1 text-xs text-subtle">Placed {new Date(order.placedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" })}</p>
         </div>
@@ -113,6 +115,7 @@ function OrderDetail({ order, now, onClose }: { order: Order; now: number; onClo
           <dl className="space-y-1.5">
             <div className="flex justify-between"><dt className="text-muted">Subtotal</dt><dd className="text-ink">{money(order.subtotal)}</dd></div>
             <div className="flex justify-between"><dt className="text-muted">Delivery</dt><dd className="text-ink">{order.deliveryFee + order.surcharge === 0 ? "Free" : money(order.deliveryFee + order.surcharge)}</dd></div>
+            {order.coupon && <div className="flex justify-between font-semibold text-sale"><dt>Coupon {order.coupon.code}</dt><dd>−{money(order.coupon.discount)}</dd></div>}
             <div className="flex justify-between border-t border-line pt-2 font-bold"><dt className="text-ink">Total</dt><dd className="text-ink">{money(order.total)}</dd></div>
             <div className="flex justify-between pt-1"><dt className="text-muted">Payment</dt><dd className="text-ink">{paymentLabel[order.payment]}{order.payment === "cod" ? " (collect on delivery)" : " (paid)"}</dd></div>
           </dl>

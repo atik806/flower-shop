@@ -3,10 +3,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, Suspense } from "react";
 import BrandLogo from "@/components/brand-logo";
 import { CutoffNotice } from "@/components/cutoff";
 import { Dialog } from "@/components/dialog";
+import { useAuth } from "@/lib/auth";
 import { BagIcon, ChevronDownIcon, CloseIcon, HeartIcon, MenuIcon, SearchIcon, UserIcon } from "@/components/icons";
 import ThemeToggle from "@/components/theme-toggle";
 import { formatPrice } from "@/lib/addons";
@@ -198,12 +199,12 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
   );
 }
 
-export default function SiteHeader() {
-  const pathname = usePathname();
+function HeaderInner({ pathname }: { pathname: string }) {
   const data = useShopData();
   const menus = useMemo(() => buildMenus(data), [data]);
   const cart = cartStore.use();
   const wishlist = wishlistStore.use();
+  const { user } = useAuth();
   const count = cartCount(cart);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -289,8 +290,13 @@ export default function SiteHeader() {
           <button type="button" onClick={() => setSearchOpen(true)} aria-label="Search (press /)" title="Search (press /)" className={iconButton}>
             <SearchIcon />
           </button>
-          <Link href="/account" aria-label="Your account" title="Account" className={`${iconButton} hidden sm:flex`}>
-            <UserIcon />
+          <Link href="/account" aria-label={user ? "Your account (signed in)" : "Your account"} title={user ? (user.email ?? "Account") : "Account"} className={`${iconButton} relative hidden sm:flex`}>
+            {user?.photoURL ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={user.photoURL} alt="" width={24} height={24} referrerPolicy="no-referrer" className="h-6 w-6 rounded-full object-cover" />
+            ) : (
+              <UserIcon />
+            )}
           </Link>
           <Link href="/account#wishlist" aria-label={`Wishlist, ${wishlist.length} saved`} title="Wishlist" className={`${iconButton} hidden sm:flex`}>
             <HeartIcon />
@@ -318,5 +324,18 @@ export default function SiteHeader() {
     <SearchDialog open={searchOpen} onClose={() => setSearchOpen(false)} />
     <MobileMenu open={mobileOpen} onClose={() => setMobileOpen(false)} />
     </>
+  );
+}
+
+function HeaderWithPath() {
+  return <HeaderInner pathname={usePathname()} />;
+}
+
+/** The current path only highlights the active menu; the static shell renders without it. */
+export default function SiteHeader() {
+  return (
+    <Suspense fallback={<HeaderInner pathname="" />}>
+      <HeaderWithPath />
+    </Suspense>
   );
 }

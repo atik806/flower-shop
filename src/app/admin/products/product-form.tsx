@@ -96,7 +96,7 @@ export default function ProductForm({ product, onClose }: { product?: AdminProdu
       badge: draft.badge || undefined,
     };
     if (!saveProduct(clean, product?.slug)) {
-      toast("Couldn't save", "Browser storage is full. Use smaller or fewer uploaded photos.");
+      toast("Couldn't save", "Please try again. Use smaller or fewer uploaded photos.");
       return;
     }
     toast(isNew ? `${clean.name} added` : `${clean.name} saved`, isNew ? "It's live in the shop now." : "The shop shows your changes.");

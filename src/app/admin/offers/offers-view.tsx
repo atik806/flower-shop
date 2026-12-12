@@ -53,7 +53,7 @@ function OfferForm({ offer, onClose }: { offer: Offer; onClose: () => void }) {
     if (Object.keys(e).length) return;
     const clean = { ...draft, name: draft.name.trim(), value: Math.round(draft.value) };
     const offers = isNew ? [{ ...clean, id: `o-${Date.now().toString(36)}` }, ...data.offers] : data.offers.map((o) => (o.id === offer.id ? clean : o));
-    if (!saveShopData({ offers })) return toast("Couldn't save", "Browser storage is full.");
+    if (!saveShopData({ offers })) return toast("Couldn't save", "Please try again.");
     toast(isNew ? "Offer created" : "Offer saved", offerStatus(clean) === "live" ? "Prices in the shop are updated." : undefined);
     onClose();
   };

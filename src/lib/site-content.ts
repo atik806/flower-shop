@@ -48,7 +48,7 @@ export const defaultSiteContent: SiteContent = {
     footerText: "Hand-tied flowers and plants, delivered across Dhaka by our own riders since 2019.",
     newsletterTitle: "A little beauty, in your inbox.",
     newsletterText: "Seasonal arrivals, care tips and early access to Valentine's and Eid collections.",
-    copyright: "© 2026 Phool Ghor. A VibeFlow demo storefront. No real orders or payments.",
+    copyright: "© 2026 Phool Ghor. All rights reserved.",
   },
   home: {
     promises: [

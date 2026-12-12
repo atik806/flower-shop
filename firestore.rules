@@ -1,0 +1,56 @@
+rules_version = '2';
+
+// Phool Ghor. Orders, coupon checks and welcome coupons go through the Next.js server (Admin SDK,
+// which skips these rules). Browsers may only: read the public shop data, manage their own
+// profile, read their own orders, and (the admin) manage shop data, coupons and order status.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && request.auth.token.admin == true; }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+
+    // Products, offers, page content… Public, written by the admin (via the server).
+    match /shop/{doc} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Coupon codes are secret until typed in; only the admin sees the list.
+    match /coupons/{code} {
+      allow read, write: if isAdmin();
+    }
+
+    match /orders/{id} {
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      // The admin may only move an order along (status); everything else is fixed.
+      allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status is int && request.resource.data.status >= 0 && request.resource.data.status <= 3;
+      allow create, delete: if false;
+    }
+
+    match /users/{uid} {
+      function profileOk(data) {
+        return (!('name' in data) || (data.name is string && data.name.size() <= 80))
+          && (!('phone' in data) || (data.phone is string && data.phone.size() <= 20))
+          && (!('email' in data) || data.email is string)
+          && (!('addresses' in data) || (data.addresses is list && data.addresses.size() <= 10))
+          && (!('wishlist' in data) || (data.wishlist is list && data.wishlist.size() <= 100))
+          && (!('reminders' in data) || (data.reminders is list && data.reminders.size() <= 50));
+      }
+      allow read: if isOwner(uid) || isAdmin();
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['name', 'email', 'phone', 'addresses', 'wishlist', 'reminders', 'createdAt'])
+        && profileOk(request.resource.data);
+      allow update: if isOwner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'email', 'phone', 'addresses', 'wishlist', 'reminders', 'createdAt'])
+        && profileOk(request.resource.data);
+      allow delete: if false;
+
+      // How often this account used each coupon (server only).
+      match /couponUses/{code} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow write: if false;
+      }
+    }
+  }
+}

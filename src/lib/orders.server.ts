@@ -1,0 +1,187 @@
+import "server-only";
+import { randomInt, randomUUID } from "node:crypto";
+import { FieldValue, type Transaction } from "firebase-admin/firestore";
+import { couponDiscount, normalizeCode, normalizeCoupon, type Coupon } from "@/lib/coupons";
+import { addDays, availableSlots, dhakaNow, normalizeBdPhone, zoneForArea } from "@/lib/delivery";
+import { adminDb } from "@/lib/firebase/admin";
+import type { Caller } from "@/lib/firebase/server-auth";
+import { cartAllSameDay, lineProblem, orderCharges, type CartLine, type Order, type Recipient } from "@/lib/order-model";
+import { findProduct, type PaymentMethod, type ShopData } from "@/lib/shop-model";
+
+export type OrderInput = {
+  lines: CartLine[];
+  delivery: { date: string; slot: string };
+  sender: Order["sender"];
+  recipient: Recipient;
+  payment: PaymentMethod;
+  couponCode?: string;
+  /** Signed-in customers: add the recipient to their saved addresses under this label. */
+  saveAddress?: { label: string } | null;
+};
+
+export class OrderError extends Error {
+  constructor(message: string, readonly status = 400) {
+    super(message);
+  }
+}
+
+const str = (value: unknown, max: number) => (typeof value === "string" ? value.trim().slice(0, max) : "");
+
+/** Basket lines as sent by the browser, checked against the live catalogue. */
+function cleanLines(value: unknown, data: ShopData): CartLine[] {
+  if (!Array.isArray(value) || value.length === 0) throw new OrderError("Your basket is empty.");
+  if (value.length > 30) throw new OrderError("Too many items in one order.");
+  return value.map((item) => {
+    const line = {
+      id: str(item?.id, 64) || randomUUID(),
+      slug: str(item?.slug, 80),
+      sizeId: str(item?.sizeId, 20),
+      addons: Array.isArray(item?.addons) ? [...new Set<string>(item.addons.filter((a: unknown) => typeof a === "string").map((a: string) => a.slice(0, 40)))].slice(0, 10) : [],
+      message: str(item?.message, 300),
+      qty: Math.floor(Number(item?.qty)),
+    } as CartLine;
+    if (!(line.qty >= 1 && line.qty <= 10)) throw new OrderError("Each item can be ordered 1 to 10 times.");
+    const product = findProduct(line.slug, data);
+    if (!product || !product.sizes.some((size) => size.id === line.sizeId)) throw new OrderError("An item in your basket is no longer available.");
+    const problem = lineProblem(line, data);
+    if (problem) throw new OrderError(problem);
+    return line;
+  });
+}
+
+/** Check the whole order the way the checkout does, then price it from the server's own data. */
+export function validateOrder(input: OrderInput, data: ShopData) {
+  const lines = cleanLines(input?.lines, data);
+  const date = str(input?.delivery?.date, 10);
+  const slot = str(input?.delivery?.slot, 30);
+  const recipient: Recipient = {
+    name: str(input?.recipient?.name, 80),
+    phone: normalizeBdPhone(str(input?.recipient?.phone, 20)) ?? "",
+    area: str(input?.recipient?.area, 60),
+    address: str(input?.recipient?.address, 300),
+    landmark: str(input?.recipient?.landmark, 120),
+  };
+  const rawSenderPhone = str(input?.sender?.phone, 20).replace(/[\s-]/g, "");
+  const sender: Order["sender"] = {
+    name: str(input?.sender?.name, 80),
+    phone: normalizeBdPhone(rawSenderPhone) ?? rawSenderPhone,
+    email: str(input?.sender?.email, 120).toLowerCase(),
+    anonymous: input?.sender?.anonymous === true,
+  };
+  const payment = input?.payment;
+
+  if (recipient.name.length < 2) throw new OrderError("Enter the recipient's name.");
+  if (!recipient.phone) throw new OrderError("Enter a valid Bangladeshi mobile number for the recipient.");
+  const zone = zoneForArea(recipient.area, data.delivery);
+  if (!zone) throw new OrderError("Choose the delivery area.");
+  if (recipient.address.length < 8) throw new OrderError("Enter the full delivery address.");
+  if (sender.name.length < 2) throw new OrderError("Enter your name.");
+  if (!normalizeBdPhone(sender.phone) && !/^\+\d{8,15}$/.test(sender.phone)) throw new OrderError("Enter a valid mobile number for yourself.");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(sender.email)) throw new OrderError("Enter a valid email for your receipt.");
+  if (!payment || !data.payments[payment]) throw new OrderError("That payment method isn't available.");
+  if (payment === "cod" && !zone.cod) throw new OrderError(`Cash on delivery isn't available in ${zone.label}.`);
+
+  const now = new Date();
+  const today = dhakaNow(now).date;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > addDays(today, data.delivery.bookableDays)) throw new OrderError("Choose a delivery date.");
+  if (!availableSlots(date, cartAllSameDay(lines, data), now, data.delivery).some((s) => s.id === slot)) {
+    throw new OrderError("That delivery time is no longer available. Please choose another.");
+  }
+  if (zone.id === "outer" && slot === "midnight") throw new OrderError("Midnight delivery is available in Dhaka city only.");
+
+  return { lines, recipient, sender, payment, delivery: { date, slot }, charges: orderCharges(lines, recipient.area, slot, data) };
+}
+
+/** Everything the coupon rules need about the customer, read inside a transaction. */
+async function couponCheck(tx: Transaction, code: string, lines: CartLine[], data: ShopData, caller: Caller | null) {
+  const db = adminDb();
+  const couponRef = db.collection("coupons").doc(code);
+  const usesRef = caller ? db.doc(`users/${caller.uid}/couponUses/${code}`) : null;
+  const userRef = caller ? db.doc(`users/${caller.uid}`) : null;
+  const [couponSnap, usesSnap, userSnap] = await Promise.all([
+    tx.get(couponRef),
+    usesRef ? tx.get(usesRef) : Promise.resolve(null),
+    userRef ? tx.get(userRef) : Promise.resolve(null),
+  ]);
+  const coupon = couponSnap.exists ? normalizeCoupon({ ...(couponSnap.data() as Coupon), code }) : undefined;
+  const result = couponDiscount(coupon, lines, data, {
+    signedIn: Boolean(caller),
+    uses: (usesSnap?.data()?.count as number | undefined) ?? 0,
+    welcomeCode: userSnap?.data()?.welcomeCode as string | undefined,
+  });
+  return { result, couponRef, usesRef };
+}
+
+/** Check a coupon for the checkout's "Apply" button (no changes are made). */
+export async function previewCoupon(codeInput: string, lines: CartLine[], data: ShopData, caller: Caller | null) {
+  const code = normalizeCode(codeInput);
+  if (!code) return { ok: false as const, error: "Enter a code." };
+  return adminDb().runTransaction(async (tx) => (await couponCheck(tx, code, lines, data, caller)).result, { readOnly: true });
+}
+
+function newOrderId() {
+  return `PG-${randomInt(100000, 1000000)}`;
+}
+
+/** Create the order: price it, use the coupon (counted atomically) and save it. */
+export async function createOrder(input: OrderInput, data: ShopData, caller: Caller | null): Promise<Order> {
+  const valid = validateOrder(input, data);
+  const code = input.couponCode ? normalizeCode(String(input.couponCode)) : "";
+  const db = adminDb();
+
+  const order = await db.runTransaction(async (tx) => {
+    let discount = 0;
+    let couponWrites: (() => void) | null = null;
+    if (code) {
+      const { result, couponRef, usesRef } = await couponCheck(tx, code, valid.lines, data, caller);
+      if (!result.ok) throw new OrderError(`Coupon ${code}: ${result.error}`);
+      discount = result.discount;
+      couponWrites = () => {
+        tx.update(couponRef, { usedCount: FieldValue.increment(1) });
+        if (usesRef) tx.set(usesRef, { count: FieldValue.increment(1), lastUsedAt: FieldValue.serverTimestamp() }, { merge: true });
+      };
+    }
+
+    // Pick an unused order number.
+    let id = newOrderId();
+    for (let tries = 0; tries < 5 && (await tx.get(db.collection("orders").doc(id))).exists; tries++) id = newOrderId();
+
+    const { subtotal, deliveryFee, surcharge } = valid.charges;
+    const next: Order = {
+      id,
+      placedAt: new Date().toISOString(),
+      lines: valid.lines,
+      delivery: valid.delivery,
+      sender: valid.sender,
+      recipient: valid.recipient,
+      payment: valid.payment,
+      subtotal,
+      deliveryFee,
+      surcharge,
+      discount,
+      ...(code && discount > 0 ? { coupon: { code, discount } } : {}),
+      total: Math.max(0, subtotal + deliveryFee + surcharge - discount),
+      status: 0,
+      ...(caller ? { uid: caller.uid } : {}),
+      trackKey: randomUUID(),
+    };
+    couponWrites?.();
+    tx.create(db.collection("orders").doc(id), next);
+    return next;
+  });
+
+  if (caller && input.saveAddress) {
+    const label = str(input.saveAddress.label, 40) || valid.recipient.name;
+    await db
+      .doc(`users/${caller.uid}`)
+      .set({ addresses: FieldValue.arrayUnion({ id: randomUUID(), label, ...valid.recipient }) }, { merge: true })
+      .catch((error) => console.error("[orders] save address", error));
+  }
+  return order;
+}
+
+export async function getOrder(id: string) {
+  if (!/^PG-\d{6}$/i.test(id)) return null;
+  const snap = await adminDb().collection("orders").doc(id.toUpperCase()).get();
+  return snap.exists ? (snap.data() as Order) : null;
+}

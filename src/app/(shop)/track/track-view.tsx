@@ -6,28 +6,31 @@ import { TruckIcon } from "@/components/icons";
 import OrderTimeline from "@/components/order-timeline";
 import { formatDate, getSlot, normalizeBdPhone } from "@/lib/delivery";
 import { useShopData } from "@/lib/shop-data";
-import { findOrder, ordersStore, type Order } from "@/lib/shop-state";
+import { apiFetch } from "@/lib/firebase/fetch";
+import { rememberOrder, type Order } from "@/lib/shop-state";
 
 export default function TrackView() {
   const [id, setId] = useState("");
   const [phone, setPhone] = useState("");
-  const [found, setResult] = useState<Order | null>(null);
-  const orders = ordersStore.use();
+  const [result, setResult] = useState<Order | null>(null);
   const { contact } = useShopData().content;
-  // Re-read the saved order so status changes made in the admin show up live.
-  const result = found ? (orders.find((order) => order.id === found.id) ?? found) : null;
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  const submit = (event: React.FormEvent) => {
+  const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    const order = findOrder(id);
-    const digits = normalizeBdPhone(phone) ?? phone.replace(/[\s-]/g, "");
-    if (!order || (order.sender.phone !== digits && order.recipient.phone !== digits)) {
+    setBusy(true);
+    const { ok, data } = await apiFetch("/api/orders/lookup", { method: "POST", json: { id: id.trim(), phone: normalizeBdPhone(phone) ?? phone } });
+    setBusy(false);
+    const order = (data as { order?: Order }).order;
+    if (!ok || !order) {
       setResult(null);
-      setError("We couldn't find an order with that number and phone. Check the confirmation email, or contact us.");
+      setError("We couldn't find an order with that number and phone. Check your order number, or contact us.");
       return;
     }
     setError("");
+    // Remember it so "View order details" opens it in this browser.
+    rememberOrder(order);
     setResult(order);
   };
 
@@ -47,7 +50,7 @@ export default function TrackView() {
           <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Mobile number</span>
           <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="01XXX XXXXXX" inputMode="tel" required className="mt-2 w-full rounded-md border border-line bg-surface px-4 py-3 text-sm text-ink outline-none focus:border-rose-ink" />
         </label>
-        <button className="press bg-rose px-6 py-3.5 text-xs font-bold uppercase tracking-[0.14em] text-white hover:bg-rose-dark">Track</button>
+        <button disabled={busy} className="press bg-rose px-6 py-3.5 disabled:opacity-70 text-xs font-bold uppercase tracking-[0.14em] text-white hover:bg-rose-dark">Track</button>
       </form>
       {error && <p role="alert" className="animate-drop mt-5 rounded-md bg-blush px-4 py-3 text-sm text-rose-ink">{error}</p>}
       {result && (
