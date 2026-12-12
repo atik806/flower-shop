@@ -117,7 +117,7 @@ export default function DeliveryPicker({ allSameDay, error }: { allSameDay: bool
           Arrives {relativeDayLabel(choice.date).toLowerCase() === "today" || relativeDayLabel(choice.date).toLowerCase() === "tomorrow" ? relativeDayLabel(choice.date).toLowerCase() : `on ${formatDate(choice.date, "long")}`}, {getSlot(choice.slot, delivery)?.label.replace("Midnight surprise · ", "")}.
         </p>
       )}
-      {error && <p className="mt-2 text-xs font-semibold text-rose-ink">{error}</p>}
+      {error && <p data-field-error className="mt-2 text-xs font-semibold text-rose-ink">{error}</p>}
     </div>
   );
 }

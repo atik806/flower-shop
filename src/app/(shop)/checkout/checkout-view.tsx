@@ -27,7 +27,7 @@ import {
 } from "@/lib/shop-state";
 import { useHydrated } from "@/lib/store";
 
-const steps = ["Delivery", "Your details", "Payment", "Review"] as const;
+const steps = ["Delivery details", "Pay & confirm"] as const;
 
 const paymentMethods = [
   { id: "bkash", label: "bKash", note: "Pay with your bKash account. You'll approve it in the bKash app." },
@@ -44,7 +44,7 @@ function Field({ label, error, children, hint }: { label: string; error?: string
     <label className="block">
       <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">{label}</span>
       {children}
-      {error ? <span className="animate-drop mt-1.5 block text-xs font-semibold text-rose-ink">{error}</span> : hint ? <span className="mt-1.5 block text-[11px] text-subtle">{hint}</span> : null}
+      {error ? <span data-field-error className="animate-drop mt-1.5 block text-xs font-semibold text-rose-ink">{error}</span> : hint ? <span className="mt-1.5 block text-[11px] text-subtle">{hint}</span> : null}
     </label>
   );
 }
@@ -168,7 +168,6 @@ export default function CheckoutView({ onlinePayments }: { onlinePayments: boole
   const [paymentChoice, setPayment] = useState<Order["payment"]>(onlinePayments ? "bkash" : "cod");
   const [turnstileToken, setTurnstileToken] = useState("");
   const [turnstileReset, setTurnstileReset] = useState(0);
-  const [agreed, setAgreed] = useState(false);
   const [placing, setPlacing] = useState(false);
   const [placeError, setPlaceError] = useState("");
   const [coupon, setCoupon] = useState<AppliedCoupon | null>(null);
@@ -258,19 +257,26 @@ export default function CheckoutView({ onlinePayments }: { onlinePayments: boole
       if (!recipient.area) e.area = "Choose the delivery area.";
       if (recipient.address.trim().length < 8) e.address = "Enter the full address: house, road and block or sector.";
       if (zone?.id === "outer" && delivery.slot === "midnight") e.delivery = "Midnight delivery is available in Dhaka city only.";
-    }
-    if (index === 1) {
       if (sender.name.trim().length < 2) e.sName = "Enter your name.";
       if (!normalizeBdPhone(sender.phone) && !/^\+\d{8,15}$/.test(sender.phone.replace(/[\s-]/g, ""))) e.sPhone = "Enter a mobile number (BD or international with +country code).";
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(sender.email.trim())) e.email = "Enter a valid email for your receipt.";
     }
-    if (index === 2) {
+    if (index === 1) {
       if (methods.length === 0) e.payment = "Online ordering is paused. Please call us to order.";
       else if (payment === "cod" && zone && !zone.cod && !onlinePayments) e.payment = `Cash on delivery isn't available in ${zone.label}, and online payment isn't set up yet. Please call us to order.`;
       else if (payment === "cod" && zone && !zone.cod) e.payment = `Cash on delivery isn't available in ${zone.label}.`;
     }
-    if (index === 3 && !agreed) e.agree = "Please accept the substitution and delivery policy.";
     return e;
+  };
+
+  // Show the problems on their step and scroll to the first one (the first step is a long form).
+  const showErrors = (e: Errors, index: number) => {
+    setErrors(e);
+    setStep(index);
+    window.setTimeout(() => {
+      const first = document.querySelector("[data-field-error]");
+      first?.closest("label, section")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 60);
   };
 
   const go = (next: number) => {
@@ -278,8 +284,7 @@ export default function CheckoutView({ onlinePayments }: { onlinePayments: boole
       for (let i = step; i < next; i++) {
         const e = validate(i);
         if (Object.keys(e).length) {
-          setErrors(e);
-          setStep(i);
+          showErrors(e, i);
           return;
         }
       }
@@ -291,11 +296,10 @@ export default function CheckoutView({ onlinePayments }: { onlinePayments: boole
   };
 
   const placeOrder = () => {
-    for (let i = 0; i <= 3; i++) {
+    for (let i = 0; i < steps.length; i++) {
       const e = validate(i);
       if (Object.keys(e).length) {
-        setErrors(e);
-        setStep(i);
+        showErrors(e, i);
         return;
       }
     }
@@ -349,8 +353,8 @@ export default function CheckoutView({ onlinePayments }: { onlinePayments: boole
       </div>
 
       {/* Progress */}
-      <ol className="relative mt-10 grid grid-cols-4" aria-label="Checkout steps">
-        <div className="absolute left-[12.5%] right-[12.5%] top-4 h-0.5 bg-line" aria-hidden="true">
+      <ol className="relative mx-auto mt-10 grid max-w-md grid-cols-2" aria-label="Checkout steps">
+        <div className="absolute left-1/4 right-1/4 top-4 h-0.5 bg-line" aria-hidden="true">
           <div className="h-full bg-rose transition-[width] duration-700 ease-out" style={{ width: `${(step / (steps.length - 1)) * 100}%` }} />
         </div>
         {steps.map((label, index) => (
@@ -433,35 +437,35 @@ export default function CheckoutView({ onlinePayments }: { onlinePayments: boole
                     </div>
                   )}
                 </section>
+                <section className="space-y-5">
+                  <div>
+                    <h2 className="display-font text-2xl font-bold text-ink">Your details</h2>
+                    <p className="mt-1 text-sm text-muted">We send updates and the delivery photo here.</p>
+                  </div>
+                  <div className="grid gap-5 sm:grid-cols-2">
+                    <Field label="Your name" error={errors.sName}>
+                      <input className={inputClass(errors.sName)} value={sender.name} onChange={(e) => setSender({ ...sender, name: e.target.value })} autoComplete="name" />
+                    </Field>
+                    <Field label="Your mobile / WhatsApp" error={errors.sPhone}>
+                      <input className={inputClass(errors.sPhone)} value={sender.phone} onChange={(e) => setSender({ ...sender, phone: e.target.value })} inputMode="tel" autoComplete="tel" placeholder="01XXX XXXXXX or +44…" />
+                    </Field>
+                  </div>
+                  <Field label="Email" error={errors.email}>
+                    <input type="email" className={inputClass(errors.email)} value={sender.email} onChange={(e) => setSender({ ...sender, email: e.target.value })} autoComplete="email" />
+                  </Field>
+                  <label className="flex cursor-pointer items-start gap-3 rounded-md bg-blush-soft p-4">
+                    <input type="checkbox" checked={sender.anonymous} onChange={(e) => setSender({ ...sender, anonymous: e.target.checked })} className="mt-0.5 h-4 w-4 accent-[var(--rose)]" />
+                    <span>
+                      <span className="block text-sm font-semibold text-ink">Send anonymously</span>
+                      <span className="block text-xs text-subtle">We won&apos;t tell the recipient who sent it, unless your card message does.</span>
+                    </span>
+                  </label>
+                </section>
               </div>
             )}
 
             {step === 1 && (
-              <section className="space-y-5">
-                <h2 className="display-font text-2xl font-bold text-ink">Your details</h2>
-                <p className="text-sm text-muted">We send updates and the delivery photo here.</p>
-                <div className="grid gap-5 sm:grid-cols-2">
-                  <Field label="Your name" error={errors.sName}>
-                    <input className={inputClass(errors.sName)} value={sender.name} onChange={(e) => setSender({ ...sender, name: e.target.value })} autoComplete="name" />
-                  </Field>
-                  <Field label="Your mobile / WhatsApp" error={errors.sPhone}>
-                    <input className={inputClass(errors.sPhone)} value={sender.phone} onChange={(e) => setSender({ ...sender, phone: e.target.value })} inputMode="tel" autoComplete="tel" placeholder="01XXX XXXXXX or +44…" />
-                  </Field>
-                </div>
-                <Field label="Email" error={errors.email}>
-                  <input type="email" className={inputClass(errors.email)} value={sender.email} onChange={(e) => setSender({ ...sender, email: e.target.value })} autoComplete="email" />
-                </Field>
-                <label className="flex cursor-pointer items-start gap-3 rounded-md bg-blush-soft p-4">
-                  <input type="checkbox" checked={sender.anonymous} onChange={(e) => setSender({ ...sender, anonymous: e.target.checked })} className="mt-0.5 h-4 w-4 accent-[var(--rose)]" />
-                  <span>
-                    <span className="block text-sm font-semibold text-ink">Send anonymously</span>
-                    <span className="block text-xs text-subtle">We won&apos;t tell the recipient who sent it, unless your card message does.</span>
-                  </span>
-                </label>
-              </section>
-            )}
-
-            {step === 2 && (
+              <div className="space-y-8">
               <section>
                 <h2 className="display-font text-2xl font-bold text-ink">How would you like to pay?</h2>
                 <div role="radiogroup" aria-label="Payment method" className="mt-5 space-y-3">
@@ -491,57 +495,39 @@ export default function CheckoutView({ onlinePayments }: { onlinePayments: boole
                 </div>
                 {errors.payment && <p className="mt-3 text-xs font-semibold text-rose-ink">{errors.payment}</p>}
               </section>
+              <section className="rounded-lg border border-line bg-surface p-5">
+                <div className="flex items-center justify-between">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-rose-ink">Delivering to</p>
+                  <button type="button" onClick={() => go(0)} className="text-xs font-semibold text-muted underline-offset-4 hover:text-rose-ink hover:underline">Edit</button>
+                </div>
+                <div className="mt-2 text-sm leading-6 text-muted">
+                  <p className="font-semibold text-ink">{recipient.name} · {recipient.phone}</p>
+                  <p>{recipient.address}, {recipient.area}{recipient.landmark && ` (${recipient.landmark})`}</p>
+                  <p className="mt-1">{delivery.date && `${relativeDayLabel(delivery.date)} · ${formatDate(delivery.date, "long")}`}{slot && ` · ${slot.label}`}</p>
+                  <p className="mt-1 text-subtle">From {sender.name}{sender.anonymous && " (sent anonymously)"} · {sender.phone}</p>
+                </div>
+              </section>
+              <Turnstile onToken={setTurnstileToken} resetKey={turnstileReset} />
+              {placeError && <p role="alert" className="rounded-md bg-blush px-4 py-3 text-sm text-rose-ink">{placeError}</p>}
+              </div>
             )}
 
-            {step === 3 && (
-              <section className="space-y-6">
-                <h2 className="display-font text-2xl font-bold text-ink">Check everything looks right</h2>
-                {[
-                  {
-                    title: "Delivery",
-                    to: 0,
-                    body: (
-                      <>
-                        <p className="font-semibold text-ink">{delivery.date && relativeDayLabel(delivery.date)}{delivery.date && ` · ${formatDate(delivery.date, "long")}`}</p>
-                        <p>{slot?.label}</p>
-                        <p className="mt-2 font-semibold text-ink">{recipient.name} · {recipient.phone}</p>
-                        <p>{recipient.address}, {recipient.area}{recipient.landmark && ` (${recipient.landmark})`}</p>
-                      </>
-                    ),
-                  },
-                  { title: "From", to: 1, body: <p>{sender.name} · {sender.phone} · {sender.email}{sender.anonymous && " · sent anonymously"}</p> },
-                  { title: "Payment", to: 2, body: <p>{paymentMethods.find((m) => m.id === payment)?.label}</p> },
-                ].map((block) => (
-                  <div key={block.title} className="rounded-lg border border-line bg-surface p-5">
-                    <div className="flex items-center justify-between">
-                      <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-rose-ink">{block.title}</p>
-                      <button type="button" onClick={() => go(block.to)} className="text-xs font-semibold text-muted underline-offset-4 hover:text-rose-ink hover:underline">Edit</button>
-                    </div>
-                    <div className="mt-2 text-sm leading-6 text-muted">{block.body}</div>
-                  </div>
-                ))}
-                <label className="flex cursor-pointer items-start gap-3">
-                  <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[var(--rose)]" />
-                  <span className="text-sm text-muted">
-                    I understand flowers are seasonal and may be substituted with stems of equal or higher value, and I accept the <Link href="/delivery" className="text-rose-ink underline">delivery policy</Link>.
-                  </span>
-                </label>
-                {errors.agree && <p className="text-xs font-semibold text-rose-ink">{errors.agree}</p>}
-                <Turnstile onToken={setTurnstileToken} resetKey={turnstileReset} />
-                {placeError && <p role="alert" className="rounded-md bg-blush px-4 py-3 text-sm text-rose-ink">{placeError}</p>}
-              </section>
-            )}
           </div>
 
-          <div className="mt-10 flex items-center justify-between gap-4 border-t border-line pt-6">
+          {step === steps.length - 1 && (
+            <p className="mt-8 text-xs leading-5 text-subtle">
+              By placing your order you accept that flowers are seasonal and may be swapped for stems of equal or higher value, and our <Link href="/delivery" className="text-rose-ink underline">delivery policy</Link>.
+            </p>
+          )}
+          <div className="mt-6 flex items-center justify-between gap-4 border-t border-line pt-6">
             {step > 0 ? (
               <button type="button" onClick={() => go(step - 1)} className="text-xs font-bold uppercase tracking-[0.14em] text-muted hover:text-rose-ink">← Back</button>
             ) : (
               <Link href="/cart" className="text-xs font-bold uppercase tracking-[0.14em] text-muted hover:text-rose-ink">← Basket</Link>
             )}
-            {step < 3 ? (
+            {step < steps.length - 1 ? (
               <button type="button" onClick={() => go(step + 1)} className="press bg-rose px-8 py-4 text-xs font-bold uppercase tracking-[0.14em] text-white hover:bg-rose-dark">
-                Continue to {steps[step + 1].toLowerCase()}
+                Continue to payment
               </button>
             ) : (
               <button type="button" onClick={placeOrder} disabled={placing} className="press flex items-center gap-3 bg-rose px-8 py-4 text-xs font-bold uppercase tracking-[0.14em] text-white hover:bg-rose-dark disabled:opacity-80">
