@@ -15,6 +15,7 @@ import { db } from "@/lib/firebase/client";
 import { apiFetch } from "@/lib/firebase/fetch";
 import { addToCart, cartOpenStore, orderProgress, orderSteps, ordersStore, remindersStore, toast, wishlistStore, type Order } from "@/lib/shop-state";
 import { useHydrated } from "@/lib/store";
+import { MAX_SAVED_ADDRESSES } from "@/lib/order-model";
 
 const reminderOccasion: Record<string, OccasionSlug> = {
   Birthday: "birthday",
@@ -206,8 +207,8 @@ function Addresses({ uid, addresses }: { uid: string; addresses: SavedAddress[] 
       setError("Add a name, a Bangladeshi mobile number, the area and the full address.");
       return;
     }
-    if (addresses.length >= 10) {
-      setError("You can save up to 10 addresses.");
+    if (addresses.length >= MAX_SAVED_ADDRESSES) {
+      setError(`You can save up to ${MAX_SAVED_ADDRESSES} addresses.`);
       return;
     }
     const entry: SavedAddress = { id: crypto.randomUUID(), label: draft.label.trim() || draft.name.trim(), name: draft.name.trim(), phone, area: draft.area, address: draft.address.trim(), landmark: draft.landmark.trim() };

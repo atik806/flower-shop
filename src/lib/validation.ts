@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { colours, occasions, productTypes } from "@/lib/catalog";
+import { MAX_SAVED_ADDRESSES } from "@/lib/order-model";
 import { defaultShopData } from "@/lib/shop-model";
 
 // ---------- Building blocks ----------
@@ -126,7 +127,7 @@ export const profilePatchSchema = z
   .object({
     name: text(80),
     phone: z.union([z.literal(""), z.string().regex(/^01[3-9]\d{8}$/)]),
-    addresses: z.array(savedAddress).max(10),
+    addresses: z.array(savedAddress).max(MAX_SAVED_ADDRESSES),
     wishlist: z.array(slug).max(100),
     reminders: z.array(reminder).max(50),
   })
