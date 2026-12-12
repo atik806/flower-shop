@@ -4,8 +4,15 @@ import { useEffect, useState } from "react";
 import { CheckIcon } from "@/components/icons";
 import { orderProgress, orderSteps, type Order } from "@/lib/shop-state";
 
+/** The first step's line depends on how (and whether) the order has been paid. */
+function receivedLine(order: Order) {
+  if (order.payment === "cod") return "We've received your order. You'll pay our rider in cash on delivery.";
+  if (order.paymentStatus === "paid") return "We've received your order and payment.";
+  return "We've received your order. We'll start on it once the payment goes through.";
+}
+
 const detail = [
-  "We've received your order and payment.",
+  "",
   "A florist is hand-tying your arrangement. You'll get a photo before it leaves.",
   "Our rider is on the way and will call the recipient before arriving.",
   "Delivered with care.",
@@ -37,7 +44,7 @@ export default function OrderTimeline({ order }: { order: Order }) {
             </span>
             <div className="pt-1">
               <p className={`text-sm font-bold ${index <= current ? "text-ink" : "text-subtle"}`}>{label}</p>
-              <p className="mt-1 text-xs leading-5 text-subtle">{detail[index]}</p>
+              <p className="mt-1 text-xs leading-5 text-subtle">{index === 0 ? receivedLine(order) : detail[index]}</p>
             </div>
           </li>
         );

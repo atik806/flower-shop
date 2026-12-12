@@ -5,7 +5,7 @@ import { couponDiscount, normalizeCode, normalizeCoupon, type Coupon } from "@/l
 import { addDays, availableSlots, dhakaNow, normalizeBdPhone, zoneForArea } from "@/lib/delivery";
 import { adminDb } from "@/lib/firebase/admin";
 import { callerFrom, type Caller } from "@/lib/firebase/server-auth";
-import { cartAllSameDay, lineProblem, orderCharges, type CartLine, type Order, type Recipient } from "@/lib/order-model";
+import { cartAllSameDay, lineProblem, MAX_SAVED_ADDRESSES, orderCharges, type CartLine, type Order, type Recipient } from "@/lib/order-model";
 import { onlinePaymentsEnabled } from "@/lib/payments.server";
 import { findProduct, type PaymentMethod, type ShopData } from "@/lib/shop-model";
 import { normalizeSourcing, ORDER_SOURCES, SOURCING_DOC, type OrderSources } from "@/lib/sourcing";
@@ -218,9 +218,15 @@ export async function createOrder(input: OrderInput, data: ShopData, caller: Cal
 
   if (caller && input.saveAddress) {
     const label = str(input.saveAddress.label, 40) || valid.recipient.name;
+    const userRef = db.doc(`users/${caller.uid}`);
     await db
-      .doc(`users/${caller.uid}`)
-      .set({ addresses: FieldValue.arrayUnion({ id: randomUUID(), label, ...valid.recipient }) }, { merge: true })
+      .runTransaction(async (tx) => {
+        const saved = ((await tx.get(userRef)).data()?.addresses ?? []) as Recipient[];
+        // Same limit as the account page (it can't save a longer list), and no duplicates.
+        const same = (a: Recipient) => a.phone === valid.recipient.phone && a.address === valid.recipient.address && a.area === valid.recipient.area;
+        if (saved.length >= MAX_SAVED_ADDRESSES || saved.some(same)) return;
+        tx.set(userRef, { addresses: FieldValue.arrayUnion({ id: randomUUID(), label, ...valid.recipient }) }, { merge: true });
+      })
       .catch((error) => console.error("[orders] save address", error));
   }
   return order;

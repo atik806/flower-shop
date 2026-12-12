@@ -1,10 +1,12 @@
-import { confirmPayment, markPaymentFailed, onlinePaymentsEnabled, orderIdFromTran } from "@/lib/payments.server";
+import { confirmPayment, onlinePaymentsEnabled, orderIdFromTran } from "@/lib/payments.server";
 import { rateLimit, clientIp } from "@/lib/security/rate-limit";
 import { siteUrl } from "@/lib/site-url";
 
 /**
  * Where SSLCommerz sends the customer's browser back (a form POST from the gateway's page).
  * The posted fields are only a hint: a success is confirmed with SSLCommerz's validation API.
+ * A fail/cancel return changes nothing (anyone could post one): the order stays unpaid and the
+ * customer can try again from the order page.
  */
 export async function POST(request: Request) {
   const result = new URL(request.url).searchParams.get("result");
@@ -23,9 +25,8 @@ export async function POST(request: Request) {
           orderId = confirmed.orderId;
           outcome = confirmed.paid ? "paid" : "failed";
         }
-      } else if (tranId) {
-        await markPaymentFailed(tranId);
-        outcome = result === "cancel" ? "cancelled" : "failed";
+      } else if (result === "cancel") {
+        outcome = "cancelled";
       }
     } catch (error) {
       console.error("[payments] return", error);

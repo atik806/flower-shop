@@ -27,6 +27,9 @@ export type OrderStatus = 0 | 1 | 2 | 3;
 export type PaymentStatus = "cod" | "pending" | "paid" | "failed" | "refunded";
 
 /** Words for an order's payment, for customers and the admin. */
+/** Saved delivery addresses per customer (account page and checkout). */
+export const MAX_SAVED_ADDRESSES = 10;
+
 export function paymentStatusLabel(order: Pick<Order, "payment" | "paymentStatus">) {
   if (order.payment === "cod") return "Collect on delivery";
   switch (order.paymentStatus) {
@@ -52,6 +55,7 @@ export function publicOrderView(order: Order): Order {
     recipient: { ...order.recipient, name: order.recipient.name.split(" ")[0], phone: "", address: "", landmark: "" },
     trackKey: undefined,
     paymentRef: undefined,
+    paymentRisk: undefined,
     uid: undefined,
   };
 }
@@ -72,6 +76,8 @@ export type Order = {
   /** Gateway reference for a paid order (e.g. the bank transaction id). */
   paymentRef?: string;
   paidAt?: string;
+  /** Admin only: SSLCommerz marked the payment as risky (risk_level 1). Check it before sending the order. */
+  paymentRisk?: string;
   subtotal: number;
   deliveryFee: number;
   surcharge: number;

@@ -53,7 +53,17 @@ export async function startPayment(order: Order): Promise<string> {
   return result.GatewayPageURL;
 }
 
-type Validation = { status?: string; tran_id?: string; amount?: string; currency?: string; bank_tran_id?: string; val_id?: string };
+type Validation = {
+  status?: string;
+  tran_id?: string;
+  amount?: string;
+  currency?: string;
+  bank_tran_id?: string;
+  val_id?: string;
+  /** "1" when SSLCommerz thinks the payment may be fraud (e.g. a stolen card). */
+  risk_level?: string;
+  risk_title?: string;
+};
 
 /**
  * Confirm a payment with SSLCommerz's validation API (never trust the browser's POST on its own),
@@ -80,7 +90,16 @@ export async function confirmPayment(valId: string): Promise<{ orderId: string; 
       else console.error("[payments] amount mismatch", orderId, result.amount, order.total);
       return false;
     }
-    tx.update(ref, { paymentStatus: "paid", paidAt: new Date().toISOString(), paymentRef: String(result.bank_tran_id ?? valId).slice(0, 80) });
+    // A risky payment still counts as paid (the money arrived), but the admin sees a warning and
+    // should confirm with the customer before sending the flowers.
+    const risky = String(result.risk_level ?? "0") === "1";
+    tx.update(ref, {
+      paymentStatus: "paid",
+      paidAt: new Date().toISOString(),
+      paymentRef: String(result.bank_tran_id ?? valId).slice(0, 80),
+      ...(risky ? { paymentRisk: String(result.risk_title || "Marked risky by SSLCommerz").slice(0, 120) } : {}),
+    });
+    if (risky) console.warn("[payments] risky payment", orderId, result.risk_title);
     return true;
   });
   return { orderId, paid };
@@ -89,16 +108,4 @@ export async function confirmPayment(valId: string): Promise<{ orderId: string; 
 /** "PG-ABCD2345-LX3K9" → "PG-ABCD2345". */
 export function orderIdFromTran(tranId: string) {
   return /^(PG-[A-Z0-9]{6,10})-[A-Z0-9]{1,12}$/.exec(tranId)?.[1] ?? null;
-}
-
-/** The customer cancelled or the payment failed (unconfirmed, so it only ever moves pending → failed). */
-export async function markPaymentFailed(tranId: string) {
-  const orderId = orderIdFromTran(tranId);
-  if (!orderId) return;
-  const db = adminDb();
-  const ref = db.collection("orders").doc(orderId);
-  await db.runTransaction(async (tx) => {
-    const snap = await tx.get(ref);
-    if (snap.exists && (snap.data() as Order).paymentStatus === "pending") tx.update(ref, { paymentStatus: "failed" });
-  });
 }

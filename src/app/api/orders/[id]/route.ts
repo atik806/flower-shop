@@ -7,5 +7,5 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   if (blocked) return blocked;
   const order = await orderForRequest(request, (await params).id);
   if (!order) return json({ error: "Order not found." }, 404);
-  return json({ order });
+  return json({ order: { ...order, paymentRisk: undefined } });
 }

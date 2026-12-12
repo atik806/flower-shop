@@ -4,11 +4,14 @@ const isDev = process.env.NODE_ENV !== "production";
 const authDomain = process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN;
 
 // Content Security Policy. Pages are pre-rendered (Partial Prerendering), which rules out nonces,
-// so inline scripts are allowed ('unsafe-inline'); everything else is limited to the services the
+// so inline scripts are allowed ('unsafe-inline', but not inline event handlers); everything else is limited to the services the
 // shop uses: Firebase (Auth, Firestore, App Check), reCAPTCHA, Cloudflare Turnstile and Sentry.
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://apis.google.com https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/ https://challenges.cloudflare.com`,
+  // Inline event-handler attributes (onerror=, onclick=…) are never used by the app; blocking them
+  // stops the most common injected-HTML attack even though inline <script> must stay allowed.
+  "script-src-attr 'none'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://*.googleusercontent.com",
   "font-src 'self' data:",
