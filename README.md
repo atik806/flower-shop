@@ -50,8 +50,8 @@ and writes the generated password to `admin-credentials.local.txt` (gitignored).
 | Page | What you can do |
 |---|---|
 | Overview | Today's orders and sales, open orders, orders by status, best sellers, sold-out and hidden products |
-| Orders | Search and filter orders, open one to see the items, card message and address, and move it through Placed → Arranging → Out for delivery → Delivered. The customer's `/order` and `/track` pages follow along |
-| Products | Add, edit, hide or mark sold out. You can change names, sizes and prices, photos (from the library or uploaded), occasions, colours, badges, star rating, number of ratings and best-seller rank. Products you added can be deleted |
+| Orders | Search and filter orders, open one to see the items, card message and address, and move it through Placed → Arranging → Out for delivery → Delivered. The customer's `/order` and `/track` pages follow along. Each order shows a private **Buy from** list (items grouped by the shop you buy them from, with the shop's phone), and you can search orders by shop |
+| Products | Add, edit, hide or mark sold out. You can change names, sizes and prices, photos (from the library or uploaded), occasions, colours, badges, star rating, number of ratings and best-seller rank. Products you added can be deleted. Each product has a private **Bought from** box (shop name, phone, note); it's required for new products, and the list can be filtered by shop or "Shop not set" |
 | Coupons | Codes customers type at checkout: percent (with optional cap) or taka off, whole basket / product types / chosen products, minimum spend, start and end dates, uses per account and in total, "signed-in customers only", "show in My coupons", and one "welcome gift" coupon every new account gets once |
 | Offers | Put products on sale: a percentage or taka amount off, for all products, product types or chosen products, with optional start and end dates and an on/off switch. The shop shows the sale price, the old price crossed out, "Save ৳…" and a tag on the product photo. The basket and checkout show the savings. A demo "Rose week" offer (20% off roses) is included |
 | Sections & payments | Switch **Plants** on or off, along with its menu item, products and filter. Also show or hide occasions, and turn payment methods on or off |
@@ -61,6 +61,12 @@ and writes the generated password to `admin-credentials.local.txt` (gitignored).
 | Product page | Text shown on every product page: the size tag, message placeholder and quick message ideas, trust badges, seasonal note, flower and plant care, and extra delivery text. Fees in the delivery section are written from the delivery settings |
 | Reviews | Add, edit, hide or delete customer reviews. They appear on product pages and in the home-page reviews strip |
 | Info pages | Our story (text, photo, numbers), Help & FAQ (question groups) and the Care guide (tips and plant cards) |
+
+**Reselling: where products are bought.** The shop name for each product is kept in Firestore
+`private/sourcing`, and a copy is saved with every order in `orderSources/{orderId}` when the order
+is placed (so later changes to a product's shop don't rewrite old orders). Both are readable only by
+the admin and written only through `/api/admin/sourcing` and the order API, so customers never see
+them: they are not in the public `shop/data` document or the order document.
 
 "Reset shop settings…" in the sidebar puts every setting back to the original values (orders and coupons are kept).
 

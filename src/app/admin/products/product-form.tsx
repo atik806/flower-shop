@@ -7,6 +7,8 @@ import ProductCard from "@/components/product-card";
 import { colours, occasions, productTypes, type Product, type ProductType, type Size } from "@/lib/catalog";
 import { deleteProduct, saveProduct, slugify, useShopData, type AdminProduct } from "@/lib/shop-data";
 import { toast } from "@/lib/shop-state";
+import { knownShops, phoneForShop } from "@/lib/sourcing";
+import { saveProductSource, useSourcing } from "../admin-data";
 import { Button, Field, inputClass, Switch } from "../ui";
 import { resizeImage } from "./image-tools";
 
@@ -64,6 +66,10 @@ export default function ProductForm({ product, onClose }: { product?: AdminProdu
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const sourcing = useSourcing();
+  const savedSource = product ? sourcing.products[product.slug] : undefined;
+  const [source, setSource] = useState(() => ({ shop: savedSource?.shop ?? "", phone: savedSource?.phone ?? "", note: savedSource?.note ?? "" }));
+  const shops = knownShops(sourcing);
 
   const library = [...new Set(data.products.flatMap((p) => p.images).filter((src) => !src.startsWith("data:")))].sort();
   const set = (patch: Partial<AdminProduct>) => setDraft((current) => ({ ...current, ...patch }));
@@ -80,6 +86,7 @@ export default function ProductForm({ product, onClose }: { product?: AdminProdu
     if (draft.sizes.some((size) => !size.label.trim())) e.sizes = "Every size needs a name.";
     if (draft.images.length === 0) e.images = "Add at least one photo.";
     if (draft.tagline.trim().length < 3) e.tagline = "Add a short tagline.";
+    if (isNew && !source.shop.trim()) e.shop = "Enter the shop you buy this from.";
     return e;
   };
 
@@ -98,6 +105,16 @@ export default function ProductForm({ product, onClose }: { product?: AdminProdu
     if (!saveProduct(clean, product?.slug)) {
       toast("Couldn't save", "Please try again. Use smaller or fewer uploaded photos.");
       return;
+    }
+    const shop = source.shop.trim();
+    const nextSource = shop ? { shop, ...(source.phone.trim() ? { phone: source.phone.trim() } : {}), ...(source.note.trim() ? { note: source.note.trim() } : {}) } : null;
+    const changed =
+      (nextSource?.shop ?? "") !== (savedSource?.shop ?? "") ||
+      (nextSource?.phone ?? "") !== (savedSource?.phone ?? "") ||
+      (nextSource?.note ?? "") !== (savedSource?.note ?? "") ||
+      (product && product.slug !== clean.slug && savedSource);
+    if (changed) {
+      saveProductSource(clean.slug, nextSource, product?.slug).catch((error: Error) => toast("Shop not saved", error.message));
     }
     toast(isNew ? `${clean.name} added` : `${clean.name} saved`, isNew ? "It's live in the shop now." : "The shop shows your changes.");
     onClose();
@@ -160,6 +177,42 @@ export default function ProductForm({ product, onClose }: { product?: AdminProdu
             <p className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-muted">Preview</p>
             <ProductCard product={preview} />
           </div>
+        </div>
+
+        <div className="rounded-md border border-dashed border-line-strong p-4">
+          <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-muted">Bought from · private</p>
+          <p className="mt-0.5 text-[11px] text-subtle">Only you see this. It shows on every order of this product so you know where to buy it. Customers never see it.</p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <Field label="Shop name" error={errors.shop}>
+              <input
+                value={source.shop}
+                list="known-shops"
+                onChange={(e) => {
+                  const shop = e.target.value;
+                  // Picking a shop used before fills in its phone number.
+                  setSource((current) => {
+                    const typedByHand = current.phone && current.phone !== phoneForShop(sourcing, current.shop);
+                    return { ...current, shop, phone: typedByHand ? current.phone : phoneForShop(sourcing, shop) };
+                  });
+                  setErrors((current) => ({ ...current, shop: "" }));
+                }}
+                maxLength={80}
+                className={inputClass}
+                placeholder="e.g. Shahbag flower market, stall 12"
+              />
+              <datalist id="known-shops">
+                {shops.map((shop) => (
+                  <option key={shop} value={shop} />
+                ))}
+              </datalist>
+            </Field>
+            <Field label="Shop phone" hint="Optional">
+              <input value={source.phone} onChange={(e) => setSource((current) => ({ ...current, phone: e.target.value }))} maxLength={30} inputMode="tel" className={inputClass} placeholder="01XXXXXXXXX" />
+            </Field>
+          </div>
+          <Field label="Note" hint="Optional: contact person, buying price, best time to order…" className="mt-3">
+            <input value={source.note} onChange={(e) => setSource((current) => ({ ...current, note: e.target.value }))} maxLength={300} className={inputClass} />
+          </Field>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -311,6 +364,7 @@ export default function ProductForm({ product, onClose }: { product?: AdminProdu
             variant="danger"
             onClick={() => {
               deleteProduct(product.slug);
+              if (savedSource) saveProductSource(product.slug, null).catch(() => {});
               toast(`${product.name} deleted`);
               onClose();
             }}

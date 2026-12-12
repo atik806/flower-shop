@@ -8,6 +8,7 @@ import { callerFrom, type Caller } from "@/lib/firebase/server-auth";
 import { cartAllSameDay, lineProblem, orderCharges, type CartLine, type Order, type Recipient } from "@/lib/order-model";
 import { onlinePaymentsEnabled } from "@/lib/payments.server";
 import { findProduct, type PaymentMethod, type ShopData } from "@/lib/shop-model";
+import { normalizeSourcing, ORDER_SOURCES, SOURCING_DOC, type OrderSources } from "@/lib/sourcing";
 
 export type OrderInput = {
   lines: CartLine[];
@@ -164,6 +165,9 @@ export async function createOrder(input: OrderInput, data: ShopData, caller: Cal
       };
     }
 
+    // Where each item is bought (admin only; kept beside the order, not in it, so customers never see it).
+    const sourcing = normalizeSourcing((await tx.get(db.doc(SOURCING_DOC))).data());
+
     // Pick an unused order number.
     let id = newOrderId();
     for (let tries = 0; tries < 5 && (await tx.get(db.collection("orders").doc(id))).exists; tries++) id = newOrderId();
@@ -190,6 +194,25 @@ export async function createOrder(input: OrderInput, data: ShopData, caller: Cal
     };
     couponWrites?.();
     tx.create(db.collection("orders").doc(id), next);
+    const sources: OrderSources = {
+      orderId: id,
+      placedAt: next.placedAt,
+      lines: valid.lines.map((line) => {
+        const product = findProduct(line.slug, data);
+        const source = sourcing.products[line.slug];
+        return {
+          lineId: line.id,
+          slug: line.slug,
+          name: product?.name ?? line.slug,
+          size: product?.sizes.find((size) => size.id === line.sizeId)?.label ?? line.sizeId,
+          qty: line.qty,
+          shop: source?.shop ?? "",
+          ...(source?.phone ? { phone: source.phone } : {}),
+          ...(source?.note ? { note: source.note } : {}),
+        };
+      }),
+    };
+    tx.create(db.collection(ORDER_SOURCES).doc(id), sources);
     return next;
   });
 

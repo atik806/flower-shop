@@ -74,6 +74,21 @@ export const orderAdminPatchSchema = z
   })
   .refine((v) => v.status !== undefined || v.paymentStatus !== undefined, "Nothing to change.");
 
+// ---------- Where products are bought (admin) ----------
+
+const productSource = z.object({
+  shop: text(80).trim().min(1, "Enter the shop name."),
+  phone: text(30).trim().optional(),
+  note: text(300).trim().optional(),
+});
+
+/** Set (or clear, with source: null) the shop a product is bought from. `previousSlug` moves it after a rename. */
+export const sourcingPatchSchema = z.object({
+  slug,
+  previousSlug: slug.optional(),
+  source: productSource.nullable(),
+});
+
 // ---------- Coupons (admin) ----------
 
 export const couponSchema = z

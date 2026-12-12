@@ -7,6 +7,8 @@ import { PlusIcon, SearchIcon } from "@/components/icons";
 import { matchesQuery, productTypes, typeLabel } from "@/lib/catalog";
 import { fromPricingOf, isTypeEnabled, sectionForType, sectionInfo, setProductFlags, useShopData, type AdminProduct } from "@/lib/shop-data";
 import { toast } from "@/lib/shop-state";
+import { knownShops } from "@/lib/sourcing";
+import { useSourcing } from "../admin-data";
 import { Button, Card, inputClass, money, PageHeader, Switch } from "../ui";
 import ProductForm from "./product-form";
 
@@ -17,6 +19,9 @@ export default function ProductsView() {
   const [query, setQuery] = useState("");
   const [type, setType] = useState("all");
   const [status, setStatus] = useState<StatusFilter>("all");
+  const sourcing = useSourcing();
+  const shops = knownShops(sourcing);
+  const [shop, setShop] = useState("all");
   const [editing, setEditing] = useState<AdminProduct | "new" | null>(null);
 
   const list = useMemo(
@@ -26,9 +31,12 @@ export default function ProductsView() {
         if (status === "live" && (p.hidden || p.soldOut)) return false;
         if (status === "soldOut" && !p.soldOut) return false;
         if (status === "hidden" && !p.hidden) return false;
-        return matchesQuery(p, query);
+        const source = sourcing.products[p.slug];
+        if (shop === "none" && source?.shop) return false;
+        if (shop !== "all" && shop !== "none" && source?.shop.trim() !== shop) return false;
+        return matchesQuery(p, query) || (!!query.trim() && !!source?.shop.toLowerCase().includes(query.trim().toLowerCase()));
       }),
-    [data.products, query, type, status],
+    [data.products, query, type, status, shop, sourcing],
   );
 
   const flag = (product: AdminProduct, patch: Pick<AdminProduct, "hidden" | "soldOut">) => {
@@ -71,6 +79,15 @@ export default function ProductsView() {
             <option value="soldOut">Sold out</option>
             <option value="hidden">Hidden</option>
           </select>
+          <select value={shop} onChange={(e) => setShop(e.target.value)} aria-label="Bought from" className={`${inputClass} w-auto`}>
+            <option value="all">Any shop</option>
+            {shops.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+            <option value="none">Shop not set</option>
+          </select>
         </div>
         <p className="border-b border-line px-4 py-2.5 text-xs text-subtle">
           {list.length} of {data.products.length} products
@@ -79,6 +96,7 @@ export default function ProductsView() {
           {list.map((product) => {
             const sectionOff = !isTypeEnabled(product.type, data);
             const section = sectionForType(product.type);
+            const source = sourcing.products[product.slug];
             return (
               <li key={product.slug} className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3.5">
                 <button type="button" onClick={() => setEditing(product)} className="flex min-w-0 flex-1 basis-[260px] items-center gap-3 text-left">
@@ -89,8 +107,15 @@ export default function ProductsView() {
                       {typeLabel(product.type)} · from {money(fromPricingOf(product, data).price)}{fromPricingOf(product, data).saving > 0 && <span className="font-semibold text-sale"> · on offer (was {money(fromPricingOf(product, data).original)})</span>}
                       {product.custom && " · added by you"}
                     </span>
+                    {source?.shop && (
+                      <span className="block truncate text-xs text-sage-ink">
+                        Bought from {source.shop}
+                        {source.phone && ` · ${source.phone}`}
+                      </span>
+                    )}
                     <span className="mt-1 flex flex-wrap gap-1">
                       {product.badge && <span className="rounded bg-cream px-1.5 py-0.5 text-[10px] font-bold text-subtle">{product.badge}</span>}
+                      {!source?.shop && <span className="rounded bg-blush px-1.5 py-0.5 text-[10px] font-bold text-rose-ink">Shop not set</span>}
                       {sectionOff && section && <span className="rounded bg-blush px-1.5 py-0.5 text-[10px] font-bold text-rose-ink">{sectionInfo[section].label} off</span>}
                     </span>
                   </span>
