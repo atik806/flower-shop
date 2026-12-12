@@ -6,12 +6,16 @@ import { db } from "@/lib/firebase/client";
 import { apiError, apiFetch } from "@/lib/firebase/fetch";
 import type { PaymentStatus } from "@/lib/order-model";
 import { setShopDataRaw, type ShopData } from "@/lib/shop-data";
+import { emptySourcing, normalizeSourcing, ORDER_SOURCES, type OrderSources, type ProductSource, type Sourcing } from "@/lib/sourcing";
 import { orderProgress, type Order, type OrderStatus } from "@/lib/shop-state";
 
 // ---------- Live orders (newest first) ----------
 
 let orders: Order[] = [];
 let loaded = false;
+let sourcing: Sourcing = emptySourcing;
+let orderSources: Record<string, OrderSources> = {};
+const noSources: Record<string, OrderSources> = {};
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((listener) => listener());
 const subscribe = (listener: () => void) => {
@@ -40,9 +44,27 @@ export function useAdminLiveData(enabled: boolean) {
       (snap) => setShopDataRaw((snap.data() as Partial<ShopData> | undefined) ?? {}),
       (error) => console.error("[admin] shop data", error),
     );
+    const offSourcing = onSnapshot(
+      doc(db, "private", "sourcing"),
+      (snap) => {
+        sourcing = normalizeSourcing(snap.data());
+        emit();
+      },
+      (error) => console.error("[admin] sourcing", error),
+    );
+    const offOrderSources = onSnapshot(
+      query(collection(db, ORDER_SOURCES), orderBy("placedAt", "desc"), limit(500)),
+      (snap) => {
+        orderSources = Object.fromEntries(snap.docs.map((d) => [d.id, d.data() as OrderSources]));
+        emit();
+      },
+      (error) => console.error("[admin] order sources", error),
+    );
     return () => {
       offOrders();
       offShop();
+      offSourcing();
+      offOrderSources();
     };
   }, [enabled]);
 }
@@ -70,3 +92,28 @@ async function patchOrder(id: string, patch: { status?: OrderStatus; paymentStat
 }
 
 export const currentStatus = (order: Order, now?: number) => orderProgress(order, now);
+
+// ---------- Where products are bought (admin only) ----------
+
+/** The shop each product is bought from, by product slug. */
+export const useSourcing = () => useSyncExternalStore(subscribe, () => sourcing, () => emptySourcing);
+
+/** The shop copied onto each order line when the order was placed, by order id. */
+export const useOrderSources = () => useSyncExternalStore(subscribe, () => orderSources, () => noSources);
+
+/** Save (or clear, with null) the shop a product is bought from. */
+export async function saveProductSource(slug: string, source: ProductSource | null, previousSlug?: string) {
+  const before = sourcing;
+  const products = { ...sourcing.products };
+  if (previousSlug && previousSlug !== slug) delete products[previousSlug];
+  if (source) products[slug] = source;
+  else delete products[slug];
+  sourcing = { products };
+  emit();
+  const { ok, data } = await apiFetch("/api/admin/sourcing", { method: "PUT", json: { slug, source, ...(previousSlug && previousSlug !== slug ? { previousSlug } : {}) } });
+  if (!ok) {
+    sourcing = before;
+    emit();
+    throw new Error(apiError(data, "Couldn't save the shop."));
+  }
+}

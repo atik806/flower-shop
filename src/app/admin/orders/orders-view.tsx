@@ -9,13 +9,77 @@ import { addDays, dhakaNow, formatDate, getSlot } from "@/lib/delivery";
 import { findAddon, findProduct, useShopData } from "@/lib/shop-data";
 import { orderProgress, toast, type Order, type OrderStatus } from "@/lib/shop-state";
 import { paymentStatusLabel } from "@/lib/order-model";
-import { updatePaymentStatus, updateOrderStatus, useAllOrders } from "../admin-data";
+import { groupByShop, NO_SHOP, type OrderLineSource, type OrderSources, type Sourcing } from "@/lib/sourcing";
+import { updatePaymentStatus, updateOrderStatus, useAllOrders, useOrderSources, useSourcing } from "../admin-data";
 import { Card, inputClass, money, PageHeader, statusLabels, StatusPill } from "../ui";
+
+/**
+ * Where to buy each line of an order: the shop saved on the order when it was placed, or (older
+ * orders, or a line with no shop then) the product's current shop.
+ */
+function lineSources(order: Order, saved: OrderSources | undefined, sourcing: Sourcing, data: ReturnType<typeof useShopData>): (OrderLineSource & { current: boolean })[] {
+  return order.lines.map((line) => {
+    const fromOrder = saved?.lines.find((l) => l.lineId === line.id);
+    if (fromOrder?.shop) return { ...fromOrder, current: false };
+    const product = findProduct(line.slug, data);
+    const now = sourcing.products[line.slug];
+    return {
+      lineId: line.id,
+      slug: line.slug,
+      name: fromOrder?.name ?? product?.name ?? line.slug,
+      size: fromOrder?.size ?? product?.sizes.find((s) => s.id === line.sizeId)?.label ?? line.sizeId,
+      qty: line.qty,
+      shop: now?.shop ?? "",
+      phone: now?.phone,
+      note: now?.note,
+      current: Boolean(now?.shop),
+    };
+  });
+}
+
+function BuyFrom({ sources }: { sources: ReturnType<typeof lineSources> }) {
+  return (
+    <section>
+      <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Buy from · private</h3>
+      <ul className="mt-3 space-y-2.5">
+        {groupByShop(sources).map(([shop, lines]) => {
+          const phone = lines.find((l) => l.phone)?.phone;
+          const missing = shop === NO_SHOP;
+          return (
+            <li key={shop} className={`rounded-md border p-3 ${missing ? "border-rose/40 bg-blush-soft" : "border-line bg-paper"}`}>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                <p className={`text-sm font-bold ${missing ? "text-rose-ink" : "text-ink"}`}>{shop}</p>
+                {phone && (
+                  <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="text-xs font-semibold text-sage-ink underline-offset-2 hover:underline">
+                    {phone}
+                  </a>
+                )}
+              </div>
+              <ul className="mt-1.5 space-y-1 text-xs text-muted">
+                {lines.map((line) => (
+                  <li key={line.lineId}>
+                    {line.qty} × {line.name} ({line.size})
+                    {line.note && <span className="text-subtle"> · {line.note}</span>}
+                    {line.current && <span className="text-subtle"> · current shop (none saved on this order)</span>}
+                  </li>
+                ))}
+              </ul>
+              {missing && <p className="mt-1.5 text-[11px] text-rose-ink">Set the shop on the product (Products → Edit → Bought from).</p>}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
 
 const paymentLabel: Record<Order["payment"], string> = { bkash: "bKash", nagad: "Nagad", card: "Card", cod: "Cash on delivery" };
 
 function OrderDetail({ order, now, onClose }: { order: Order; now: number; onClose: () => void }) {
   const data = useShopData();
+  const sourcing = useSourcing();
+  const orderSources = useOrderSources();
+  const sources = lineSources(order, orderSources[order.id], sourcing, data);
   const status = orderProgress(order, now);
   const setStatus = (next: OrderStatus) => {
     updateOrderStatus(order.id, next).then(
@@ -95,6 +159,8 @@ function OrderDetail({ order, now, onClose }: { order: Order; now: number; onClo
           </ul>
         </section>
 
+        <BuyFrom sources={sources} />
+
         <section className="grid gap-5 sm:grid-cols-2">
           <div>
             <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Deliver to</h3>
@@ -145,6 +211,9 @@ function OrderDetail({ order, now, onClose }: { order: Order; now: number; onClo
 export default function OrdersView() {
   const data = useShopData();
   const orders = useAllOrders();
+  const sourcing = useSourcing();
+  const orderSources = useOrderSources();
+  const shopsOf = (order: Order) => [...new Set(lineSources(order, orderSources[order.id], sourcing, data).map((l) => l.shop.trim()).filter(Boolean))];
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -163,9 +232,10 @@ export default function OrdersView() {
       if (day === "today" && order.delivery.date !== today) return false;
       if (day === "tomorrow" && order.delivery.date !== addDays(today, 1)) return false;
       if (!q) return true;
-      return [order.id, order.sender.name, order.recipient.name, order.sender.phone, order.recipient.phone, order.recipient.area].join(" ").toLowerCase().includes(q);
+      return [order.id, order.sender.name, order.recipient.name, order.sender.phone, order.recipient.phone, order.recipient.area, ...shopsOf(order)].join(" ").toLowerCase().includes(q);
     });
-  }, [orders, query, status, day, now, today]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orders, query, status, day, now, today, orderSources, sourcing, data]);
 
   const setOpen = (id: string | null) => router.replace(id ? `${pathname}?id=${id}` : pathname, { scroll: false });
   const counts = [0, 1, 2, 3].map((s) => orders.filter((order) => orderProgress(order, now) === s).length);
@@ -177,7 +247,7 @@ export default function OrdersView() {
         <div className="flex flex-wrap items-center gap-3 border-b border-line p-4">
           <label className="relative min-w-[220px] flex-1">
             <SearchIcon size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-subtle" />
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search order, name, phone or area" aria-label="Search orders" className={`${inputClass} pl-9`} />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search order, name, phone, area or shop" aria-label="Search orders" className={`${inputClass} pl-9`} />
           </label>
           <select value={day} onChange={(e) => setDay(e.target.value as typeof day)} aria-label="Delivery day" className={`${inputClass} w-auto`}>
             <option value="all">Any delivery day</option>
@@ -206,6 +276,7 @@ export default function OrdersView() {
             {filtered.map((order) => {
               const product = findProduct(order.lines[0]?.slug ?? "", data);
               const items = order.lines.reduce((sum, line) => sum + line.qty, 0);
+              const shops = shopsOf(order);
               return (
                 <li key={order.id}>
                   <button type="button" onClick={() => setOpen(order.id)} className="grid w-full grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-4 py-3.5 text-left hover:bg-blush-soft md:grid-cols-[110px_1.4fr_1.2fr_110px_120px]">
@@ -216,12 +287,14 @@ export default function OrdersView() {
                     <span className="hidden min-w-0 md:block">
                       <span className="block truncate text-sm text-ink">{product?.name ?? "Removed product"}{items > 1 && ` +${items - 1}`}</span>
                       <span className="block truncate text-xs text-subtle">from {order.sender.name}</span>
+                      <span className={`block truncate text-xs ${shops.length ? "text-sage-ink" : "text-rose-ink"}`}>{shops.length ? `Buy: ${shops.join(", ")}` : NO_SHOP}</span>
                     </span>
                     <span className="col-span-2 min-w-0 md:col-span-1">
                       <span className="block truncate text-sm text-ink">{order.recipient.name} · {order.recipient.area}</span>
                       <span className="block truncate text-xs text-subtle">
                         {order.delivery.date === today ? "Today" : formatDate(order.delivery.date)}, {getSlot(order.delivery.slot, data.delivery)?.label.replace("Midnight surprise · ", "Midnight ")}
                       </span>
+                      <span className={`block truncate text-xs md:hidden ${shops.length ? "text-sage-ink" : "text-rose-ink"}`}>{shops.length ? `Buy: ${shops.join(", ")}` : NO_SHOP}</span>
                     </span>
                     <span className="text-sm font-bold text-ink md:text-right">{money(order.total)}</span>
                     <span className="row-start-1 col-start-2 md:col-start-auto md:row-start-auto md:text-right">

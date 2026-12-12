@@ -26,6 +26,17 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Where each product is bought (the shop resells them) and the shop copied onto each order.
+    // Admin only, so customers never see the suppliers; saved through /api/admin/sourcing.
+    match /private/sourcing {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+    match /orderSources/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
     // Customer profiles: read your own; saved through /api/account/profile.
     match /users/{uid} {
       allow read: if isOwner(uid) || isAdmin();
