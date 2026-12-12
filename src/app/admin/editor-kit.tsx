@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronDownIcon, PlusIcon, TrashIcon } from "@/components/icons";
 import { products } from "@/lib/catalog";
 import { saveShopData, useShopData } from "@/lib/shop-data";
@@ -33,9 +33,46 @@ export function useSiteDraft<K extends keyof SiteContent>(key: K, savedMessage: 
   return { draft, setDraft, dirty, save, discard: () => setDraft(saved) };
 }
 
+/**
+ * Bar pinned to the bottom of the screen while there are unsaved changes, so Save is always one
+ * tap away however far down the page you are. Also warns before leaving the page unsaved.
+ */
+export function UnsavedBar({ dirty, onSave, onDiscard }: { dirty: boolean; onSave: () => void; onDiscard: () => void }) {
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    // Room at the bottom so the bar never covers the last fields.
+    document.body.style.paddingBottom = "88px";
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+      document.body.style.paddingBottom = "";
+    };
+  }, [dirty]);
+  if (!dirty) return null;
+  return (
+    <div role="region" aria-label="Unsaved changes" className="animate-rise fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper/95 px-4 py-3 shadow-[0_-8px_30px_rgba(60,35,30,0.10)] backdrop-blur sm:px-6 lg:left-[250px]">
+      <div className="mx-auto flex max-w-[1100px] items-center justify-between gap-3">
+        <p className="flex items-center gap-2 text-sm font-semibold text-ink">
+          <span className="h-2 w-2 shrink-0 rounded-full bg-rose" aria-hidden="true" />
+          You have unsaved changes
+        </p>
+        <div className="flex shrink-0 items-center gap-2">
+          <Button variant="ghost" onClick={onDiscard}>
+            Discard
+          </Button>
+          <Button onClick={onSave}>Save changes</Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** Page title with Discard and Save buttons; stays pinned under the admin header while scrolling. */
 export function EditorHeader({ title, text, dirty, onSave, onDiscard, above }: { title: string; text?: string; dirty: boolean; onSave: () => void; onDiscard: () => void; above?: ReactNode }) {
   return (
+    <>
+    <UnsavedBar dirty={dirty} onSave={onSave} onDiscard={onDiscard} />
     <div className="sticky top-[60px] z-20 -mx-4 -mt-8 mb-6 border-b border-line bg-canvas/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 sm:py-4 lg:-mt-10">
       {above}
       <div className="flex items-center justify-between gap-3">
@@ -55,6 +92,7 @@ export function EditorHeader({ title, text, dirty, onSave, onDiscard, above }: {
         </div>
       </div>
     </div>
+    </>
   );
 }
 

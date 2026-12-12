@@ -6,10 +6,10 @@ import { normalizeBdPhone } from "@/lib/delivery";
 import { allOccasions, saveShopData, useShopData, type ShopContent } from "@/lib/shop-data";
 import type { SiteContent } from "@/lib/site-content";
 import BrandLogo from "@/components/brand-logo";
-import { ImagePicker, TextArea, TextInput } from "../editor-kit";
+import { EditorHeader, ImagePicker, TextArea, TextInput } from "../editor-kit";
 import { toast } from "@/lib/shop-state";
 import { resizeImage } from "../products/image-tools";
-import { Button, Card, Field, inputClass, PageHeader } from "../ui";
+import { Button, Card, Field, inputClass } from "../ui";
 
 const heroChoices = ["/images/hero-bouquet.jpg", "/products/garden-party.jpg", "/products/crimson-promise.jpg", "/products/sunshine-bouquet.jpg", "/products/tulip-medley.jpg", "/products/pink-lemonade.jpg"];
 
@@ -38,7 +38,10 @@ export default function ContentView() {
     if (draft.contact.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(draft.contact.email)) e.email = "Enter a valid email address.";
     if (Object.values(occasionText).some((o) => !o.label.trim())) e.occasions = "Every occasion needs a name.";
     setErrors(e);
-    if (Object.keys(e).length) return;
+    if (Object.keys(e).length) {
+      toast("Not saved yet", Object.values(e)[0]);
+      return;
+    }
     if (!saveShopData({ content: draft, site: { ...data.site, brand, occasions: occasionText } })) {
       toast("Couldn't save", "Please try again. Try a smaller hero photo.");
       return;
@@ -48,28 +51,17 @@ export default function ContentView() {
 
   return (
     <>
-      <PageHeader
+      <EditorHeader
         title="Store content"
         text="Your logo, the home page hero, the footer, occasions and contact details."
-        actions={
-          <>
-            {dirty && (
-              <Button
-                variant="ghost"
-                onClick={() => {
-                  setDraft(data.content);
-                  setBrand(data.site.brand);
-                  setOccasionText(data.site.occasions);
-                }}
-              >
-                Discard
-              </Button>
-            )}
-            <Button onClick={save} disabled={!dirty}>
-              Save changes
-            </Button>
-          </>
-        }
+        dirty={dirty}
+        onSave={save}
+        onDiscard={() => {
+          setDraft(data.content);
+          setBrand(data.site.brand);
+          setOccasionText(data.site.occasions);
+          setErrors({});
+        }}
       />
 
       <div className="space-y-6">
@@ -96,7 +88,7 @@ export default function ContentView() {
             <input
               ref={logoRef}
               type="file"
-              accept="image/png,image/webp,image/svg+xml,image/jpeg"
+              accept="image/png,image/webp,image/jpeg"
               hidden
               onChange={(e) => {
                 const file = e.target.files?.[0];
@@ -106,7 +98,11 @@ export default function ContentView() {
                   toast("Logo too large", "Use an image under 600 KB.");
                   return;
                 }
-                // Keep PNG/SVG transparency: store the file as-is instead of converting to JPEG.
+                if (!/^image\/(png|webp|jpeg)$/.test(file.type)) {
+                  toast("Use a PNG, WebP or JPG logo", "Other image types can't be saved.");
+                  return;
+                }
+                // Keep PNG transparency: store the file as-is instead of converting to JPEG.
                 const reader = new FileReader();
                 reader.onload = () => setBrand((b) => ({ ...b, logo: String(reader.result) }));
                 reader.readAsDataURL(file);
