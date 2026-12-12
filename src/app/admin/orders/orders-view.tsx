@@ -8,7 +8,8 @@ import { CheckIcon, CloseIcon, SearchIcon } from "@/components/icons";
 import { addDays, dhakaNow, formatDate, getSlot } from "@/lib/delivery";
 import { findAddon, findProduct, useShopData } from "@/lib/shop-data";
 import { orderProgress, toast, type Order, type OrderStatus } from "@/lib/shop-state";
-import { updateOrderStatus, useAllOrders } from "../admin-data";
+import { paymentStatusLabel } from "@/lib/order-model";
+import { updatePaymentStatus, updateOrderStatus, useAllOrders } from "../admin-data";
 import { Card, inputClass, money, PageHeader, statusLabels, StatusPill } from "../ui";
 
 const paymentLabel: Record<Order["payment"], string> = { bkash: "bKash", nagad: "Nagad", card: "Card", cod: "Cash on delivery" };
@@ -19,9 +20,16 @@ function OrderDetail({ order, now, onClose }: { order: Order; now: number; onClo
   const setStatus = (next: OrderStatus) => {
     updateOrderStatus(order.id, next).then(
       () => toast(`${order.id}: ${statusLabels[next]}`, "The customer's tracking page now shows this."),
-      () => toast("Couldn't update the order", "Check your connection and try again."),
+      (error: Error) => toast("Couldn't update the order", error.message),
     );
   };
+  const markPaid = () => {
+    updatePaymentStatus(order.id, "paid").then(
+      () => toast(`${order.id}: marked as paid`),
+      (error: Error) => toast("Couldn't update the payment", error.message),
+    );
+  };
+  const unpaidOnline = order.payment !== "cod" && order.paymentStatus !== "paid" && order.paymentStatus !== "refunded";
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-start justify-between gap-3 border-b border-line px-6 py-5">
@@ -117,8 +125,17 @@ function OrderDetail({ order, now, onClose }: { order: Order; now: number; onClo
             <div className="flex justify-between"><dt className="text-muted">Delivery</dt><dd className="text-ink">{order.deliveryFee + order.surcharge === 0 ? "Free" : money(order.deliveryFee + order.surcharge)}</dd></div>
             {order.coupon && <div className="flex justify-between font-semibold text-sale"><dt>Coupon {order.coupon.code}</dt><dd>−{money(order.coupon.discount)}</dd></div>}
             <div className="flex justify-between border-t border-line pt-2 font-bold"><dt className="text-ink">Total</dt><dd className="text-ink">{money(order.total)}</dd></div>
-            <div className="flex justify-between pt-1"><dt className="text-muted">Payment</dt><dd className="text-ink">{paymentLabel[order.payment]}{order.payment === "cod" ? " (collect on delivery)" : " (paid)"}</dd></div>
+            <div className="flex justify-between pt-1"><dt className="text-muted">Payment</dt><dd className={unpaidOnline ? "font-semibold text-rose-ink" : "text-ink"}>{paymentLabel[order.payment]} ({paymentStatusLabel(order).toLowerCase()})</dd></div>
+            {order.paymentRef && <div className="flex justify-between"><dt className="text-muted">Payment ref</dt><dd className="font-mono text-xs text-ink">{order.paymentRef}</dd></div>}
           </dl>
+          {unpaidOnline && (
+            <div className="mt-3 border-t border-line pt-3">
+              <p className="text-xs text-muted">Not paid online yet. Don&apos;t send it out until the payment is confirmed. If the customer paid you another way, record it here.</p>
+              <button type="button" onClick={markPaid} className="press mt-2 w-full rounded-md border border-line-strong py-2.5 text-xs font-bold uppercase tracking-[0.1em] text-ink hover:border-rose-ink">
+                Mark as paid
+              </button>
+            </div>
+          )}
         </section>
       </div>
     </div>

@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { sendPasswordResetEmail, signInWithEmailAndPassword } from "firebase/auth";
+import { getMultiFactorResolver, multiFactor, sendPasswordResetEmail, signInWithEmailAndPassword, TotpMultiFactorGenerator, type MultiFactorError, type MultiFactorResolver } from "firebase/auth";
 import { useEffect, useState } from "react";
 import BrandLogo from "@/components/brand-logo";
 import { Dialog } from "@/components/dialog";
-import { ArrowRightIcon, BagIcon, ClockIcon, GiftIcon, HomeIcon, MenuIcon, PageIcon, PercentIcon, SearchIcon, StarIcon, TagIcon, TicketIcon, TruckIcon, CloseIcon } from "@/components/icons";
+import { ArrowRightIcon, BagIcon, ClockIcon, GiftIcon, HomeIcon, MenuIcon, PageIcon, PercentIcon, SearchIcon, StarIcon, TagIcon, TicketIcon, TruckIcon, CloseIcon, ShieldIcon } from "@/components/icons";
 import { Toaster } from "@/components/overlays";
 import ThemeToggle from "@/components/theme-toggle";
 import { signOut, useAuth } from "@/lib/auth";
@@ -29,6 +29,7 @@ const nav = [
   { href: "/admin/product-page", label: "Product page", icon: TagIcon },
   { href: "/admin/reviews", label: "Reviews", icon: StarIcon },
   { href: "/admin/pages", label: "Info pages", icon: PageIcon },
+  { href: "/admin/security", label: "Security & activity", icon: ShieldIcon },
 ];
 
 function SignInScreen() {
@@ -37,6 +38,9 @@ function SignInScreen() {
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  // Second step, for an admin with an authenticator app set up.
+  const [resolver, setResolver] = useState<MultiFactorResolver | null>(null);
+  const [code, setCode] = useState("");
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -44,14 +48,55 @@ function SignInScreen() {
     setError("");
     setNote("");
     try {
-      await signInWithEmailAndPassword(auth, email.trim(), password);
+      if (resolver) {
+        const hint = resolver.hints.find((h) => h.factorId === TotpMultiFactorGenerator.FACTOR_ID) ?? resolver.hints[0];
+        await resolver.resolveSignIn(TotpMultiFactorGenerator.assertionForSignIn(hint.uid, code.replace(/\s/g, "")));
+      } else {
+        await signInWithEmailAndPassword(auth, email.trim(), password);
+      }
     } catch (err) {
-      const code = (err as { code?: string }).code ?? "";
-      setError(code === "auth/too-many-requests" ? "Too many tries. Wait a few minutes, or reset your password." : "That email and password don't match.");
+      const errorCode = (err as { code?: string }).code ?? "";
+      if (errorCode === "auth/multi-factor-auth-required") {
+        setResolver(getMultiFactorResolver(auth, err as MultiFactorError));
+        setPassword("");
+      } else if (errorCode === "auth/too-many-requests") setError("Too many tries. Wait a few minutes, or reset your password.");
+      else if (resolver) setError("That code didn't work. Use the newest code from your authenticator app.");
+      else setError("That email and password don't match.");
     } finally {
       setBusy(false);
     }
   };
+
+  if (resolver) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-canvas px-5">
+        <form onSubmit={submit} className="animate-rise w-full max-w-[380px] rounded-lg border border-line bg-surface p-8 shadow-[0_20px_60px_rgba(60,35,30,0.08)]">
+          <BrandLogo variant="full" sizes="180px" className="mx-auto h-36" />
+          <p className="mt-2 text-center text-[11px] font-bold uppercase tracking-[0.18em] text-subtle">2-step sign-in</p>
+          <p className="mt-3 text-sm text-muted">Enter the 6-digit code from your authenticator app.</p>
+          <input
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            autoFocus
+            required
+            pattern="[0-9 ]{6,7}"
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            aria-label="Authenticator code"
+            placeholder="123 456"
+            className={`${inputClass} mt-6 text-center font-mono text-lg tracking-[0.3em]`}
+          />
+          {error && <p role="alert" className="mt-2 text-xs font-semibold text-rose-ink">{error}</p>}
+          <Button type="submit" className="mt-5 w-full" disabled={busy}>
+            {busy ? "Checking…" : "Verify"}
+          </Button>
+          <button type="button" onClick={() => { setResolver(null); setCode(""); setError(""); }} className="mt-3 block w-full text-center text-xs font-semibold text-subtle hover:text-rose-ink">
+            ← Use a different account
+          </button>
+        </form>
+      </main>
+    );
+  }
 
   const forgot = async () => {
     setError("");
@@ -203,6 +248,17 @@ function ResetDialog({ open, onClose }: { open: boolean; onClose: () => void }) 
   );
 }
 
+/** Nudge until the admin has an authenticator app set up. */
+function MfaReminder({ onNavigate }: { onNavigate?: () => void }) {
+  const { user } = useAuth();
+  if (!user || multiFactor(user).enrolledFactors.length > 0) return null;
+  return (
+    <Link href="/admin/security" onClick={onNavigate} className="block rounded-md border border-rose/40 bg-blush p-3 text-[11px] leading-5 text-rose-ink">
+      <strong>Turn on 2-step sign-in.</strong> Protect the shop if your password ever leaks.
+    </Link>
+  );
+}
+
 function Sidebar({ onNavigate, onReset }: { onNavigate?: () => void; onReset: () => void }) {
   return (
     <div className="flex h-full flex-col gap-8">
@@ -220,6 +276,7 @@ function Sidebar({ onNavigate, onReset }: { onNavigate?: () => void; onReset: ()
         <SectionStatus />
       </div>
       <div className="mt-auto space-y-3">
+        <MfaReminder onNavigate={onNavigate} />
         <p className="rounded-md bg-blush-soft p-3 text-[11px] leading-5 text-subtle">
           <strong className="text-ink">Live shop.</strong> Changes you save show on the website for every customer.
         </p>

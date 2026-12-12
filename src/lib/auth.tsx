@@ -4,10 +4,10 @@
 // A signed-in customer's profile lives in users/{uid}: saved addresses, wishlist and reminders.
 
 import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut as firebaseSignOut, type User } from "firebase/auth";
-import { doc, onSnapshot, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
+import { doc, onSnapshot } from "firebase/firestore";
 import { createContext, useContext, useEffect, useState } from "react";
 import { auth, db, googleProvider } from "@/lib/firebase/client";
-import { apiFetch } from "@/lib/firebase/fetch";
+import { apiError, apiFetch } from "@/lib/firebase/fetch";
 import type { Recipient } from "@/lib/order-model";
 import { remindersStore, toast, wishlistStore, type Reminder } from "@/lib/shop-state";
 
@@ -100,9 +100,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           wishlistStore.set(wishlist);
           remindersStore.set(reminders);
           if (!snap.exists()) {
-            void setDoc(ref, { name: user.displayName ?? "", email: user.email ?? "", phone: "", addresses: [], wishlist, reminders, createdAt: serverTimestamp() }, { merge: true });
+            syncProfile({ name: user.displayName ?? "", wishlist, reminders });
           } else if (!same(wishlist, data.wishlist ?? []) || !same(reminders, data.reminders ?? [])) {
-            void updateDoc(ref, { wishlist, reminders });
+            syncProfile({ wishlist, reminders });
           }
           if (!data.welcomeChecked) void apiFetch("/api/account/welcome", { method: "POST" });
         } else {
@@ -128,14 +128,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const wishlist = wishlistStore.get();
       if (ready && !same(wishlist, remote.wishlist)) {
         remote = { ...remote, wishlist };
-        void updateDoc(ref, { wishlist });
+        syncProfile({ wishlist });
       }
     });
     const offReminders = remindersStore.subscribe(() => {
       const reminders = remindersStore.get();
       if (ready && !same(reminders, remote.reminders)) {
         remote = { ...remote, reminders };
-        void updateDoc(ref, { reminders });
+        syncProfile({ reminders });
       }
     });
     return () => {
@@ -148,11 +148,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   return <AuthContext.Provider value={{ user, isAdmin, profile }}>{children}</AuthContext.Provider>;
 }
 
-/** Save the signed-in customer's address book. */
-export async function saveAddresses(uid: string, addresses: SavedAddress[]) {
-  await updateDoc(doc(db, "users", uid), { addresses });
+type ProfilePatch = Partial<Pick<Profile, "name" | "phone" | "addresses" | "wishlist" | "reminders">>;
+
+/** Save part of the signed-in customer's profile (checked by the server; browsers can't write it directly). */
+async function saveProfile(patch: ProfilePatch) {
+  const { ok, data } = await apiFetch("/api/account/profile", { method: "PUT", json: patch });
+  if (!ok) {
+    console.error("[auth] save profile", data);
+    throw new Error(apiError(data, "Couldn't save your details."));
+  }
 }
 
-export async function saveProfileDetails(uid: string, patch: Partial<Pick<Profile, "name" | "phone">>) {
-  await updateDoc(doc(db, "users", uid), patch);
+/** Background sync (wishlist, reminders): failures are logged, not shown. */
+const syncProfile = (patch: ProfilePatch) => void saveProfile(patch).catch(() => {});
+
+/** Save the signed-in customer's address book. */
+export async function saveAddresses(_uid: string, addresses: SavedAddress[]) {
+  await saveProfile({ addresses });
+}
+
+export async function saveProfileDetails(_uid: string, patch: Partial<Pick<Profile, "name" | "phone">>) {
+  await saveProfile(patch);
 }

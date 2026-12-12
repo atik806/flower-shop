@@ -1,9 +1,12 @@
 import { couponStatus, normalizeCoupon, type Coupon } from "@/lib/coupons";
 import { adminDb } from "@/lib/firebase/admin";
 import { callerFrom, json } from "@/lib/firebase/server-auth";
+import { guard } from "@/lib/security/guard";
 
 /** Signed-in customers: their welcome code plus member coupons the admin shows in wallets. */
 export async function GET(request: Request) {
+  const blocked = await guard(request, "wallet", [{ limit: 30, windowSeconds: 60 }]);
+  if (blocked) return blocked;
   const caller = await callerFrom(request);
   if (!caller) return json({ error: "Sign in to see your coupons." }, 401);
   const db = adminDb();

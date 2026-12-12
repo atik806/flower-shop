@@ -78,7 +78,59 @@ and writes the generated password to `admin-credentials.local.txt` (gitignored).
   counted in `users/{uid}/couponUses/{CODE}`.
 - **Customers** (optional Google sign-in) have `users/{uid}`: saved addresses, wishlist, reminders and
   the welcome coupon. Without signing in, wishlist and reminders stay in the browser.
-- **Security rules** are in `firestore.rules`.
+- **Customer profiles** are saved through `PUT /api/account/profile` (checked with Zod); browsers can
+  only read `users/{uid}`.
+- **Admin changes** (shop data, order status and payment, coupons) all go through `/api/admin/*`, which
+  check the admin claim, the session age (7 days) and, with `ADMIN_REQUIRE_MFA=true`, the
+  authenticator-app sign-in. Each change is written to `auditLog`, shown under Admin → Security & activity.
+- **Security rules** are in `firestore.rules`: browsers can't write anything; every write goes
+  through the server.
+
+## Security
+
+What protects the shop, and the switches that turn each part on. Everything marked *optional* is
+off until its environment variables are set (see `.env.example`).
+
+| Protection | Where |
+|---|---|
+| Firebase ID tokens (JWT) verified on the server with `jose` (signature, issuer, audience) | `src/lib/firebase/server-auth.ts` |
+| Every API input checked with Zod schemas (orders, coupons, profile, admin shop data incl. photo sources) | `src/lib/validation.ts` |
+| Rate limits per IP (and per phone for order tracking), shared across servers via Firestore | `src/lib/security/rate-limit.ts`, `guard.ts` |
+| Cross-site POSTs refused (Origin check) | `src/lib/security/guard.ts` |
+| Order numbers are 8 random characters (`PG-AB12CD34`); `/track` answers with status only | `src/lib/orders.server.ts`, `publicOrderView` |
+| Welcome coupon: first order only, once per phone number (sender and recipient) | `couponCheck` in `src/lib/orders.server.ts` |
+| Security headers: CSP, HSTS, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy | `next.config.ts` |
+| Admin activity log | `auditLog`, Admin → Security & activity |
+| Admin 2-step sign-in (authenticator app) | Admin → Security & activity; enforce with `ADMIN_REQUIRE_MFA=true` |
+| *Optional:* Cloudflare Turnstile bot check at checkout | `TURNSTILE_SECRET_KEY`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` |
+| *Optional:* Firebase App Check (reCAPTCHA Enterprise) | `NEXT_PUBLIC_APP_CHECK_SITE_KEY`, then `FIREBASE_APP_CHECK_ENFORCE=true` |
+| *Optional:* online payments through SSLCommerz, confirmed server-side with its validation API | `SSLCOMMERZ_*`, `src/lib/payments.server.ts` |
+| *Optional:* Sentry error monitoring (no personal data sent) | `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN` |
+
+**Payments.** Without SSLCommerz keys the checkout offers cash on delivery only. With them, bKash,
+Nagad and card orders are saved as "Awaiting payment", the customer pays on SSLCommerz, and the order
+turns "Paid" only after the server confirms it with SSLCommerz (the return page and the IPN both
+check). Unpaid orders show "Pay now" on the order page, and a red "Not paid" note plus "Mark as paid"
+(for a transfer you checked by hand) in the admin. Don't send out an online order until it says Paid.
+
+### One-time setup checklist
+
+1. `node scripts/deploy-firestore.mjs` publishes the rules and indexes, and sets the TTL policy that
+   clears old rate-limit counters.
+2. In the Firebase console, upgrade to **Authentication with Identity Platform** (Authentication →
+   Settings), then run `node scripts/enable-admin-security.mjs` to switch on authenticator-app
+   sign-in and email enumeration protection. Sign in to `/admin`, open **Security & activity**, set up
+   the authenticator app, then set `ADMIN_REQUIRE_MFA=true` on Vercel.
+3. **Authentication → Settings → Authorized domains**: keep only `phoolghor.store`, `localhost` and the
+   Firebase domains. Remove old preview domains.
+4. **Google Cloud console → APIs & Services → Credentials**: restrict the Browser API key to the
+   `https://phoolghor.store/*` and `http://localhost:3101/*` referrers.
+5. **App Check**: register the web app with reCAPTCHA Enterprise, set `NEXT_PUBLIC_APP_CHECK_SITE_KEY`,
+   watch the App Check metrics until requests show as verified, then enforce it for Firestore and set
+   `FIREBASE_APP_CHECK_ENFORCE=true`.
+6. **Turnstile**: add a widget for `phoolghor.store` in Cloudflare and set its two keys.
+7. **Vercel env**: put `FIREBASE_SERVICE_ACCOUNT` and the payment keys in **Production** only. If the
+   service-account key was ever shared or pasted anywhere, create a new key and delete the old one.
 
 ## Rules worth knowing
 

@@ -1,15 +1,37 @@
 import { callerFrom, json } from "@/lib/firebase/server-auth";
 import { createOrder, OrderError, type OrderInput } from "@/lib/orders.server";
+import { onlinePaymentsEnabled, startPayment } from "@/lib/payments.server";
+import { guard, turnstileOk } from "@/lib/security/guard";
 import { readShopData } from "@/lib/shop-data.server";
+import { orderInputSchema } from "@/lib/validation";
 
 /** Place an order (guests and signed-in customers). Prices are worked out here, not trusted from the browser. */
 export async function POST(request: Request) {
+  const blocked = await guard(request, "order", [
+    { limit: 5, windowSeconds: 10 * 60 },
+    { limit: 20, windowSeconds: 24 * 60 * 60 },
+  ]);
+  if (blocked) return blocked;
+
+  const parsed = orderInputSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return json({ error: "Some order details are missing or invalid. Please check the form." }, 400);
+  if (!(await turnstileOk(parsed.data.turnstileToken, request))) {
+    return json({ error: "Please complete the \"I'm not a robot\" check and try again.", code: "turnstile" }, 400);
+  }
+
   const caller = await callerFrom(request);
-  const input = (await request.json().catch(() => null)) as OrderInput | null;
-  if (!input) return json({ error: "Invalid order." }, 400);
   try {
-    const order = await createOrder(input, await readShopData(), caller);
-    return json({ order });
+    const order = await createOrder(parsed.data as OrderInput, await readShopData(), caller);
+    let paymentUrl: string | null = null;
+    if (order.payment !== "cod" && onlinePaymentsEnabled()) {
+      try {
+        paymentUrl = await startPayment(order);
+      } catch (error) {
+        // The order is saved; the customer can retry the payment from the order page.
+        console.error("[orders] start payment", error);
+      }
+    }
+    return json({ order, paymentUrl });
   } catch (error) {
     if (error instanceof OrderError) return json({ error: error.message }, error.status);
     console.error("[orders] create", error);

@@ -1,16 +1,32 @@
 import { normalizeBdPhone } from "@/lib/delivery";
 import { json } from "@/lib/firebase/server-auth";
+import { publicOrderView } from "@/lib/order-model";
 import { getOrder } from "@/lib/orders.server";
+import { guard } from "@/lib/security/guard";
+import { orderLookupSchema } from "@/lib/validation";
 
-/** Track an order with its number and the sender's or recipient's mobile. */
+/**
+ * Track an order with its number and the sender's or recipient's mobile. Rate limited (by IP and
+ * by phone) and answers with the delivery status only: no addresses, contact details or card messages.
+ */
 export async function POST(request: Request) {
-  const body = (await request.json().catch(() => null)) as { id?: string; phone?: string } | null;
-  const id = String(body?.id ?? "").trim();
-  const raw = String(body?.phone ?? "").replace(/[\s-]/g, "");
+  const parsed = orderLookupSchema.safeParse(await request.json().catch(() => null));
+  const raw = parsed.success ? parsed.data.phone.replace(/[\s-]/g, "") : "";
   const phone = normalizeBdPhone(raw) ?? raw;
-  const order = phone.length >= 8 ? await getOrder(id) : null;
+  const blocked = await guard(
+    request,
+    "lookup",
+    [
+      { limit: 10, windowSeconds: 10 * 60 },
+      { limit: 40, windowSeconds: 24 * 60 * 60 },
+    ],
+    phone ? [{ key: phone, rules: [{ limit: 10, windowSeconds: 60 * 60 }] }] : [],
+  );
+  if (blocked) return blocked;
+
+  const order = parsed.success && phone.length >= 8 ? await getOrder(parsed.data.id) : null;
   if (!order || (order.sender.phone !== phone && order.recipient.phone !== phone)) {
     return json({ error: "We couldn't find an order with that number and phone." }, 404);
   }
-  return json({ order });
+  return json({ order: publicOrderView(order) });
 }
