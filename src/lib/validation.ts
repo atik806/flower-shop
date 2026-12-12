@@ -1,0 +1,259 @@
+// Zod schemas for everything the API accepts. Plain module: shared by route handlers and tests.
+
+import { z } from "zod";
+import { colours, occasions, productTypes } from "@/lib/catalog";
+import { defaultShopData } from "@/lib/shop-model";
+
+// ---------- Building blocks ----------
+
+const text = (max: number) => z.string().max(max);
+const id = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
+const slug = z.string().regex(/^[a-z0-9][a-z0-9-]{0,79}$/);
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const optionalDate = z.union([z.literal(""), isoDate]);
+const money = z.number().int().min(0).max(1_000_000);
+
+/** Photos are files in /public or images the admin uploaded (stored as data URLs). Nothing else. */
+export const imageSrc = z
+  .string()
+  .max(700_000)
+  .refine(
+    (src) => src === "" || /^\/[\w\-./]{1,200}$/.test(src) && !src.includes("..") || /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/]+=*$/.test(src),
+    "Photos must be uploaded files.",
+  );
+
+const typeEnum = z.enum(productTypes.map((t) => t.slug) as [string, ...string[]]);
+const occasionEnum = z.enum(occasions.map((o) => o.slug) as [string, ...string[]]);
+const colourEnum = z.enum(colours.map((c) => c.slug) as [string, ...string[]]);
+export const paymentEnum = z.enum(["bkash", "nagad", "card", "cod"]);
+
+// ---------- Orders ----------
+
+const cartLine = z.object({
+  id: text(64).optional(),
+  slug: text(80),
+  sizeId: text(20),
+  addons: z.array(text(40)).max(10).default([]),
+  message: text(300).default(""),
+  qty: z.number().int().min(1).max(10),
+});
+
+const recipient = z.object({
+  name: text(80),
+  phone: text(20),
+  area: text(60),
+  address: text(300),
+  landmark: text(120).default(""),
+});
+
+export const orderInputSchema = z.object({
+  lines: z.array(cartLine).min(1).max(30),
+  delivery: z.object({ date: text(10), slot: text(30) }),
+  sender: z.object({ name: text(80), phone: text(20), email: text(120), anonymous: z.boolean().default(false) }),
+  recipient,
+  payment: paymentEnum,
+  couponCode: text(30).optional().nullable(),
+  saveAddress: z.object({ label: text(40) }).nullable().optional(),
+  turnstileToken: text(2048).optional(),
+});
+
+export const couponValidateSchema = z.object({
+  code: text(30).min(1),
+  lines: z.array(cartLine).max(30),
+});
+
+export const orderLookupSchema = z.object({
+  id: text(20).min(1),
+  phone: text(20).min(8),
+});
+
+export const orderAdminPatchSchema = z
+  .object({
+    status: z.number().int().min(0).max(3).optional(),
+    paymentStatus: z.enum(["pending", "paid", "failed", "refunded"]).optional(),
+  })
+  .refine((v) => v.status !== undefined || v.paymentStatus !== undefined, "Nothing to change.");
+
+// ---------- Coupons (admin) ----------
+
+export const couponSchema = z
+  .object({
+    code: z.string().regex(/^[A-Z0-9_-]{3,24}$/),
+    description: z.string().trim().min(1).max(80),
+    kind: z.enum(["percent", "amount"]),
+    value: z.number().int().min(1).max(1_000_000),
+    maxDiscount: money,
+    minSubtotal: money,
+    scope: z.enum(["all", "types", "products"]),
+    types: z.array(typeEnum).max(20),
+    products: z.array(slug).max(200),
+    startDate: optionalDate,
+    endDate: optionalDate,
+    enabled: z.boolean(),
+    signedInOnly: z.boolean(),
+    inWallet: z.boolean(),
+    welcome: z.boolean(),
+    perUserLimit: z.number().int().min(0).max(1000),
+    totalLimit: z.number().int().min(0).max(1_000_000),
+    createdAt: text(40).optional(),
+  })
+  .refine((c) => c.kind !== "percent" || c.value <= 90, { message: "Use a percentage from 1 to 90.", path: ["value"] })
+  .refine((c) => !c.startDate || !c.endDate || c.endDate >= c.startDate, { message: "The end date is before the start date.", path: ["endDate"] })
+  .refine((c) => c.scope !== "types" || c.types.length > 0, { message: "Pick at least one product type.", path: ["types"] })
+  .refine((c) => c.scope !== "products" || c.products.length > 0, { message: "Pick at least one product.", path: ["products"] });
+
+// ---------- Customer profile ----------
+
+const savedAddress = recipient.extend({ id: id, label: text(40) });
+const reminder = z.object({ id: id, name: text(80), occasion: text(40), date: isoDate });
+
+export const profilePatchSchema = z
+  .object({
+    name: text(80),
+    phone: z.union([z.literal(""), z.string().regex(/^01[3-9]\d{8}$/)]),
+    addresses: z.array(savedAddress).max(10),
+    wishlist: z.array(slug).max(100),
+    reminders: z.array(reminder).max(50),
+  })
+  .partial()
+  .strict();
+
+// ---------- Shop data (admin) ----------
+
+const size = z.object({ id: z.enum(["classic", "deluxe", "grand"]), label: text(40), detail: text(80), price: money });
+
+const product = z.object({
+  slug,
+  name: text(100).min(1),
+  type: typeEnum,
+  occasions: z.array(occasionEnum).max(20),
+  colours: z.array(colourEnum).max(10),
+  tagline: text(200),
+  description: text(4000),
+  sizes: z.array(size).min(1).max(3),
+  images: z.array(imageSrc).min(1).max(10),
+  included: z.array(text(160)).max(20),
+  rating: z.number().min(0).max(5),
+  reviewCount: z.number().int().min(0).max(1_000_000),
+  popularity: z.number().min(0).max(100_000),
+  badge: z.enum(["Best seller", "New", "Florist's pick", "Limited"]).optional(),
+  sameDay: z.boolean(),
+  hidden: z.boolean().optional(),
+  soldOut: z.boolean().optional(),
+  custom: z.boolean().optional(),
+});
+
+const addon = z.object({
+  id,
+  name: text(60).min(1),
+  detail: text(120),
+  price: money,
+  icon: text(16),
+  enabled: z.boolean(),
+  section: z.literal("plants").optional(),
+});
+
+const delivery = z.object({
+  zones: z
+    .array(z.object({ id, label: text(60), areas: z.array(text(60)).max(200), fee: money, cod: z.boolean(), freeOver: z.boolean() }))
+    .min(1)
+    .max(20),
+  slots: z.array(z.object({ id, label: text(80), start: z.number().int().min(0).max(24 * 60), surcharge: money, enabled: z.boolean() })).min(1).max(12),
+  cutoffMinutes: z.number().int().min(0).max(24 * 60),
+  leadMinutes: z.number().int().min(0).max(24 * 60),
+  freeThreshold: money,
+  bookableDays: z.number().int().min(1).max(90),
+});
+
+const review = z.object({
+  id,
+  product: slug,
+  name: text(60),
+  area: text(60),
+  rating: z.number().int().min(1).max(5),
+  date: isoDate,
+  title: text(120),
+  body: text(2000),
+  occasion: text(60),
+  hidden: z.boolean().optional(),
+});
+
+const offer = z.object({
+  id,
+  name: text(40),
+  kind: z.enum(["percent", "amount"]),
+  value: z.number().int().min(0).max(1_000_000),
+  scope: z.enum(["all", "types", "products"]),
+  types: z.array(typeEnum).max(20),
+  products: z.array(slug).max(200),
+  startDate: optionalDate,
+  endDate: optionalDate,
+  enabled: z.boolean(),
+});
+
+const imageKeys = new Set(["image", "logo"]);
+
+/**
+ * Same keys and value types as `template` (the defaults), allowing gaps. Used for the page words
+ * (site, content), which are large but have a fixed shape. Photo fields must be safe image sources.
+ */
+function matchesShape(value: unknown, template: unknown, key: string, depth = 0): string | null {
+  if (depth > 8) return "too deeply nested";
+  if (typeof template === "string") {
+    if (typeof value !== "string") return `${key} must be text`;
+    if (value.length > 6000) return `${key} is too long`;
+    if (imageKeys.has(key) && !imageSrc.safeParse(value).success) return `${key} must be an uploaded photo`;
+    return null;
+  }
+  if (typeof template === "number") return typeof value === "number" && Number.isFinite(value) ? null : `${key} must be a number`;
+  if (typeof template === "boolean") return typeof value === "boolean" ? null : `${key} must be on or off`;
+  if (Array.isArray(template)) {
+    if (!Array.isArray(value) || value.length > 100) return `${key} must be a list (100 items at most)`;
+    const itemTemplate = template[0] ?? "";
+    for (const item of value) {
+      const problem = matchesShape(item, itemTemplate, key, depth + 1);
+      if (problem) return problem;
+    }
+    return null;
+  }
+  if (template && typeof template === "object") {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return `${key} must be a group of fields`;
+    for (const [k, v] of Object.entries(value)) {
+      if (!(k in template)) return `unknown field ${key}.${k}`;
+      const problem = matchesShape(v, (template as Record<string, unknown>)[k], k, depth + 1);
+      if (problem) return problem;
+    }
+    return null;
+  }
+  return null;
+}
+
+const shaped = (template: unknown, name: string) =>
+  z.unknown().superRefine((value, ctx) => {
+    const problem = matchesShape(value, template, name);
+    if (problem) ctx.addIssue({ code: "custom", message: problem });
+  });
+
+export const shopPatchSchema = z
+  .object({
+    sections: z.object({ plants: z.boolean() }).strict(),
+    occasions: z.partialRecord(occasionEnum, z.boolean()),
+    payments: z.partialRecord(paymentEnum, z.boolean()),
+    products: z.array(product).max(300),
+    addons: z.array(addon).max(50),
+    delivery,
+    content: shaped(defaultShopData.content, "content"),
+    site: shaped(defaultShopData.site, "site"),
+    reviews: z.array(review).max(500),
+    offers: z.array(offer).max(100),
+  })
+  .partial()
+  .strict();
+
+/** First problem in a failed parse, as a short sentence for the admin. */
+export function firstIssue(error: z.ZodError) {
+  const issue = error.issues[0];
+  if (!issue) return "Invalid data.";
+  const path = issue.path.join(".");
+  return path ? `${path}: ${issue.message}` : issue.message;
+}

@@ -1,8 +1,10 @@
 "use client";
 
-import { collection, doc, limit, onSnapshot, orderBy, query, updateDoc } from "firebase/firestore";
+import { collection, doc, limit, onSnapshot, orderBy, query } from "firebase/firestore";
 import { useEffect, useSyncExternalStore } from "react";
 import { db } from "@/lib/firebase/client";
+import { apiError, apiFetch } from "@/lib/firebase/fetch";
+import type { PaymentStatus } from "@/lib/order-model";
 import { setShopDataRaw, type ShopData } from "@/lib/shop-data";
 import { orderProgress, type Order, type OrderStatus } from "@/lib/shop-state";
 
@@ -54,7 +56,17 @@ export const useOrdersLoaded = () => useSyncExternalStore(subscribe, () => loade
 
 /** Admin: move an order along. The customer's order and tracking pages pick it up. */
 export async function updateOrderStatus(id: string, status: OrderStatus) {
-  await updateDoc(doc(db, "orders", id), { status });
+  await patchOrder(id, { status });
+}
+
+/** Admin: record an order's payment by hand (e.g. a bKash transfer checked in the app). */
+export async function updatePaymentStatus(id: string, paymentStatus: PaymentStatus) {
+  await patchOrder(id, { paymentStatus });
+}
+
+async function patchOrder(id: string, patch: { status?: OrderStatus; paymentStatus?: PaymentStatus }) {
+  const { ok, data } = await apiFetch(`/api/admin/orders/${encodeURIComponent(id)}`, { method: "PATCH", json: patch });
+  if (!ok) throw new Error(apiError(data, "Couldn't update the order."));
 }
 
 export const currentStatus = (order: Order, now?: number) => orderProgress(order, now);

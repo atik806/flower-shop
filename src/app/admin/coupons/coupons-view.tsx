@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { collection, deleteDoc, doc, getDoc, onSnapshot, setDoc, updateDoc } from "firebase/firestore";
+import { collection, onSnapshot } from "firebase/firestore";
 import { useEffect, useState } from "react";
 import { Dialog } from "@/components/dialog";
 import { CloseIcon, PlusIcon, TrashIcon } from "@/components/icons";
@@ -9,6 +9,7 @@ import { productTypes, typeLabel } from "@/lib/catalog";
 import { couponStatus, couponText, isValidCode, newCoupon, normalizeCode, normalizeCoupon, type Coupon, type CouponStatus } from "@/lib/coupons";
 import { formatDate } from "@/lib/delivery";
 import { db } from "@/lib/firebase/client";
+import { apiError, apiFetch } from "@/lib/firebase/fetch";
 import { useShopData } from "@/lib/shop-data";
 import { toast } from "@/lib/shop-state";
 import { Button, Card, Field, inputClass, PageHeader, Switch } from "../ui";
@@ -95,16 +96,19 @@ function CouponForm({ coupon, existing, onClose }: { coupon: Coupon; existing: C
     };
     setSaving(true);
     try {
-      const ref = doc(db, "coupons", code);
-      if (isNew && (await getDoc(ref)).exists()) {
-        setErrors({ code: "A coupon with this code already exists." });
+      // usedCount is only ever changed by the order server.
+      const { usedCount, ...rest } = clean;
+      void usedCount;
+      const { ok, status, data } = isNew
+        ? await apiFetch("/api/admin/coupons", { method: "POST", json: rest })
+        : await apiFetch(`/api/admin/coupons/${encodeURIComponent(code)}`, { method: "PATCH", json: rest });
+      if (!ok) {
+        const message = apiError(data, "Please try again.");
+        if (status === 409 && message.includes("already exists")) setErrors({ code: message });
+        else if (status === 409) setErrors({ welcome: message });
+        else toast("Couldn't save the coupon", message);
         return;
       }
-      // usedCount is only ever changed by the order server; keep the stored count.
-      const { usedCount, ...rest } = clean;
-      if (isNew) await setDoc(ref, { ...rest, usedCount: 0 });
-      else await updateDoc(ref, rest);
-      void usedCount;
       toast(isNew ? "Coupon created" : "Coupon saved", `${code}: ${couponText(clean)}`);
       onClose();
     } catch (error) {
@@ -311,8 +315,8 @@ export default function CouponsView() {
                   <Switch
                     checked={coupon.enabled}
                     onChange={(enabled) =>
-                      updateDoc(doc(db, "coupons", coupon.code), { enabled }).then(
-                        () => toast(`${coupon.code} ${enabled ? "turned on" : "turned off"}`),
+                      apiFetch(`/api/admin/coupons/${encodeURIComponent(coupon.code)}`, { method: "PATCH", json: { enabled } }).then(
+                        ({ ok, data }) => (ok ? toast(`${coupon.code} ${enabled ? "turned on" : "turned off"}`) : toast("Couldn't update the coupon", apiError(data))),
                         () => toast("Couldn't update the coupon", "Please try again."),
                       )
                     }
@@ -372,8 +376,8 @@ export default function CouponsView() {
               const code = deleting?.code;
               setDeleting(null);
               if (code)
-                deleteDoc(doc(db, "coupons", code)).then(
-                  () => toast("Coupon deleted"),
+                apiFetch(`/api/admin/coupons/${encodeURIComponent(code)}`, { method: "DELETE" }).then(
+                  ({ ok, data }) => (ok ? toast("Coupon deleted") : toast("Couldn't delete the coupon", apiError(data))),
                   () => toast("Couldn't delete the coupon", "Please try again."),
                 );
             }}

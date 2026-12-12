@@ -1,9 +1,12 @@
 import { adminDb } from "@/lib/firebase/admin";
 import { callerFrom, json } from "@/lib/firebase/server-auth";
+import { guard } from "@/lib/security/guard";
 import { couponStatus, normalizeCoupon, type Coupon } from "@/lib/coupons";
 
 /** First sign-in: give the account the current welcome coupon (once). */
 export async function POST(request: Request) {
+  const blocked = await guard(request, "welcome", [{ limit: 10, windowSeconds: 60 }]);
+  if (blocked) return blocked;
   const caller = await callerFrom(request);
   if (!caller) return json({ error: "Sign in first." }, 401);
   const db = adminDb();

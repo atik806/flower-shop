@@ -24,6 +24,38 @@ export type Recipient = {
 
 export type OrderStatus = 0 | 1 | 2 | 3;
 
+export type PaymentStatus = "cod" | "pending" | "paid" | "failed" | "refunded";
+
+/** Words for an order's payment, for customers and the admin. */
+export function paymentStatusLabel(order: Pick<Order, "payment" | "paymentStatus">) {
+  if (order.payment === "cod") return "Collect on delivery";
+  switch (order.paymentStatus) {
+    case "paid":
+      return "Paid";
+    case "failed":
+      return "Payment failed";
+    case "refunded":
+      return "Refunded";
+    case "pending":
+      return "Awaiting payment";
+    default:
+      return "Not confirmed";
+  }
+}
+
+/** Fields a customer may see when they look an order up by number and phone (no contact details or keys). */
+export function publicOrderView(order: Order): Order {
+  return {
+    ...order,
+    lines: order.lines.map((line) => ({ ...line, message: "" })),
+    sender: { name: order.sender.anonymous ? "" : order.sender.name.split(" ")[0], phone: "", email: "", anonymous: order.sender.anonymous },
+    recipient: { ...order.recipient, name: order.recipient.name.split(" ")[0], phone: "", address: "", landmark: "" },
+    trackKey: undefined,
+    paymentRef: undefined,
+    uid: undefined,
+  };
+}
+
 export type Order = {
   id: string;
   placedAt: string;
@@ -32,6 +64,14 @@ export type Order = {
   sender: { name: string; phone: string; email: string; anonymous: boolean };
   recipient: Recipient;
   payment: PaymentMethod;
+  /**
+   * cod: the rider collects cash. pending: waiting for the online payment. paid: the gateway (or
+   * the admin, for a manual transfer) confirmed it. Orders placed before this field had none.
+   */
+  paymentStatus?: PaymentStatus;
+  /** Gateway reference for a paid order (e.g. the bank transaction id). */
+  paymentRef?: string;
+  paidAt?: string;
   subtotal: number;
   deliveryFee: number;
   surcharge: number;

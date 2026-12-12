@@ -7,7 +7,7 @@ import OrderTimeline from "@/components/order-timeline";
 import { formatDate, getSlot, normalizeBdPhone } from "@/lib/delivery";
 import { useShopData } from "@/lib/shop-data";
 import { apiFetch } from "@/lib/firebase/fetch";
-import { rememberOrder, type Order } from "@/lib/shop-state";
+import { findOrder, rememberOrder, type Order } from "@/lib/shop-state";
 
 export default function TrackView() {
   const [id, setId] = useState("");
@@ -29,8 +29,10 @@ export default function TrackView() {
       return;
     }
     setError("");
-    // Remember it so "View order details" opens it in this browser.
-    rememberOrder(order);
+    // The lookup only answers with the delivery status (no addresses or contact details). If this
+    // browser placed the order, update its own full copy with the new status.
+    const mine = findOrder(order.id);
+    if (mine) rememberOrder({ ...mine, status: order.status, paymentStatus: order.paymentStatus });
     setResult(order);
   };
 
@@ -44,7 +46,7 @@ export default function TrackView() {
       <form onSubmit={submit} className="mt-8 grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
         <label className="block">
           <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Order number</span>
-          <input value={id} onChange={(e) => setId(e.target.value)} placeholder="PG-123456" required className="mt-2 w-full rounded-md border border-line bg-surface px-4 py-3 text-sm text-ink outline-none focus:border-rose-ink" />
+          <input value={id} onChange={(e) => setId(e.target.value)} placeholder="PG-AB12CD34" required className="mt-2 w-full rounded-md border border-line bg-surface px-4 py-3 text-sm text-ink outline-none focus:border-rose-ink" />
         </label>
         <label className="block">
           <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Mobile number</span>
@@ -61,11 +63,15 @@ export default function TrackView() {
               {formatDate(result.delivery.date, "long")} · {getSlot(result.delivery.slot)?.label}
             </p>
           </div>
-          <p className="mt-1 text-xs text-subtle">To {result.recipient.name}, {result.recipient.area}</p>
+          <p className="mt-1 text-xs text-subtle">To {result.recipient.name.split(" ")[0]}, {result.recipient.area}</p>
           <div className="mt-8">
             <OrderTimeline order={result} />
           </div>
-          <Link href={`/order?id=${result.id}`} className="link-grow mt-8 inline-block text-xs font-bold uppercase tracking-widest text-rose-ink">View order details →</Link>
+          {findOrder(result.id) ? (
+            <Link href={`/order?id=${result.id}`} className="link-grow mt-8 inline-block text-xs font-bold uppercase tracking-widest text-rose-ink">View order details →</Link>
+          ) : (
+            <p className="mt-8 text-xs text-subtle">For the full order details, open it on the device you ordered from, or sign in with the account that placed it.</p>
+          )}
         </section>
       )}
       <p className="mt-12 text-sm text-muted">

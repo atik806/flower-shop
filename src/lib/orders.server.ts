@@ -1,11 +1,12 @@
 import "server-only";
-import { randomInt, randomUUID } from "node:crypto";
+import { randomInt, randomUUID, timingSafeEqual } from "node:crypto";
 import { FieldValue, type Transaction } from "firebase-admin/firestore";
 import { couponDiscount, normalizeCode, normalizeCoupon, type Coupon } from "@/lib/coupons";
 import { addDays, availableSlots, dhakaNow, normalizeBdPhone, zoneForArea } from "@/lib/delivery";
 import { adminDb } from "@/lib/firebase/admin";
-import type { Caller } from "@/lib/firebase/server-auth";
+import { callerFrom, type Caller } from "@/lib/firebase/server-auth";
 import { cartAllSameDay, lineProblem, orderCharges, type CartLine, type Order, type Recipient } from "@/lib/order-model";
+import { onlinePaymentsEnabled } from "@/lib/payments.server";
 import { findProduct, type PaymentMethod, type ShopData } from "@/lib/shop-model";
 
 export type OrderInput = {
@@ -79,6 +80,7 @@ export function validateOrder(input: OrderInput, data: ShopData) {
   if (!normalizeBdPhone(sender.phone) && !/^\+\d{8,15}$/.test(sender.phone)) throw new OrderError("Enter a valid mobile number for yourself.");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(sender.email)) throw new OrderError("Enter a valid email for your receipt.");
   if (!payment || !data.payments[payment]) throw new OrderError("That payment method isn't available.");
+  if (payment !== "cod" && !onlinePaymentsEnabled()) throw new OrderError("Online payment isn't available yet. Please choose cash on delivery.");
   if (payment === "cod" && !zone.cod) throw new OrderError(`Cash on delivery isn't available in ${zone.label}.`);
 
   const now = new Date();
@@ -92,8 +94,11 @@ export function validateOrder(input: OrderInput, data: ShopData) {
   return { lines, recipient, sender, payment, delivery: { date, slot }, charges: orderCharges(lines, recipient.area, slot, data) };
 }
 
+/** Phone numbers that already got a welcome discount (one welcome gift per person, not per Google account). */
+const welcomePhoneRef = (phone: string) => adminDb().doc(`welcomePhones/${phone}`);
+
 /** Everything the coupon rules need about the customer, read inside a transaction. */
-async function couponCheck(tx: Transaction, code: string, lines: CartLine[], data: ShopData, caller: Caller | null) {
+async function couponCheck(tx: Transaction, code: string, lines: CartLine[], data: ShopData, caller: Caller | null, phones: string[] = []) {
   const db = adminDb();
   const couponRef = db.collection("coupons").doc(code);
   const usesRef = caller ? db.doc(`users/${caller.uid}/couponUses/${code}`) : null;
@@ -104,12 +109,24 @@ async function couponCheck(tx: Transaction, code: string, lines: CartLine[], dat
     userRef ? tx.get(userRef) : Promise.resolve(null),
   ]);
   const coupon = couponSnap.exists ? normalizeCoupon({ ...(couponSnap.data() as Coupon), code }) : undefined;
-  const result = couponDiscount(coupon, lines, data, {
+  let result = couponDiscount(coupon, lines, data, {
     signedIn: Boolean(caller),
     uses: (usesSnap?.data()?.count as number | undefined) ?? 0,
     welcomeCode: userSnap?.data()?.welcomeCode as string | undefined,
   });
-  return { result, couponRef, usesRef };
+  // The welcome gift is for a first order: not for accounts that ordered before, nor for a phone
+  // number (sender or recipient) that already had one on another account.
+  const welcomePhones = coupon?.welcome ? [...new Set(phones.filter(Boolean))] : [];
+  if (result.ok && coupon?.welcome && caller) {
+    const [earlier, ...phoneSnaps] = await Promise.all([
+      tx.get(db.collection("orders").where("uid", "==", caller.uid).limit(1)),
+      ...welcomePhones.map((phone) => tx.get(welcomePhoneRef(phone))),
+    ]);
+    if (!earlier.empty || phoneSnaps.some((snap) => snap.exists)) {
+      result = { ok: false, error: "The welcome code is for your first order only." };
+    }
+  }
+  return { result, couponRef, usesRef, welcomePhones: result.ok ? welcomePhones : [] };
 }
 
 /** Check a coupon for the checkout's "Apply" button (no changes are made). */
@@ -119,9 +136,13 @@ export async function previewCoupon(codeInput: string, lines: CartLine[], data: 
   return adminDb().runTransaction(async (tx) => (await couponCheck(tx, code, lines, data, caller)).result, { readOnly: true });
 }
 
+// Order numbers: PG- and 8 characters from 32 easy-to-read ones (no I, O, 0, 1), about a trillion
+// possibilities, so they can't be guessed. Older orders keep their 6-digit numbers.
+const ID_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 function newOrderId() {
-  return `PG-${randomInt(100000, 1000000)}`;
+  return `PG-${Array.from({ length: 8 }, () => ID_ALPHABET[randomInt(ID_ALPHABET.length)]).join("")}`;
 }
+export const isOrderId = (id: string) => /^PG-(\d{6}|[A-HJ-NP-Z2-9]{8})$/.test(id);
 
 /** Create the order: price it, use the coupon (counted atomically) and save it. */
 export async function createOrder(input: OrderInput, data: ShopData, caller: Caller | null): Promise<Order> {
@@ -133,12 +154,13 @@ export async function createOrder(input: OrderInput, data: ShopData, caller: Cal
     let discount = 0;
     let couponWrites: (() => void) | null = null;
     if (code) {
-      const { result, couponRef, usesRef } = await couponCheck(tx, code, valid.lines, data, caller);
+      const { result, couponRef, usesRef, welcomePhones } = await couponCheck(tx, code, valid.lines, data, caller, [valid.sender.phone, valid.recipient.phone]);
       if (!result.ok) throw new OrderError(`Coupon ${code}: ${result.error}`);
       discount = result.discount;
       couponWrites = () => {
         tx.update(couponRef, { usedCount: FieldValue.increment(1) });
         if (usesRef) tx.set(usesRef, { count: FieldValue.increment(1), lastUsedAt: FieldValue.serverTimestamp() }, { merge: true });
+        for (const phone of welcomePhones) tx.set(welcomePhoneRef(phone), { code, uid: caller?.uid ?? null, at: FieldValue.serverTimestamp() });
       };
     }
 
@@ -155,6 +177,7 @@ export async function createOrder(input: OrderInput, data: ShopData, caller: Cal
       sender: valid.sender,
       recipient: valid.recipient,
       payment: valid.payment,
+      paymentStatus: valid.payment === "cod" ? "cod" : "pending",
       subtotal,
       deliveryFee,
       surcharge,
@@ -180,8 +203,23 @@ export async function createOrder(input: OrderInput, data: ShopData, caller: Cal
   return order;
 }
 
-export async function getOrder(id: string) {
-  if (!/^PG-\d{6}$/i.test(id)) return null;
-  const snap = await adminDb().collection("orders").doc(id.toUpperCase()).get();
+export async function getOrder(rawId: string) {
+  const id = rawId.trim().toUpperCase();
+  if (!isOrderId(id)) return null;
+  const snap = await adminDb().collection("orders").doc(id).get();
   return snap.exists ? (snap.data() as Order) : null;
 }
+
+const sameKey = (a: string, b: string | undefined) => {
+  if (!b || a.length !== b.length) return false;
+  return timingSafeEqual(Buffer.from(a), Buffer.from(b));
+};
+
+/** Who may read this order: the browser that placed it (X-Order-Key: trackKey), its signed-in owner or the admin. */
+export async function orderForRequest(request: Request, id: string): Promise<Order | null> {
+  const key = request.headers.get("x-order-key") ?? "";
+  const [order, caller] = await Promise.all([getOrder(id), callerFrom(request)]);
+  const allowed = order && ((key && sameKey(key, order.trackKey)) || (caller && (caller.admin || caller.uid === order.uid)));
+  return order && allowed ? order : null;
+}
+

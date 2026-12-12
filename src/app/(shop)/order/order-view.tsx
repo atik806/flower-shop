@@ -10,7 +10,8 @@ import { formatPrice } from "@/lib/addons";
 import { findAddon, findProduct, useShopData } from "@/lib/shop-data";
 import { formatDate, getSlot, relativeDayLabel } from "@/lib/delivery";
 import { useAuth } from "@/lib/auth";
-import { apiFetch } from "@/lib/firebase/fetch";
+import { apiError, apiFetch } from "@/lib/firebase/fetch";
+import { paymentStatusLabel } from "@/lib/order-model";
 import { ordersStore, rememberOrder, type Order } from "@/lib/shop-state";
 import { useHydrated } from "@/lib/store";
 
@@ -18,7 +19,12 @@ const paymentLabel = { bkash: "bKash", nagad: "Nagad", card: "Card", cod: "Cash 
 
 export default function OrderView() {
   const data = useShopData();
-  const id = useSearchParams().get("id") ?? "";
+  const params = useSearchParams();
+  const id = params.get("id") ?? "";
+  // Set by the payment gateway's return: paid, failed or cancelled.
+  const paymentResult = params.get("payment");
+  const [paying, setPaying] = useState(false);
+  const [payError, setPayError] = useState("");
   const hydrated = useHydrated();
   const order = ordersStore.use().find((item) => item.id === id);
   const [openedAt] = useState(() => Date.now());
@@ -31,7 +37,7 @@ export default function OrderView() {
     if (!id || user === undefined) return;
     let stop = false;
     const refresh = () =>
-      apiFetch(`/api/orders/${encodeURIComponent(id)}${key ? `?key=${encodeURIComponent(key)}` : ""}`).then(({ ok, data }) => {
+      apiFetch(`/api/orders/${encodeURIComponent(id)}`, { orderKey: key }).then(({ ok, data }) => {
         if (stop) return;
         if (ok && (data as { order?: Order }).order) rememberOrder((data as { order: Order }).order);
         setLookedUp(true);
@@ -73,6 +79,20 @@ export default function OrderView() {
   }
 
   const fresh = openedAt - new Date(order.placedAt).getTime() < 60_000;
+  const needsPayment = order.payment !== "cod" && (order.paymentStatus === "pending" || order.paymentStatus === "failed");
+
+  const payNow = async () => {
+    setPaying(true);
+    setPayError("");
+    const { ok, data } = await apiFetch(`/api/orders/${encodeURIComponent(order.id)}/pay`, { method: "POST", orderKey: order.trackKey });
+    const url = (data as { paymentUrl?: string }).paymentUrl;
+    if (ok && url) {
+      window.location.assign(url);
+      return;
+    }
+    setPaying(false);
+    setPayError(apiError(data, "We couldn't start the payment. Please try again."));
+  };
 
   return (
     <div className="mx-auto max-w-[1000px] px-5 pb-20 pt-12 lg:px-8">
@@ -93,6 +113,22 @@ export default function OrderView() {
           Thank you, {order.sender.name.split(" ")[0]}. Keep your order number, {order.id}, to track it. We&apos;ll WhatsApp you a photo of the arrangement before it leaves our studio.
         </p>
       </div>
+
+      {needsPayment && (
+        <section role="status" className="mx-auto mt-10 max-w-[620px] rounded-lg border border-rose/40 bg-blush px-6 py-5 text-center">
+          <p className="font-semibold text-rose-ink">
+            {paymentResult === "cancelled" ? "Payment cancelled." : order.paymentStatus === "failed" || paymentResult === "failed" ? "The payment didn't go through." : "Your order is waiting for payment."}
+          </p>
+          <p className="mt-1 text-sm text-muted">We start arranging your flowers once the payment is confirmed. Nothing has been charged.</p>
+          {payError && <p className="mt-2 text-xs font-semibold text-rose-ink">{payError}</p>}
+          <button type="button" disabled={paying} onClick={() => void payNow()} className="press mt-4 bg-rose px-7 py-3.5 text-xs font-bold uppercase tracking-[0.14em] text-white hover:bg-rose-dark disabled:opacity-70">
+            {paying ? "Opening payment…" : `Pay ${formatPrice(order.total)} now`}
+          </button>
+        </section>
+      )}
+      {paymentResult === "paid" && order.paymentStatus === "paid" && (
+        <p role="status" className="mx-auto mt-10 max-w-[620px] rounded-lg bg-sage px-6 py-4 text-center text-sm font-semibold text-sage-ink">Payment received. Thank you!</p>
+      )}
 
       <div className="animate-rise mt-14 grid gap-8 md:grid-cols-[1fr_1.1fr]" style={{ animationDelay: "500ms" }}>
         <section className="rounded-lg border border-line bg-surface p-6 sm:p-8">
@@ -125,7 +161,7 @@ export default function OrderView() {
           </ul>
           <dl className="mt-6 space-y-2 border-t border-line pt-5 text-sm">
             <div className="flex justify-between gap-4"><dt className="text-muted">To</dt><dd className="text-right text-ink">{order.recipient.name}, {order.recipient.area}</dd></div>
-            <div className="flex justify-between gap-4"><dt className="text-muted">Paid with</dt><dd className="text-ink">{paymentLabel[order.payment]}</dd></div>
+            <div className="flex justify-between gap-4"><dt className="text-muted">Payment</dt><dd className="text-ink">{paymentLabel[order.payment]} · {paymentStatusLabel(order)}</dd></div>
             <div className="flex justify-between gap-4"><dt className="text-muted">Delivery</dt><dd className="text-ink">{order.deliveryFee + order.surcharge === 0 ? "Free" : formatPrice(order.deliveryFee + order.surcharge)}</dd></div>
             {order.coupon && <div className="flex justify-between gap-4 font-semibold text-sale"><dt>Coupon {order.coupon.code}</dt><dd>−{formatPrice(order.coupon.discount)}</dd></div>}
             <div className="flex justify-between gap-4 border-t border-line pt-3 font-bold"><dt className="text-ink">Total</dt><dd className="text-ink">{formatPrice(order.total)}</dd></div>

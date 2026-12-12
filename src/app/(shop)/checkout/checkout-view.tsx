@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import DeliveryPicker from "@/components/delivery-picker";
+import Turnstile, { turnstileSiteKey } from "@/components/turnstile";
 import { BagIcon, CheckIcon, GoogleIcon, ShieldIcon, TicketIcon } from "@/components/icons";
 import { formatPrice } from "@/lib/addons";
 import { deliveryFee, formatDate, getSlot, normalizeBdPhone, relativeDayLabel, zoneForArea } from "@/lib/delivery";
@@ -154,7 +155,7 @@ function CouponBox({ lines, applied, onApply, signedIn }: { lines: CartLine[]; a
   );
 }
 
-export default function CheckoutView() {
+export default function CheckoutView({ onlinePayments }: { onlinePayments: boolean }) {
   const hydrated = useHydrated();
   const router = useRouter();
   const lines = cartStore.use();
@@ -164,7 +165,9 @@ export default function CheckoutView() {
   const [errors, setErrors] = useState<Errors>({});
   const [recipient, setRecipient] = useState<Recipient>({ name: "", phone: "", area: "", address: "", landmark: "" });
   const [sender, setSender] = useState<Sender>({ name: "", phone: "", email: "", anonymous: false });
-  const [paymentChoice, setPayment] = useState<Order["payment"]>("bkash");
+  const [paymentChoice, setPayment] = useState<Order["payment"]>(onlinePayments ? "bkash" : "cod");
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileReset, setTurnstileReset] = useState(0);
   const [agreed, setAgreed] = useState(false);
   const [placing, setPlacing] = useState(false);
   const [placeError, setPlaceError] = useState("");
@@ -207,7 +210,8 @@ export default function CheckoutView() {
 
   const data = useShopData();
   const cfg = data.delivery;
-  const methods = paymentMethods.filter((method) => data.payments[method.id]);
+  // Online methods only once a payment gateway is connected; until then cash on delivery only.
+  const methods = paymentMethods.filter((method) => data.payments[method.id] && (method.id === "cod" || onlinePayments));
   const payment = methods.some((method) => method.id === paymentChoice) ? paymentChoice : (methods[0]?.id ?? paymentChoice);
   const subtotal = cartSubtotal(lines, data);
   const savings = cartSavings(lines, data);
@@ -262,6 +266,7 @@ export default function CheckoutView() {
     }
     if (index === 2) {
       if (methods.length === 0) e.payment = "Online ordering is paused. Please call us to order.";
+      else if (payment === "cod" && zone && !zone.cod && !onlinePayments) e.payment = `Cash on delivery isn't available in ${zone.label}, and online payment isn't set up yet. Please call us to order.`;
       else if (payment === "cod" && zone && !zone.cod) e.payment = `Cash on delivery isn't available in ${zone.label}.`;
     }
     if (index === 3 && !agreed) e.agree = "Please accept the substitution and delivery policy.";
@@ -294,6 +299,10 @@ export default function CheckoutView() {
         return;
       }
     }
+    if (turnstileSiteKey && !turnstileToken) {
+      setPlaceError("Please wait a moment for the \"I'm not a robot\" check, then try again.");
+      return;
+    }
     setPlacing(true);
     setPlaceError("");
     void apiFetch("/api/orders", {
@@ -306,18 +315,24 @@ export default function CheckoutView() {
         payment,
         couponCode: coupon?.code,
         saveAddress: signedIn && saveAddress ? { label: addressLabel.trim() || recipient.name.trim() } : null,
+        turnstileToken: turnstileToken || undefined,
       },
     }).then(({ ok, data }) => {
-      const result = data as { order?: Order; error?: string };
+      const result = data as { order?: Order; paymentUrl?: string | null; error?: string };
       if (!ok || !result.order) {
         setPlacing(false);
         setPlaceError(result.error ?? "We couldn't place your order. Please try again.");
+        // A token is good for one check only.
+        setTurnstileToken("");
+        setTurnstileReset((n) => n + 1);
         return;
       }
       rememberOrder(result.order);
       cartStore.set([]);
       deliveryStore.set({ date: null, slot: null });
-      router.push(`/order?id=${result.order.id}`);
+      // Online payment: off to the gateway; it sends the customer back to the order page.
+      if (result.paymentUrl) window.location.assign(result.paymentUrl);
+      else router.push(`/order?id=${result.order.id}`);
     });
   };
 
@@ -330,7 +345,7 @@ export default function CheckoutView() {
           <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-rose-ink">Secure checkout</p>
           <h1 className="display-font mt-2 text-4xl font-bold tracking-[-0.03em] text-ink sm:text-5xl">Almost there.</h1>
         </div>
-        <p className="flex items-center gap-2 text-xs text-subtle"><ShieldIcon size={16} className="text-sage-ink" /> No online payment is taken yet.</p>
+        <p className="flex items-center gap-2 text-xs text-subtle"><ShieldIcon size={16} className="text-sage-ink" /> {onlinePayments ? "Payments are handled securely by SSLCommerz." : "Pay in cash when your flowers arrive."}</p>
       </div>
 
       {/* Progress */}
@@ -512,6 +527,7 @@ export default function CheckoutView() {
                   </span>
                 </label>
                 {errors.agree && <p className="text-xs font-semibold text-rose-ink">{errors.agree}</p>}
+                <Turnstile onToken={setTurnstileToken} resetKey={turnstileReset} />
                 {placeError && <p role="alert" className="rounded-md bg-blush px-4 py-3 text-sm text-rose-ink">{placeError}</p>}
               </section>
             )}

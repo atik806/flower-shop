@@ -39,3 +39,15 @@ for (const index of indexes) {
   else if (response.status === 409) console.log(`Index ${label}: already exists`);
   else console.log(`Index ${label}: could not create it (${response.status}). Create it in the Firebase console: Firestore > Indexes.`);
 }
+
+// Rate-limit counters delete themselves: a TTL policy on rateLimits.expiresAt.
+{
+  const field = `${base}/rateLimits/fields/expiresAt?updateMask=ttlConfig`;
+  const response = await fetch(field, {
+    method: "PATCH",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ ttlConfig: {} }),
+  });
+  if (response.ok) console.log("TTL policy rateLimits.expiresAt: on");
+  else console.log(`TTL policy rateLimits.expiresAt: could not set it (${response.status}). Set it in the Google Cloud console: Firestore > Time-to-live.`);
+}
