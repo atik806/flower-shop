@@ -28,7 +28,7 @@ function ReviewForm({ review, onClose }: { review: ShopReview; onClose: () => vo
     if (Object.keys(e).length) return;
     const clean = { ...draft, name: draft.name.trim(), title: draft.title.trim(), body: draft.body.trim(), area: draft.area.trim(), occasion: draft.occasion.trim() };
     const reviews = isNew ? [{ ...clean, id: `r-${Date.now().toString(36)}` }, ...data.reviews] : data.reviews.map((r) => (r.id === review.id ? clean : r));
-    if (!saveShopData({ reviews })) return toast("Couldn't save", "Browser storage is full.");
+    if (!saveShopData({ reviews })) return toast("Couldn't save", "Please try again.");
     toast(isNew ? "Review added" : "Review saved");
     onClose();
   };

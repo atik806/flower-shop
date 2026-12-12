@@ -2,16 +2,18 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { sendPasswordResetEmail, signInWithEmailAndPassword } from "firebase/auth";
+import { useEffect, useState } from "react";
 import BrandLogo from "@/components/brand-logo";
 import { Dialog } from "@/components/dialog";
-import { ArrowRightIcon, BagIcon, ClockIcon, GiftIcon, HomeIcon, MenuIcon, PageIcon, PercentIcon, SearchIcon, StarIcon, TagIcon, TruckIcon, CloseIcon } from "@/components/icons";
+import { ArrowRightIcon, BagIcon, ClockIcon, GiftIcon, HomeIcon, MenuIcon, PageIcon, PercentIcon, SearchIcon, StarIcon, TagIcon, TicketIcon, TruckIcon, CloseIcon } from "@/components/icons";
 import { Toaster } from "@/components/overlays";
 import ThemeToggle from "@/components/theme-toggle";
-import { resetShopData, sectionInfo, useShopData, type SectionKey } from "@/lib/shop-data";
-import { ordersStore, toast } from "@/lib/shop-state";
-import { useHydrated } from "@/lib/store";
-import { ADMIN_PASSCODE, adminSessionStore, resetDemoOrders, useAllOrders, useEnsureDemoOrders } from "./admin-data";
+import { signOut, useAuth } from "@/lib/auth";
+import { auth } from "@/lib/firebase/client";
+import { resetShopData, SAVE_ERROR_EVENT, sectionInfo, useShopData, type SectionKey } from "@/lib/shop-data";
+import { toast } from "@/lib/shop-state";
+import { useAdminLiveData, useAllOrders } from "./admin-data";
 import { Button, inputClass } from "./ui";
 
 const nav = [
@@ -19,6 +21,7 @@ const nav = [
   { href: "/admin/orders", label: "Orders", icon: BagIcon },
   { href: "/admin/products", label: "Products", icon: SearchIcon },
   { href: "/admin/offers", label: "Offers", icon: PercentIcon },
+  { href: "/admin/coupons", label: "Coupons", icon: TicketIcon },
   { href: "/admin/sections", label: "Sections & payments", icon: GiftIcon },
   { href: "/admin/delivery", label: "Delivery & add-ons", icon: TruckIcon },
   { href: "/admin/content", label: "Store content", icon: MenuIcon },
@@ -28,41 +31,74 @@ const nav = [
   { href: "/admin/pages", label: "Info pages", icon: PageIcon },
 ];
 
-function LockScreen() {
-  const [code, setCode] = useState("");
+function SignInScreen() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    setNote("");
+    try {
+      await signInWithEmailAndPassword(auth, email.trim(), password);
+    } catch (err) {
+      const code = (err as { code?: string }).code ?? "";
+      setError(code === "auth/too-many-requests" ? "Too many tries. Wait a few minutes, or reset your password." : "That email and password don't match.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const forgot = async () => {
+    setError("");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setError("Type your admin email first, then tap “Forgot password”.");
+    try {
+      await sendPasswordResetEmail(auth, email.trim());
+    } catch {
+      // Same message either way, so the form doesn't reveal which emails have accounts.
+    }
+    setNote("If that email has an admin account, a reset link is on its way.");
+  };
+
   return (
     <main className="flex min-h-screen items-center justify-center bg-canvas px-5">
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (code.trim() === ADMIN_PASSCODE) adminSessionStore.set(true);
-          else setError("That passcode isn't right.");
-        }}
-        className="animate-rise w-full max-w-[380px] rounded-lg border border-line bg-surface p-8 shadow-[0_20px_60px_rgba(60,35,30,0.08)]"
-      >
+      <form onSubmit={submit} className="animate-rise w-full max-w-[380px] rounded-lg border border-line bg-surface p-8 shadow-[0_20px_60px_rgba(60,35,30,0.08)]">
         <BrandLogo variant="full" sizes="180px" className="mx-auto h-36" />
         <p className="mt-2 text-center text-[11px] font-bold uppercase tracking-[0.18em] text-subtle">Shop admin</p>
-        <p className="mt-3 text-sm text-muted">Enter the admin passcode to manage the shop.</p>
+        <p className="mt-3 text-sm text-muted">Sign in to manage the shop.</p>
         <input
-          type="password"
+          type="email"
+          autoComplete="username"
           autoFocus
-          value={code}
-          onChange={(e) => {
-            setCode(e.target.value);
-            setError("");
-          }}
-          aria-label="Admin passcode"
-          placeholder="Passcode"
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          aria-label="Admin email"
+          placeholder="Email"
           className={`${inputClass} mt-6`}
         />
-        {error && <p className="mt-2 text-xs font-semibold text-rose-ink">{error}</p>}
-        <Button type="submit" className="mt-5 w-full">
-          Unlock
+        <input
+          type="password"
+          autoComplete="current-password"
+          required
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          aria-label="Password"
+          placeholder="Password"
+          className={`${inputClass} mt-3`}
+        />
+        {error && <p role="alert" className="mt-2 text-xs font-semibold text-rose-ink">{error}</p>}
+        {note && <p role="status" className="mt-2 text-xs font-semibold text-sage-ink">{note}</p>}
+        <Button type="submit" className="mt-5 w-full" disabled={busy}>
+          {busy ? "Signing in…" : "Sign in"}
         </Button>
-        <p className="mt-5 rounded-md bg-blush-soft p-3 text-[11px] leading-5 text-subtle">
-          Demo lock, not real security. The passcode is in the README. Proper sign-in comes with the database.
-        </p>
+        <button type="button" onClick={forgot} className="mt-3 block w-full text-center text-xs font-semibold text-subtle hover:text-rose-ink">
+          Forgot password?
+        </button>
         <Link href="/" className="mt-4 block text-center text-xs font-semibold text-rose-ink">
           ← Back to the shop
         </Link>
@@ -71,10 +107,27 @@ function LockScreen() {
   );
 }
 
+function NotAdmin({ email }: { email: string | null }) {
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-canvas px-5">
+      <div className="w-full max-w-[380px] rounded-lg border border-line bg-surface p-8 text-center">
+        <h1 className="display-font text-2xl font-bold text-ink">Not an admin account</h1>
+        <p className="mt-3 text-sm text-muted">{email ?? "This account"} can&apos;t open the shop admin. Sign out and sign in with the admin email.</p>
+        <Button className="mt-6 w-full" onClick={() => void signOut()}>
+          Sign out
+        </Button>
+        <Link href="/" className="mt-4 block text-xs font-semibold text-rose-ink">
+          ← Back to the shop
+        </Link>
+      </div>
+    </main>
+  );
+}
+
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   const orders = useAllOrders();
-  const pending = orders.filter((order) => (order.status ?? 0) < 3 && !order.demo).length;
+  const pending = orders.filter((order) => (order.status ?? 0) < 3).length;
   return (
     <ul className="space-y-1">
       {nav.map(({ href, label, icon: Icon }) => {
@@ -116,11 +169,12 @@ function SectionStatus() {
 }
 
 function ResetDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [busy, setBusy] = useState(false);
   return (
-    <Dialog open={open} onClose={onClose} label="Reset demo data" variant="top" className="rounded-lg p-6">
-      <h2 className="display-font text-2xl font-bold text-ink">Reset demo data?</h2>
+    <Dialog open={open} onClose={onClose} label="Reset shop settings" variant="top" className="rounded-lg p-6">
+      <h2 className="display-font text-2xl font-bold text-ink">Reset shop settings?</h2>
       <p className="mt-3 text-sm leading-6 text-muted">
-        Products, offers, sections, delivery, add-ons, reviews and all page content go back to the original demo values, and the sample orders are recreated. Orders placed in this browser are kept. This can&apos;t be undone.
+        Products, offers, sections, delivery, add-ons, reviews and all page content go back to the original values on the live shop. Orders and coupons are kept. This can&apos;t be undone.
       </p>
       <div className="mt-6 flex justify-end gap-2">
         <Button variant="ghost" onClick={onClose}>
@@ -128,11 +182,18 @@ function ResetDialog({ open, onClose }: { open: boolean; onClose: () => void }) 
         </Button>
         <Button
           variant="danger"
-          onClick={() => {
-            resetShopData();
-            resetDemoOrders();
-            onClose();
-            toast("Demo data reset", "Everything is back to the original demo values.");
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            try {
+              await resetShopData();
+              toast("Shop settings reset", "Everything is back to the original values.");
+              onClose();
+            } catch {
+              toast("Couldn't reset", "Please try again.");
+            } finally {
+              setBusy(false);
+            }
           }}
         >
           Reset everything
@@ -160,13 +221,13 @@ function Sidebar({ onNavigate, onReset }: { onNavigate?: () => void; onReset: ()
       </div>
       <div className="mt-auto space-y-3">
         <p className="rounded-md bg-blush-soft p-3 text-[11px] leading-5 text-subtle">
-          <strong className="text-ink">Demo mode.</strong> Changes are saved in this browser and show on the shop in this browser.
+          <strong className="text-ink">Live shop.</strong> Changes you save show on the website for every customer.
         </p>
         <button type="button" onClick={onReset} className="px-3 text-xs font-semibold text-subtle hover:text-rose-ink">
-          Reset demo data…
+          Reset shop settings…
         </button>
-        <button type="button" onClick={() => adminSessionStore.set(false)} className="block px-3 text-xs font-semibold text-subtle hover:text-rose-ink">
-          Lock admin
+        <button type="button" onClick={() => void signOut()} className="block px-3 text-xs font-semibold text-subtle hover:text-rose-ink">
+          Sign out
         </button>
       </div>
     </div>
@@ -174,15 +235,20 @@ function Sidebar({ onNavigate, onReset }: { onNavigate?: () => void; onReset: ()
 }
 
 export default function AdminShell({ children }: { children: React.ReactNode }) {
-  const hydrated = useHydrated();
-  const unlocked = adminSessionStore.use();
+  const { user, isAdmin } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
-  useEnsureDemoOrders();
-  ordersStore.use(); // keep order counts live
+  useAdminLiveData(isAdmin);
 
-  if (!hydrated) return <main className="min-h-screen bg-canvas" aria-busy="true" />;
-  if (!unlocked) return <LockScreen />;
+  useEffect(() => {
+    const onError = (event: Event) => toast("Couldn't save", (event as CustomEvent<string>).detail);
+    window.addEventListener(SAVE_ERROR_EVENT, onError);
+    return () => window.removeEventListener(SAVE_ERROR_EVENT, onError);
+  }, []);
+
+  if (user === undefined) return <main className="min-h-screen bg-canvas" aria-busy="true" />;
+  if (!user) return <SignInScreen />;
+  if (!isAdmin) return <NotAdmin email={user.email} />;
 
   return (
     <div className="min-h-screen bg-canvas text-ink">
@@ -195,7 +261,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
             <button type="button" onClick={() => setMenuOpen(true)} aria-label="Open admin menu" className="rounded-full p-2 hover:bg-blush lg:hidden">
               <MenuIcon />
             </button>
-            <span className="whitespace-nowrap rounded-full bg-sage px-3 py-1 text-[11px] font-bold text-sage-ink">Demo<span className="hidden sm:inline"> · saved in this browser</span></span>
+            <span className="whitespace-nowrap rounded-full bg-sage px-3 py-1 text-[11px] font-bold text-sage-ink">Live<span className="hidden sm:inline"> · {user.email}</span></span>
           </div>
           <div className="flex items-center gap-1">
             <ThemeToggle />

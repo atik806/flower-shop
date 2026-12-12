@@ -33,7 +33,7 @@ export default function ProductsView() {
 
   const flag = (product: AdminProduct, patch: Pick<AdminProduct, "hidden" | "soldOut">) => {
     if (!setProductFlags(product.slug, { hidden: product.hidden, soldOut: product.soldOut, ...patch })) {
-      toast("Couldn't save", "Browser storage is full. Remove some uploaded photos.");
+      toast("Couldn't save", "Please try again. Remove some uploaded photos.");
       return;
     }
     if ("hidden" in patch) toast(patch.hidden ? `${product.name} hidden` : `${product.name} is live`, patch.hidden ? "It no longer shows in the shop." : "It shows in the shop again.");

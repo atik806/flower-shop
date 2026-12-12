@@ -3,13 +3,15 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PetalBurst } from "@/components/motion";
 import OrderTimeline from "@/components/order-timeline";
 import { formatPrice } from "@/lib/addons";
 import { findAddon, findProduct, useShopData } from "@/lib/shop-data";
 import { formatDate, getSlot, relativeDayLabel } from "@/lib/delivery";
-import { ordersStore } from "@/lib/shop-state";
+import { useAuth } from "@/lib/auth";
+import { apiFetch } from "@/lib/firebase/fetch";
+import { ordersStore, rememberOrder, type Order } from "@/lib/shop-state";
 import { useHydrated } from "@/lib/store";
 
 const paymentLabel = { bkash: "bKash", nagad: "Nagad", card: "Card", cod: "Cash on delivery" } as const;
@@ -20,8 +22,38 @@ export default function OrderView() {
   const hydrated = useHydrated();
   const order = ordersStore.use().find((item) => item.id === id);
   const [openedAt] = useState(() => Date.now());
+  const { user } = useAuth();
+  const [lookedUp, setLookedUp] = useState(false);
+  const key = order?.trackKey;
+
+  // Keep the status fresh: the browser that placed the order uses its key; a signed-in owner their account.
+  useEffect(() => {
+    if (!id || user === undefined) return;
+    let stop = false;
+    const refresh = () =>
+      apiFetch(`/api/orders/${encodeURIComponent(id)}${key ? `?key=${encodeURIComponent(key)}` : ""}`).then(({ ok, data }) => {
+        if (stop) return;
+        if (ok && (data as { order?: Order }).order) rememberOrder((data as { order: Order }).order);
+        setLookedUp(true);
+      });
+    void refresh();
+    const timer = window.setInterval(refresh, 60_000);
+    return () => {
+      stop = true;
+      window.clearInterval(timer);
+    };
+  }, [id, key, user]);
 
   if (!hydrated) {
+    return (
+      <div className="mx-auto max-w-[900px] px-5 py-16" aria-busy="true">
+        <div className="skeleton mx-auto h-24 w-24 rounded-full" />
+        <div className="skeleton mx-auto mt-6 h-10 w-80 rounded" />
+      </div>
+    );
+  }
+
+  if (!order && !lookedUp) {
     return (
       <div className="mx-auto max-w-[900px] px-5 py-16" aria-busy="true">
         <div className="skeleton mx-auto h-24 w-24 rounded-full" />
@@ -34,7 +66,7 @@ export default function OrderView() {
     return (
       <div className="mx-auto max-w-[560px] px-5 py-24 text-center">
         <h1 className="display-font text-4xl font-bold text-ink">We couldn&apos;t find that order</h1>
-        <p className="mt-3 text-sm text-muted">Orders are saved in this browser in the demo. Try tracking it with your order number and phone.</p>
+        <p className="mt-3 text-sm text-muted">Sign in with the account that placed it, or track it with your order number and phone.</p>
         <Link href="/track" className="press mt-8 inline-block bg-rose px-7 py-4 text-xs font-bold uppercase tracking-[0.14em] text-white">Track an order</Link>
       </div>
     );
@@ -58,7 +90,7 @@ export default function OrderView() {
           Something lovely is on its way.
         </h1>
         <p className="animate-rise mx-auto mt-4 max-w-[480px] text-sm leading-6 text-muted" style={{ animationDelay: "400ms" }}>
-          Thank you, {order.sender.name.split(" ")[0]}. We&apos;ve sent a confirmation to {order.sender.email}. We&apos;ll WhatsApp you a photo of the arrangement before it leaves our studio.
+          Thank you, {order.sender.name.split(" ")[0]}. Keep your order number, {order.id}, to track it. We&apos;ll WhatsApp you a photo of the arrangement before it leaves our studio.
         </p>
       </div>
 
@@ -72,7 +104,6 @@ export default function OrderView() {
           <div className="mt-7">
             <OrderTimeline order={order} />
           </div>
-          <p className="mt-6 text-[11px] text-subtle">Demo: the status moves forward every few minutes.</p>
         </section>
         <section className="rounded-lg bg-cream p-6 sm:p-8">
           <h2 className="text-[11px] font-bold uppercase tracking-[0.16em] text-rose-ink">Details</h2>
@@ -96,6 +127,7 @@ export default function OrderView() {
             <div className="flex justify-between gap-4"><dt className="text-muted">To</dt><dd className="text-right text-ink">{order.recipient.name}, {order.recipient.area}</dd></div>
             <div className="flex justify-between gap-4"><dt className="text-muted">Paid with</dt><dd className="text-ink">{paymentLabel[order.payment]}</dd></div>
             <div className="flex justify-between gap-4"><dt className="text-muted">Delivery</dt><dd className="text-ink">{order.deliveryFee + order.surcharge === 0 ? "Free" : formatPrice(order.deliveryFee + order.surcharge)}</dd></div>
+            {order.coupon && <div className="flex justify-between gap-4 font-semibold text-sale"><dt>Coupon {order.coupon.code}</dt><dd>−{formatPrice(order.coupon.discount)}</dd></div>}
             <div className="flex justify-between gap-4 border-t border-line pt-3 font-bold"><dt className="text-ink">Total</dt><dd className="text-ink">{formatPrice(order.total)}</dd></div>
           </dl>
         </section>

@@ -40,7 +40,7 @@ export default function ContentView() {
     setErrors(e);
     if (Object.keys(e).length) return;
     if (!saveShopData({ content: draft, site: { ...data.site, brand, occasions: occasionText } })) {
-      toast("Couldn't save", "Browser storage is full. Try a smaller hero photo.");
+      toast("Couldn't save", "Please try again. Try a smaller hero photo.");
       return;
     }
     toast("Store content saved", "The logo, hero, footer, occasions and contact details are updated.");
