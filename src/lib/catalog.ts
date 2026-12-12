@@ -8,8 +8,7 @@ export type ProductType =
   | "sunflowers"
   | "gerberas"
   | "tulips"
-  | "plants"
-  | "combos";
+  | "plants";
 
 export type OccasionSlug =
   | "birthday"
@@ -53,12 +52,11 @@ export const productTypes: { slug: ProductType; label: string; blurb: string }[]
   { slug: "gerberas", label: "Gerberas", blurb: "Playful, colourful daisies for every mood." },
   { slug: "tulips", label: "Tulips", blurb: "Imported tulips, available while the season lasts." },
   { slug: "plants", label: "Plants", blurb: "Indoor plants that keep giving long after the day." },
-  { slug: "combos", label: "Flowers & cake", blurb: "Flowers paired with a fresh cake from our partner bakery." },
 ];
 
 export const occasions: { slug: OccasionSlug; label: string; image: string; intro: string }[] = [
-  { slug: "birthday", label: "Birthday", image: "/products/birthday-roses-cake.jpg", intro: "Bright bouquets and flower-and-cake combos to make their day. Add a cake, balloons or a teddy at checkout." },
-  { slug: "anniversary", label: "Anniversary", image: "/products/anniversary-cake-roses.jpg", intro: "Celebrate the years together with roses, lilies and something sweet. Midnight delivery available." },
+  { slug: "birthday", label: "Birthday", image: "/products/sunny-side-up.jpg", intro: "Bright, happy bouquets to make their day. Add balloons or a teddy at checkout." },
+  { slug: "anniversary", label: "Anniversary", image: "/products/golden-hour-roses.jpg", intro: "Celebrate the years together with roses, lilies and orchids. Midnight delivery available." },
   { slug: "love", label: "Love & romance", image: "/products/crimson-promise.jpg", intro: "Red roses, blush pinks and grand gestures, hand-tied the same day." },
   { slug: "congratulations", label: "Congratulations", image: "/products/grand-celebration.jpg", intro: "New job, new home, results day or a new baby: flowers that say well done." },
   { slug: "get-well", label: "Get well soon", image: "/products/sunshine-bouquet.jpg", intro: "Cheerful, gentle arrangements for homes and hospitals across Dhaka." },
@@ -91,15 +89,8 @@ const plantSizes = (small: number, medium: number, large: number): Size[] => [
   { id: "grand", label: "Large", detail: "Floor size, premium planter", price: large },
 ];
 
-const comboSizes = (classic: number, deluxe: number, grand: number): Size[] => [
-  { id: "classic", label: "Classic", detail: "Bouquet + ½ kg cake", price: classic },
-  { id: "deluxe", label: "Deluxe", detail: "Bigger bouquet + 1 kg cake", price: deluxe },
-  { id: "grand", label: "Grand", detail: "Grand bouquet + 1 kg cake + balloons", price: grand },
-];
-
 const wrapped = ["Hand-tied by a Phool Ghor florist", "Premium wrapping paper and satin ribbon", "Free message card", "Flower food and care card"];
 const plantIncluded = ["Healthy plant, nursery-checked", "Ceramic pot with drainage saucer", "Free message card", "Plant care card"];
-const comboIncluded = ["Hand-tied bouquet", "Fresh cake from our partner bakery (baked the same day)", "Candles and a knife", "Free message card"];
 
 export const products: Product[] = [
   {
@@ -211,21 +202,6 @@ export const products: Product[] = [
     slug: "desk-buddy-plant", name: "Desk Buddy", type: "plants", occasions: ["thank-you", "congratulations", "just-because"], colours: ["green"],
     tagline: "A small plant in a white pot", description: "A cheerful little plant in a white ceramic pot that fits any desk. A small thank-you that stays around.",
     sizes: plantSizes(950, 1650, 2850), images: ["/products/desk-buddy-plant.jpg"], included: plantIncluded, rating: 4.6, reviewCount: 35, popularity: 46, sameDay: true,
-  },
-  {
-    slug: "birthday-roses-cake", name: "Birthday Roses & Cake", type: "combos", occasions: ["birthday", "love"], colours: ["red"],
-    tagline: "Red roses with a 'Happy Birthday' cake", description: "Red roses in a satin-ribbon wrap with a vanilla cake piped with your birthday message. Our most-loved combo.",
-    sizes: comboSizes(3250, 4650, 7250), images: ["/products/birthday-roses-cake.jpg", "/products/chocolate-cake.jpg"], included: comboIncluded, rating: 4.9, reviewCount: 301, popularity: 98, badge: "Best seller", sameDay: true,
-  },
-  {
-    slug: "anniversary-cake-roses", name: "Anniversary Cake & Roses", type: "combos", occasions: ["anniversary", "love"], colours: ["red", "white"],
-    tagline: "Two-tier cake dressed with red roses", description: "An elegant two-tier white cake dressed with fresh red roses, plus a matching rose bouquet. Midnight delivery available.",
-    sizes: comboSizes(4950, 6450, 8950), images: ["/products/anniversary-cake-roses.jpg", "/products/golden-hour-roses.jpg"], included: comboIncluded, rating: 4.9, reviewCount: 118, popularity: 86, sameDay: false,
-  },
-  {
-    slug: "ammu-chocolate-combo", name: "Chocolate Cake & Pinks", type: "combos", occasions: ["mothers-day", "birthday", "thank-you"], colours: ["pink"],
-    tagline: "Chocolate cake with pink gerberas", description: "A rich chocolate fudge cake with your message in icing, paired with our Pink Lemonade bouquet.",
-    sizes: comboSizes(3150, 4450, 6950), images: ["/products/chocolate-cake.jpg", "/products/pink-lemonade.jpg"], included: comboIncluded, rating: 4.8, reviewCount: 87, popularity: 76, sameDay: true,
   },
 ];
 

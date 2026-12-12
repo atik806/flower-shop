@@ -23,9 +23,6 @@ All product photos are CC0 / public domain, found through Openverse (WordPress P
 - `desk-buddy-plant.jpg` — "A small potted plant with vibrant green leaves sits on a wooden table. The backg" by Pratap Patil - Walstar Technologies Pvt Ltd (CC0) — https://wordpress.org/photos/photo/540674aa12/
 - `peace-lily.jpg` — "Plant of Peace Lily in pot" by Makarand Mane (CC0) — https://wordpress.org/photos/photo/9626620d88/
 - `zz-plant.jpg` — "A lush, green potted plant with thick, glossy leaves is surrounded by other plan" by mujuonly (CC0) — https://wordpress.org/photos/photo/3567ff7cfd/
-- `birthday-roses-cake.jpg` — "Birthday cake and red roses bouquet" by Anis (CC0) — https://wordpress.org/photos/photo/52665e7d46/
-- `anniversary-cake-roses.jpg` — "An anniversary cake in white adorned with red roses." by bisnusnr (CC0) — https://wordpress.org/photos/photo/96765c319f/
-- `chocolate-cake.jpg` — "Chocolate cake with “I love you mom” written in icing and decorated with flowers" by Camila Rayza Mendoza Vargas (CC0) — https://wordpress.org/photos/photo/7026a06700/
 - `white-roses.jpg` — "Three large, pale white roses with multiple layers of delicate petals are cluste" by Rabin Bhandari (CC0) — https://wordpress.org/photos/photo/8096800bee/
 - `red-garden-roses.jpg` — "A cluster of red roses surrounded by greenery in a beautiful garden." by Rabin Bhandari (CC0) — https://wordpress.org/photos/photo/2066864d86/
 

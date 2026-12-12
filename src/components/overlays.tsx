@@ -94,7 +94,8 @@ function CartDrawer() {
   const subtotal = cartSubtotal(lines, data);
   const savings = cartSavings(lines, data);
   const upsell = visibleProducts(data)
-    .filter((p) => p.type === "combos" && !p.soldOut && !lines.some((l) => l.slug === p.slug))
+    .filter((p) => p.type !== "plants" && !p.soldOut && !lines.some((l) => l.slug === p.slug))
+    .sort((a, b) => b.popularity - a.popularity)
     .slice(0, 2);
 
   return (

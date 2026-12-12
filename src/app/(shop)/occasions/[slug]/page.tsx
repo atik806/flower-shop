@@ -11,7 +11,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/occasions/[slug]">): Promise<Metadata> {
   const occasion = getOccasion((await params).slug);
   if (!occasion) return {};
-  return { title: `${occasion.label} flowers & gifts`, description: `${occasion.intro} Same-day delivery across Dhaka.`, openGraph: { images: [occasion.image] } };
+  return { title: `${occasion.label} flowers`, description: `${occasion.intro} Same-day delivery across Dhaka.`, openGraph: { images: [occasion.image] } };
 }
 
 export default function OccasionPage({ params }: PageProps<"/occasions/[slug]">) {
@@ -25,5 +25,5 @@ export default function OccasionPage({ params }: PageProps<"/occasions/[slug]">)
 async function OccasionContent({ params }: { params: PageProps<"/occasions/[slug]">["params"] }) {
   const occasion = getOccasion((await params).slug);
   if (!occasion) notFound();
-  return <ShopView title={`${occasion.label} flowers & gifts`} intro={occasion.intro} lockedOccasion={occasion.slug} />;
+  return <ShopView title={`${occasion.label} flowers`} intro={occasion.intro} lockedOccasion={occasion.slug} />;
 }

@@ -180,7 +180,7 @@ export default function DeliveryView() {
           </ul>
         </Card>
 
-        <Card title="Add-ons" text="Extras shown on product pages. Gift extras also switch off with the Cakes & gifts section.">
+        <Card title="Add-ons" text="Extras shown on product pages. Switch one off to hide it from the shop.">
           <ul className="divide-y divide-line">
             {addons.map((addon) => (
               <li key={addon.id} className="grid items-center gap-3 py-3 sm:grid-cols-[auto_1fr_1fr_110px]">
