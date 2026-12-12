@@ -10,9 +10,8 @@ import { Dialog } from "@/components/dialog";
 import { BagIcon, ChevronDownIcon, CloseIcon, HeartIcon, MenuIcon, SearchIcon, UserIcon } from "@/components/icons";
 import ThemeToggle from "@/components/theme-toggle";
 import { formatPrice } from "@/lib/addons";
-import { fromPrice } from "@/lib/catalog";
 import { formatClock } from "@/lib/delivery";
-import { enabledOccasions, enabledTypes, searchProducts, useShopData, type ShopData } from "@/lib/shop-data";
+import { enabledOccasions, enabledTypes, fromPricingOf, searchProducts, useShopData, type ShopData } from "@/lib/shop-data";
 import { cartCount, cartOpenStore, cartStore, wishlistStore } from "@/lib/shop-state";
 
 type Menu = {
@@ -132,7 +131,7 @@ function SearchDialog({ open, onClose }: { open: boolean; onClose: () => void })
                   <span className="display-font block font-semibold text-ink">{product.name}</span>
                   <span className="text-xs text-subtle">{product.tagline}</span>
                 </span>
-                <span className="text-sm font-bold text-ink">from {formatPrice(fromPrice(product))}</span>
+                <span className="text-sm font-bold text-ink">from {formatPrice(fromPricingOf(product, data).price)}</span>
               </button>
             </li>
           ))}

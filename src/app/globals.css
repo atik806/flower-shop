@@ -17,6 +17,7 @@
   --rose-dark: #952e47;
   --rose-ink: #b03854;
   --bark: #30411b;
+  --sale: #c62f2f;
   --sage: #e8eedc;
   --sage-ink: #46602a;
   --sage-muted: #5f6e4f;
@@ -45,6 +46,7 @@ html.dark {
   --rose-dark: #a63a54;
   --rose-ink: #f29aae;
   --bark: #0e120a;
+  --sale: #ff7a6e;
   --sage: #1e2818;
   --sage-ink: #b4d19c;
   --sage-muted: #9fb39c;
@@ -72,6 +74,7 @@ html.dark {
   --color-rose-dark: var(--rose-dark);
   --color-rose-ink: var(--rose-ink);
   --color-bark: var(--bark);
+  --color-sale: var(--sale);
   --color-sage: var(--sage);
   --color-sage-ink: var(--sage-ink);
   --color-sage-muted: var(--sage-muted);

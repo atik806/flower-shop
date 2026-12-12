@@ -12,6 +12,7 @@ import { findAddon, findProduct, useShopData } from "@/lib/shop-data";
 import {
   cartAllSameDay,
   cartStore,
+  cartSavings,
   cartSubtotal,
   deliveryStore,
   lineProblem,
@@ -68,6 +69,7 @@ export default function CheckoutView() {
   const methods = paymentMethods.filter((method) => data.payments[method.id]);
   const payment = methods.some((method) => method.id === paymentChoice) ? paymentChoice : (methods[0]?.id ?? paymentChoice);
   const subtotal = cartSubtotal(lines, data);
+  const savings = cartSavings(lines, data);
   const zone = zoneForArea(recipient.area, cfg);
   const fee = deliveryFee(zone, subtotal, cfg);
   const surcharge = getSlot(delivery.slot ?? undefined, cfg)?.surcharge ?? 0;
@@ -396,6 +398,7 @@ export default function CheckoutView() {
           </ul>
           <dl className="mt-6 space-y-2.5 border-t border-line pt-5 text-sm">
             <div className="flex justify-between"><dt className="text-muted">Subtotal</dt><dd className="text-ink">{formatPrice(subtotal)}</dd></div>
+            {savings > 0 && <div className="flex justify-between font-semibold text-sale"><dt>Offer savings (included)</dt><dd>−{formatPrice(savings)}</dd></div>}
             <div className="flex justify-between">
               <dt className="text-muted">Delivery{zone ? ` · ${zone.label}` : ""}</dt>
               <dd className="text-ink">{!zone ? <span className="text-subtle">Choose area</span> : fee === 0 ? <span className="font-semibold text-sage-ink">Free</span> : formatPrice(fee)}</dd>

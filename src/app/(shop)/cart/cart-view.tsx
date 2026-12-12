@@ -6,7 +6,7 @@ import { FreeDeliveryBar, LineSummary } from "@/components/overlays";
 import ProductCard from "@/components/product-card";
 import { formatPrice } from "@/lib/addons";
 import { useShopData, visibleProducts } from "@/lib/shop-data";
-import { cartCount, cartStore, cartSubtotal, updateLine } from "@/lib/shop-state";
+import { cartCount, cartSavings, cartStore, cartSubtotal, updateLine } from "@/lib/shop-state";
 import { useHydrated } from "@/lib/store";
 
 export default function CartView() {
@@ -14,6 +14,7 @@ export default function CartView() {
   const lines = cartStore.use();
   const data = useShopData();
   const subtotal = cartSubtotal(lines, data);
+  const savings = cartSavings(lines, data);
 
   if (!hydrated) {
     return (
@@ -72,6 +73,8 @@ export default function CartView() {
               <span className="text-muted">Subtotal</span>
               <strong key={subtotal} className="animate-tick text-ink">{formatPrice(subtotal)}</strong>
             </div>
+            {savings > 0 && <p className="mt-1 text-right text-xs font-bold text-sale">Offer savings: {formatPrice(savings)}</p>}
+
             <p className="mt-2 text-xs text-subtle">Delivery fee and time slot are chosen at checkout.</p>
             <Link href="/checkout" className="press mt-6 block bg-rose py-4 text-center text-xs font-bold uppercase tracking-[0.14em] text-white hover:bg-rose-dark">Checkout</Link>
             <Link href="/shop" className="mt-3 block text-center text-xs font-semibold text-rose-ink">Continue shopping</Link>
