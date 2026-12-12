@@ -1,26 +1,390 @@
 @import "tailwindcss";
 
+/* Light theme tokens */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --paper: #fffaf3;
+  --canvas: #f7f5f2;
+  --surface: #ffffff;
+  --cream: #f8efe3;
+  --blush: #f9e3e6;
+  --blush-soft: #fcf3f1;
+  --ink: #2f2a24;
+  --muted: #6d665b;
+  --subtle: #786f62;
+  --line: #ebe2d5;
+  --line-strong: #cfc3b2;
+  --rose: #b63c58;
+  --rose-dark: #952e47;
+  --rose-ink: #b03854;
+  --bark: #30411b;
+  --sage: #e8eedc;
+  --sage-ink: #46602a;
+  --sage-muted: #5f6e4f;
+  --sage-line: #93a67b;
+  --hero-a: rgba(255, 255, 255, 0.82);
+  --hero-b: rgba(232, 199, 193, 0.45);
+  --hero-base: #f6ebe1;
+  --grain: rgba(80, 55, 45, 0.07);
+  color-scheme: light;
+}
+
+/* Dark theme tokens — applied by the .dark class set before first paint */
+html.dark {
+  --paper: #181b14;
+  --canvas: #12140f;
+  --surface: #22261c;
+  --cream: #1f2319;
+  --blush: #3a2a2c;
+  --blush-soft: #272a20;
+  --ink: #f5efe4;
+  --muted: #c8c2b3;
+  --subtle: #a49e8f;
+  --line: #343a2c;
+  --line-strong: #535a47;
+  --rose: #c24966;
+  --rose-dark: #a63a54;
+  --rose-ink: #f29aae;
+  --bark: #0e120a;
+  --sage: #1e2818;
+  --sage-ink: #b4d19c;
+  --sage-muted: #9fb39c;
+  --sage-line: #5d7548;
+  --hero-a: rgba(179, 91, 108, 0.16);
+  --hero-b: rgba(120, 70, 60, 0.28);
+  --hero-base: #1e2219;
+  --grain: rgba(255, 235, 225, 0.05);
+  color-scheme: dark;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-paper: var(--paper);
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-cream: var(--cream);
+  --color-blush: var(--blush);
+  --color-blush-soft: var(--blush-soft);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-rose: var(--rose);
+  --color-rose-dark: var(--rose-dark);
+  --color-rose-ink: var(--rose-ink);
+  --color-bark: var(--bark);
+  --color-sage: var(--sage);
+  --color-sage-ink: var(--sage-ink);
+  --color-sage-muted: var(--sage-muted);
+  --color-sage-line: var(--sage-line);
+  --color-background: var(--paper);
+  --color-foreground: var(--ink);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body), "Segoe UI", Arial, sans-serif;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Section anchors land below the sticky header */
+[id] {
+  scroll-margin-top: 120px;
+}
+
+/* After a client navigation Next scrolls the new page segment into view: keep it clear of the sticky header */
+#main > * {
+  scroll-margin-top: 120px;
+}
+
+button,
+a {
+  transition:
+    color 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease,
+    opacity 180ms ease,
+    transform 180ms ease;
+}
+
+img {
+  max-width: 100%;
+}
+
+.display-font {
+  font-family: var(--font-display), Georgia, "Times New Roman", serif;
+}
+
+:focus-visible {
+  outline: 2px solid var(--rose-ink);
+  outline-offset: 3px;
+}
+
+.grain {
+  background-image: radial-gradient(var(--grain) 0.7px, transparent 0.7px);
+  background-size: 7px 7px;
+}
+
+.hero-glow {
+  background:
+    radial-gradient(circle at 75% 35%, var(--hero-a), transparent 30%),
+    radial-gradient(circle at 15% 80%, var(--hero-b), transparent 34%),
+    var(--hero-base);
+}
+
+.image-overlay {
+  background: linear-gradient(180deg, transparent 42%, rgba(35, 25, 23, 0.58) 100%);
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.hide-scrollbar {
+  scrollbar-width: none;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--subtle);
+  opacity: 1;
+}
+
+select option {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+/* ───────────────────────── Motion ─────────────────────────
+   Soft, petal-light motion. Only transform/opacity are animated.
+   Everything collapses to instant changes under prefers-reduced-motion (bottom of file). */
+
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(28px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes ken-burns {
+  from { transform: scale(1.12); }
+  to { transform: scale(1); }
+}
+@keyframes petal-fall {
+  0% { transform: translate3d(0, -12vh, 0) rotate(0deg); opacity: 0; }
+  10% { opacity: 0.85; }
+  50% { transform: translate3d(var(--drift, 40px), 45vh, 0) rotate(220deg); }
+  90% { opacity: 0.7; }
+  100% { transform: translate3d(calc(var(--drift, 40px) * -0.6), 105vh, 0) rotate(420deg); opacity: 0; }
+}
+@keyframes pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.35); }
+  70% { transform: scale(0.92); }
+  100% { transform: scale(1); }
+}
+@keyframes bump {
+  0%, 100% { transform: scale(1); }
+  30% { transform: scale(1.3) rotate(-8deg); }
+  60% { transform: scale(0.95) rotate(4deg); }
+}
+@keyframes shimmer {
+  from { background-position: -200% 0; }
+  to { background-position: 200% 0; }
+}
+@keyframes slide-in-right {
+  from { transform: translateX(100%); }
+  to { transform: none; }
+}
+@keyframes slide-in-left {
+  from { transform: translateX(-100%); }
+  to { transform: none; }
+}
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+@keyframes drop-in {
+  from { opacity: 0; transform: translateY(-8px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(16px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes draw {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes burst {
+  0% { transform: translate(0, 0) rotate(0) scale(0.4); opacity: 1; }
+  100% { transform: translate(var(--bx), var(--by)) rotate(var(--br)) scale(1); opacity: 0; }
+}
+@keyframes tick {
+  from { opacity: 0; transform: translateY(40%); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+@keyframes step-in-right {
+  from { opacity: 0; transform: translateX(40px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes step-in-left {
+  from { opacity: 0; transform: translateX(-40px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.8); }
+}
+
+.animate-rise { animation: rise-in 900ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.animate-fade { animation: fade-in 700ms ease both; }
+.animate-ken-burns { animation: ken-burns 2400ms cubic-bezier(0.2, 0.6, 0.2, 1) both; }
+.animate-pop { animation: pop 450ms cubic-bezier(0.3, 1.6, 0.5, 1); }
+.animate-bump { animation: bump 520ms ease; }
+.animate-drawer { animation: slide-in-right 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.animate-drawer-left { animation: slide-in-left 380ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.animate-sheet { animation: sheet-up 380ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.animate-drop { animation: drop-in 220ms ease-out both; }
+.animate-toast { animation: toast-in 360ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+.animate-tick { animation: tick 320ms ease-out both; }
+.animate-marquee { animation: marquee 38s linear infinite; }
+.animate-pulse-dot { animation: pulse-dot 1.6s ease-in-out infinite; }
+
+.skeleton {
+  background: linear-gradient(90deg, var(--cream) 0%, var(--blush-soft) 50%, var(--cream) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+/* Scroll reveal: <Reveal> toggles data-shown when the element enters the viewport */
+.reveal {
+  opacity: 0;
+  transform: translateY(26px);
+  transition:
+    opacity 800ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 800ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: var(--delay, 0ms);
+}
+.reveal[data-shown="true"] {
+  opacity: 1;
+  transform: none;
+}
+
+.petal {
+  position: absolute;
+  top: 0;
+  width: 14px;
+  height: 18px;
+  border-radius: 80% 0 80% 0;
+  background: linear-gradient(135deg, #f3b7c1, #d97b8e);
+  opacity: 0;
+  animation: petal-fall var(--dur, 14s) linear var(--wait, 0s) infinite;
+  will-change: transform, opacity;
+}
+html.dark .petal { background: linear-gradient(135deg, #b9707f, #7e3b4a); }
+
+.burst-petal {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 12px;
+  height: 16px;
+  border-radius: 80% 0 80% 0;
+  background: var(--rose);
+  animation: burst 1100ms cubic-bezier(0.1, 0.7, 0.3, 1) var(--bd, 0ms) both;
+}
+
+.check-draw path {
+  stroke-dasharray: 60;
+  stroke-dashoffset: 60;
+  animation: draw 700ms 250ms cubic-bezier(0.6, 0, 0.3, 1) forwards;
+}
+
+/* Underline that grows from the left on hover */
+.link-grow {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  transition: background-size 300ms ease, color 180ms ease;
+}
+.link-grow:hover { background-size: 100% 1px; }
+
+.press:active { transform: scale(0.97); }
+
+/* Accordion height animation without measuring: grid rows 0fr → 1fr */
+.collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 350ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.collapse[data-open="true"] { grid-template-rows: 1fr; }
+.collapse > * { overflow: hidden; }
+
+/* View transitions (React <ViewTransition>, Next.js navigations) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 280ms;
+}
+::view-transition-group(.morph) {
+  animation-duration: 450ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+::view-transition-image-pair(.morph) {
+  animation-name: via-blur;
+}
+@keyframes via-blur {
+  30% { filter: blur(3px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+  .petal,
+  .burst-petal {
+    display: none;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* Brand logo: the light-ink version replaces the green-ink one in dark mode */
+.logo-dark {
+  display: none;
+}
+html.dark .logo-light {
+  visibility: hidden;
+}
+html.dark .logo-dark {
+  display: block;
 }

@@ -1,0 +1,22 @@
+import { ViewTransition } from "react";
+import Overlays from "@/components/overlays";
+import SiteFooter from "@/components/site-footer";
+import SiteHeader from "@/components/site-header";
+
+export default function ShopLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <div className="flex min-h-screen flex-col bg-paper">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[80] focus:rounded focus:bg-rose focus:px-4 focus:py-2 focus:text-white">
+        Skip to content
+      </a>
+      <SiteHeader />
+      <ViewTransition>
+        <main id="main" className="flex-1">
+          {children}
+        </main>
+      </ViewTransition>
+      <SiteFooter />
+      <Overlays />
+    </div>
+  );
+}

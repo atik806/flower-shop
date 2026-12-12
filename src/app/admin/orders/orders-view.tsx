@@ -1,0 +1,222 @@
+"use client";
+
+import Image from "next/image";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useMemo, useState } from "react";
+import { Dialog } from "@/components/dialog";
+import { CheckIcon, CloseIcon, SearchIcon } from "@/components/icons";
+import { addDays, dhakaNow, formatDate, getSlot } from "@/lib/delivery";
+import { findAddon, findProduct, useShopData } from "@/lib/shop-data";
+import { orderProgress, toast, updateOrderStatus, type Order, type OrderStatus } from "@/lib/shop-state";
+import { useAllOrders } from "../admin-data";
+import { Card, inputClass, money, PageHeader, statusLabels, StatusPill } from "../ui";
+
+const paymentLabel: Record<Order["payment"], string> = { bkash: "bKash", nagad: "Nagad", card: "Card", cod: "Cash on delivery" };
+
+function OrderDetail({ order, now, onClose }: { order: Order; now: number; onClose: () => void }) {
+  const data = useShopData();
+  const status = orderProgress(order, now);
+  const setStatus = (next: OrderStatus) => {
+    updateOrderStatus(order.id, next);
+    toast(`${order.id}: ${statusLabels[next]}`, order.demo ? "Sample order updated." : "The customer's tracking page now shows this.");
+  };
+  return (
+    <div className="flex h-full flex-col">
+      <div className="flex items-start justify-between gap-3 border-b border-line px-6 py-5">
+        <div>
+          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-rose-ink">{order.demo ? "Sample order" : "Order from this browser"}</p>
+          <h2 className="display-font mt-1 text-2xl font-bold text-ink">{order.id}</h2>
+          <p className="mt-1 text-xs text-subtle">Placed {new Date(order.placedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" })}</p>
+        </div>
+        <button type="button" onClick={onClose} aria-label="Close order" className="rounded-full p-2 text-muted hover:bg-blush">
+          <CloseIcon />
+        </button>
+      </div>
+      <div className="flex-1 space-y-6 overflow-y-auto px-6 py-5">
+        <section>
+          <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Status</h3>
+          <ol className="mt-3 grid grid-cols-4 gap-2" aria-label="Set order status">
+            {statusLabels.map((label, index) => {
+              const done = index <= status;
+              return (
+                <li key={label}>
+                  <button
+                    type="button"
+                    onClick={() => setStatus(index as OrderStatus)}
+                    aria-pressed={index === status}
+                    className={`press flex w-full flex-col items-center gap-1.5 rounded-md border px-1 py-2.5 text-center text-[11px] font-semibold transition ${index === status ? "border-rose bg-blush text-rose-ink" : done ? "border-line bg-blush-soft text-ink" : "border-line text-subtle hover:border-rose-ink"}`}
+                  >
+                    <span className={`flex h-6 w-6 items-center justify-center rounded-full ${done ? "bg-rose text-white" : "bg-line text-subtle"}`}>{done ? <CheckIcon size={13} /> : index + 1}</span>
+                    {label}
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+          {status < 3 && (
+            <button type="button" onClick={() => setStatus((status + 1) as OrderStatus)} className="press mt-3 w-full rounded-md bg-rose py-3 text-xs font-bold uppercase tracking-[0.1em] text-white hover:bg-rose-dark">
+              Mark as {statusLabels[status + 1].toLowerCase()}
+            </button>
+          )}
+        </section>
+
+        <section>
+          <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Items</h3>
+          <ul className="mt-3 space-y-4">
+            {order.lines.map((line) => {
+              const product = findProduct(line.slug, data);
+              const size = product?.sizes.find((s) => s.id === line.sizeId);
+              return (
+                <li key={line.id} className="flex gap-3">
+                  {product ? <Image src={product.images[0]} alt="" width={56} height={68} className="h-[68px] w-14 rounded object-cover" /> : <span className="h-[68px] w-14 rounded bg-cream" />}
+                  <div className="min-w-0 flex-1 text-sm">
+                    <p className="font-semibold text-ink">
+                      {line.qty} × {product?.name ?? line.slug}
+                    </p>
+                    <p className="text-xs text-subtle">
+                      {size?.label ?? line.sizeId}
+                      {line.addons.length > 0 && ` + ${line.addons.map((id) => findAddon(id, data)?.name ?? id).join(", ")}`}
+                    </p>
+                    {line.message && <p className="mt-1.5 rounded bg-blush-soft px-2.5 py-1.5 text-xs italic text-muted">Card: “{line.message}”</p>}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+
+        <section className="grid gap-5 sm:grid-cols-2">
+          <div>
+            <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Deliver to</h3>
+            <p className="mt-2 text-sm font-semibold text-ink">{order.recipient.name}</p>
+            <p className="text-sm text-muted">{order.recipient.phone}</p>
+            <p className="mt-1 text-sm text-muted">
+              {order.recipient.address}, {order.recipient.area}
+            </p>
+            {order.recipient.landmark && <p className="text-xs text-subtle">Near {order.recipient.landmark}</p>}
+            <p className="mt-2 text-xs font-semibold text-sage-ink">
+              {formatDate(order.delivery.date, "long")} · {getSlot(order.delivery.slot, data.delivery)?.label}
+            </p>
+          </div>
+          <div>
+            <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">From</h3>
+            <p className="mt-2 text-sm font-semibold text-ink">
+              {order.sender.name}
+              {order.sender.anonymous && <span className="ml-2 rounded bg-cream px-1.5 py-0.5 text-[10px] font-bold text-subtle">Anonymous</span>}
+            </p>
+            <p className="text-sm text-muted">{order.sender.phone}</p>
+            <p className="text-sm text-muted">{order.sender.email}</p>
+          </div>
+        </section>
+
+        <section className="rounded-md bg-cream p-4 text-sm">
+          <dl className="space-y-1.5">
+            <div className="flex justify-between"><dt className="text-muted">Subtotal</dt><dd className="text-ink">{money(order.subtotal)}</dd></div>
+            <div className="flex justify-between"><dt className="text-muted">Delivery</dt><dd className="text-ink">{order.deliveryFee + order.surcharge === 0 ? "Free" : money(order.deliveryFee + order.surcharge)}</dd></div>
+            <div className="flex justify-between border-t border-line pt-2 font-bold"><dt className="text-ink">Total</dt><dd className="text-ink">{money(order.total)}</dd></div>
+            <div className="flex justify-between pt-1"><dt className="text-muted">Payment</dt><dd className="text-ink">{paymentLabel[order.payment]}{order.payment === "cod" ? " (collect on delivery)" : " (paid)"}</dd></div>
+          </dl>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+export default function OrdersView() {
+  const data = useShopData();
+  const orders = useAllOrders();
+  const params = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const [now] = useState(() => Date.now());
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState<"all" | OrderStatus>("all");
+  const [day, setDay] = useState<"all" | "today" | "tomorrow">("all");
+  const openId = params.get("id");
+  const open = orders.find((order) => order.id === openId);
+  const today = dhakaNow(new Date(now)).date;
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return orders.filter((order) => {
+      if (status !== "all" && orderProgress(order, now) !== status) return false;
+      if (day === "today" && order.delivery.date !== today) return false;
+      if (day === "tomorrow" && order.delivery.date !== addDays(today, 1)) return false;
+      if (!q) return true;
+      return [order.id, order.sender.name, order.recipient.name, order.sender.phone, order.recipient.phone, order.recipient.area].join(" ").toLowerCase().includes(q);
+    });
+  }, [orders, query, status, day, now, today]);
+
+  const setOpen = (id: string | null) => router.replace(id ? `${pathname}?id=${id}` : pathname, { scroll: false });
+  const counts = [0, 1, 2, 3].map((s) => orders.filter((order) => orderProgress(order, now) === s).length);
+
+  return (
+    <>
+      <PageHeader title="Orders" text="Open an order to see the card message and address, and to move it along. The customer's tracking page updates as you go." />
+      <Card className="!p-0">
+        <div className="flex flex-wrap items-center gap-3 border-b border-line p-4">
+          <label className="relative min-w-[220px] flex-1">
+            <SearchIcon size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-subtle" />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search order, name, phone or area" aria-label="Search orders" className={`${inputClass} pl-9`} />
+          </label>
+          <select value={day} onChange={(e) => setDay(e.target.value as typeof day)} aria-label="Delivery day" className={`${inputClass} w-auto`}>
+            <option value="all">Any delivery day</option>
+            <option value="today">Delivering today</option>
+            <option value="tomorrow">Delivering tomorrow</option>
+          </select>
+        </div>
+        <div className="hide-scrollbar flex gap-1 overflow-x-auto border-b border-line px-4 py-2" role="tablist" aria-label="Filter by status">
+          {(["all", 0, 1, 2, 3] as const).map((s) => (
+            <button
+              key={s}
+              type="button"
+              role="tab"
+              aria-selected={status === s}
+              onClick={() => setStatus(s)}
+              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold ${status === s ? "bg-ink text-paper" : "text-muted hover:bg-blush-soft"}`}
+            >
+              {s === "all" ? `All ${orders.length}` : `${statusLabels[s]} ${counts[s]}`}
+            </button>
+          ))}
+        </div>
+        {filtered.length === 0 ? (
+          <p className="p-10 text-center text-sm text-subtle">No orders match.</p>
+        ) : (
+          <ul className="divide-y divide-line">
+            {filtered.map((order) => {
+              const product = findProduct(order.lines[0]?.slug ?? "", data);
+              const items = order.lines.reduce((sum, line) => sum + line.qty, 0);
+              return (
+                <li key={order.id}>
+                  <button type="button" onClick={() => setOpen(order.id)} className="grid w-full grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-4 py-3.5 text-left hover:bg-blush-soft md:grid-cols-[110px_1.4fr_1.2fr_110px_120px]">
+                    <span className="text-sm font-bold text-ink">
+                      {order.id}
+                      {order.demo && <span className="ml-1.5 align-middle text-[9px] font-bold uppercase tracking-wider text-subtle">sample</span>}
+                    </span>
+                    <span className="hidden min-w-0 md:block">
+                      <span className="block truncate text-sm text-ink">{product?.name ?? "Removed product"}{items > 1 && ` +${items - 1}`}</span>
+                      <span className="block truncate text-xs text-subtle">from {order.sender.name}</span>
+                    </span>
+                    <span className="col-span-2 min-w-0 md:col-span-1">
+                      <span className="block truncate text-sm text-ink">{order.recipient.name} · {order.recipient.area}</span>
+                      <span className="block truncate text-xs text-subtle">
+                        {order.delivery.date === today ? "Today" : formatDate(order.delivery.date)}, {getSlot(order.delivery.slot, data.delivery)?.label.replace("Midnight surprise · ", "Midnight ")}
+                      </span>
+                    </span>
+                    <span className="text-sm font-bold text-ink md:text-right">{money(order.total)}</span>
+                    <span className="row-start-1 col-start-2 md:col-start-auto md:row-start-auto md:text-right">
+                      <StatusPill status={orderProgress(order, now)} />
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Card>
+      <Dialog open={!!open} onClose={() => setOpen(null)} label="Order details" variant="right" className="flex flex-col">
+        {open && <OrderDetail order={open} now={now} onClose={() => setOpen(null)} />}
+      </Dialog>
+    </>
+  );
+}
