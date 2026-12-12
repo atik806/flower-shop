@@ -8,6 +8,8 @@ import { useMemo } from "react";
 import { addons as seedAddons, type Addon } from "@/lib/addons";
 import { matchesQuery, occasions, products as seedProducts, productTypes, type OccasionSlug, type Product, type ProductType } from "@/lib/catalog";
 import { defaultDelivery, type DeliveryConfig } from "@/lib/delivery";
+import { reviews as seedReviews, type Review } from "@/lib/reviews";
+import { defaultSiteContent, mergeContent, type SiteContent } from "@/lib/site-content";
 import { createStore } from "@/lib/store";
 
 export type SectionKey = "cakesGifts" | "plants";
@@ -15,10 +17,11 @@ export type PaymentMethod = "bkash" | "nagad" | "card" | "cod";
 
 export type AdminProduct = Product & { hidden?: boolean; soldOut?: boolean; custom?: boolean };
 export type ShopAddon = Addon & { enabled: boolean; section?: SectionKey };
+export type ShopReview = Review & { hidden?: boolean };
 
 export type ShopContent = {
   announcement: string;
-  hero: { eyebrow: string; title: string; text: string; image: string };
+  hero: { eyebrow: string; title: string; text: string; image: string; primaryButton: string; secondaryButton: string };
   contact: { phone: string; whatsapp: string; email: string; address: string; hours: string };
 };
 
@@ -30,6 +33,9 @@ export type ShopData = {
   addons: ShopAddon[];
   delivery: DeliveryConfig;
   content: ShopContent;
+  /** Page words, photos and lists: home, product page, info pages, footer, occasions. */
+  site: SiteContent;
+  reviews: ShopReview[];
 };
 
 export const sectionInfo: Record<SectionKey, { label: string; types: ProductType[]; description: string }> = {
@@ -53,6 +59,8 @@ export const defaultShopData: ShopData = {
       title: "Fresh flowers, delivered today.",
       text: "Order by 2 pm and our florists hand-deliver it the same day.",
       image: "/images/hero-bouquet.jpg",
+      primaryButton: "Shop flowers",
+      secondaryButton: "Send today",
     },
     contact: {
       phone: "09612-345678",
@@ -62,6 +70,8 @@ export const defaultShopData: ShopData = {
       hours: "9 am – 10 pm, every day",
     },
   },
+  site: defaultSiteContent,
+  reviews: seedReviews,
 };
 
 const store = createStore<Partial<ShopData>>("phoolghor-shop-data", {});
@@ -85,6 +95,8 @@ function normalize(raw: Partial<ShopData>): ShopData {
       hero: { ...d.content.hero, ...raw.content?.hero },
       contact: { ...d.content.contact, ...raw.content?.contact },
     },
+    site: mergeContent(d.site, raw.site),
+    reviews: raw.reviews ?? d.reviews,
   };
   normalized.set(raw, value);
   return value;
@@ -124,7 +136,24 @@ export const findProduct = (slug: string, data: ShopData) => data.products.find(
 
 export const enabledTypes = (data: ShopData) => productTypes.filter((type) => isTypeEnabled(type.slug, data));
 
-export const enabledOccasions = (data: ShopData) => occasions.filter((occasion) => data.occasions[occasion.slug]);
+/** An occasion with the admin's label, intro and photo. */
+export const occasionFor = (slug: OccasionSlug, data: ShopData) => {
+  const base = occasions.find((occasion) => occasion.slug === slug)!;
+  return { ...base, ...data.site.occasions[slug] };
+};
+
+export const allOccasions = (data: ShopData) => occasions.map((occasion) => occasionFor(occasion.slug, data));
+
+export const enabledOccasions = (data: ShopData) => allOccasions(data).filter((occasion) => data.occasions[occasion.slug]);
+
+export const visibleReviews = (data: ShopData) => data.reviews.filter((review) => !review.hidden);
+
+/** Reviews for a product, topped up with other reviews so the section is never thin. */
+export function reviewsForProduct(slug: string, data: ShopData) {
+  const all = visibleReviews(data);
+  const own = all.filter((review) => review.product === slug);
+  return { own, shown: own.length >= 3 ? own : [...own, ...all.filter((review) => review.product !== slug)].slice(0, 4) };
+}
 
 export const enabledAddons = (data: ShopData) => data.addons.filter((addon) => addon.enabled && (!addon.section || data.sections[addon.section]));
 

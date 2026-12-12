@@ -39,4 +39,7 @@ export const TrashIcon = make(<path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13" />, "
 export const FilterIcon = make(<path d="M4 6h16M7 12h10M10 18h4" />, "FilterIcon");
 export const PinIcon = make(<><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11Z" /><circle cx="12" cy="10" r="2.3" /></>, "PinIcon");
 export const MailIcon = make(<><path d="M3.5 6h17v12h-17z" /><path d="m4 7 8 6 8-6" /></>, "MailIcon");
+export const HomeIcon = make(<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z" />, "HomeIcon");
+export const TagIcon = make(<><path d="M3.5 12.5V4h8.5l8.5 8.5-8.5 8.5z" /><circle cx="8" cy="8.5" r="1.3" /></>, "TagIcon");
+export const PageIcon = make(<><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4M9 12h6M9 16h6" /></>, "PageIcon");
 export const CalendarIcon = make(<><path d="M4 6h16v14H4zM4 10h16M8 3.5V7M16 3.5V7" /></>, "CalendarIcon");

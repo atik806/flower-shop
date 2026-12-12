@@ -183,6 +183,18 @@ export default function ProductForm({ product, onClose }: { product?: AdminProdu
           </Field>
         </div>
 
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Field label="Star rating" hint="0 to 5, e.g. 4.8">
+            <input type="number" min={0} max={5} step={0.1} value={draft.rating} onChange={(e) => set({ rating: Math.min(5, Math.max(0, Number(e.target.value) || 0)) })} className={inputClass} />
+          </Field>
+          <Field label="Number of ratings">
+            <input type="number" min={0} step={1} value={draft.reviewCount} onChange={(e) => set({ reviewCount: Math.max(0, Math.round(Number(e.target.value) || 0)) })} className={inputClass} />
+          </Field>
+          <Field label="Best-seller rank" hint="0–100. Higher shows first in Best sellers and Most popular.">
+            <input type="number" min={0} max={100} step={1} value={draft.popularity} onChange={(e) => set({ popularity: Math.min(100, Math.max(0, Math.round(Number(e.target.value) || 0))) })} className={inputClass} />
+          </Field>
+        </div>
+
         <Field label="Description">
           <textarea value={draft.description} onChange={(e) => set({ description: e.target.value })} rows={3} className={`${inputClass} resize-y`} />
         </Field>

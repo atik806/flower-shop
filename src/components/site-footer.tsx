@@ -26,6 +26,7 @@ export default function SiteFooter() {
   const data = useShopData();
   const columns = buildColumns(data);
   const { contact } = data.content;
+  const brand = data.site.brand;
   const payments = [
     ...(data.payments.bkash ? ["bKash"] : []),
     ...(data.payments.nagad ? ["Nagad"] : []),
@@ -40,7 +41,7 @@ export default function SiteFooter() {
             <Link href="/" aria-label="Phool Ghor home" className="inline-block">
               <BrandLogo variant="full" tone="onDark" sizes="200px" className="h-[132px] sm:h-[150px]" />
             </Link>
-            <p className="mt-3 max-w-[300px] text-sm leading-6 text-[#d5dcc6]">Hand-tied flowers, cakes and plants, delivered across Dhaka by our own riders since 2019.</p>
+            <p className="mt-3 max-w-[300px] text-sm leading-6 text-[#d5dcc6]">{brand.footerText}</p>
             <ul className="mt-6 space-y-2.5 text-sm text-[#d5dcc6]">
               {contact.phone && <li className="flex items-center gap-3"><PhoneIcon size={16} className="text-[#f4b6c2]" /> {contact.phone}{contact.hours && ` (${contact.hours})`}</li>}
               {contact.whatsapp && <li className="flex items-center gap-3"><ChatIcon size={16} className="text-[#f4b6c2]" /> WhatsApp {contact.whatsapp}</li>}
@@ -67,8 +68,8 @@ export default function SiteFooter() {
         </div>
         <div className="mt-14 grid gap-8 border-t border-white/15 pt-10 md:grid-cols-[1fr_auto] md:items-end">
           <div>
-            <p className="display-font text-2xl font-semibold">A little beauty, in your inbox.</p>
-            <p className="mt-2 text-sm text-[#d5dcc6]">Seasonal arrivals, care tips and early access to Valentine&apos;s and Eid collections.</p>
+            <p className="display-font text-2xl font-semibold">{brand.newsletterTitle}</p>
+            <p className="mt-2 text-sm text-[#d5dcc6]">{brand.newsletterText}</p>
             <NewsletterForm tone="dark" />
           </div>
           <div>
@@ -83,7 +84,7 @@ export default function SiteFooter() {
           </div>
         </div>
         <div className="mt-10 flex flex-col justify-between gap-3 border-t border-white/15 pt-6 text-xs text-[#a7b292] sm:flex-row">
-          <p>© 2026 Phool Ghor. A VibeFlow demo storefront. No real orders or payments.</p>
+          <p>{brand.copyright}</p>
           <p>Prices in BDT, VAT included.</p>
         </div>
       </div>

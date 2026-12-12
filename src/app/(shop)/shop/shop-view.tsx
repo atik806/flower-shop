@@ -5,9 +5,9 @@ import { useMemo, useState, useTransition } from "react";
 import { Dialog } from "@/components/dialog";
 import { CloseIcon, FilterIcon, SearchIcon } from "@/components/icons";
 import ProductCard from "@/components/product-card";
-import { colours, fromPrice, matchesQuery, occasions, productTypes, type Product } from "@/lib/catalog";
+import { colours, fromPrice, matchesQuery, productTypes, type OccasionSlug, type Product } from "@/lib/catalog";
 import { formatClock } from "@/lib/delivery";
-import { enabledOccasions, enabledTypes, isTypeEnabled, sectionForType, sectionInfo, useShopData, visibleProducts, type ShopData } from "@/lib/shop-data";
+import { enabledOccasions, enabledTypes, isTypeEnabled, sectionForType, sectionInfo, useShopData, visibleProducts, allOccasions, type ShopData } from "@/lib/shop-data";
 
 const sorts = [
   { id: "popular", label: "Most popular" },
@@ -143,6 +143,11 @@ export default function ShopView({ title, intro, lockedOccasion }: { title?: str
     [data, lockedOccasion],
   );
   const closedTypes = filters.type.filter((t) => !isTypeEnabled(t as Product["type"], data));
+  const liveOccasion = lockedOccasion ? allOccasions(data).find((o) => o.slug === (lockedOccasion as OccasionSlug)) : undefined;
+  if (liveOccasion) {
+    title = `${liveOccasion.label} flowers & gifts`;
+    intro = liveOccasion.intro;
+  }
   const occasionClosed = !!lockedOccasion && !data.occasions[lockedOccasion as Product["occasions"][number]];
   const results = useMemo(() => applyFilters(products, { ...filters, occasion: lockedOccasion ? [] : filters.occasion }), [products, filters, lockedOccasion]);
 
@@ -167,7 +172,7 @@ export default function ShopView({ title, intro, lockedOccasion }: { title?: str
 
   const activeLabels = [
     ...filters.type.map((v) => ({ label: productTypes.find((t) => t.slug === v)?.label ?? v, remove: () => toggle("type", v) })),
-    ...(lockedOccasion ? [] : filters.occasion.map((v) => ({ label: occasions.find((o) => o.slug === v)?.label ?? v, remove: () => toggle("occasion", v) }))),
+    ...(lockedOccasion ? [] : filters.occasion.map((v) => ({ label: allOccasions(data).find((o) => o.slug === v)?.label ?? v, remove: () => toggle("occasion", v) }))),
     ...filters.colour.map((v) => ({ label: colours.find((c) => c.slug === v)?.label ?? v, remove: () => toggle("colour", v) })),
     ...(filters.price ? [{ label: priceBands.find((b) => b.id === filters.price)?.label ?? "", remove: () => set({ price: "" }) }] : []),
     ...(filters.sameDay ? [{ label: "Same-day", remove: () => set({ sameDay: false }) }] : []),

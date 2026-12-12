@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import BrandLogo from "@/components/brand-logo";
 import { Dialog } from "@/components/dialog";
-import { ArrowRightIcon, BagIcon, ClockIcon, GiftIcon, MenuIcon, SearchIcon, TruckIcon, CloseIcon } from "@/components/icons";
+import { ArrowRightIcon, BagIcon, ClockIcon, GiftIcon, HomeIcon, MenuIcon, PageIcon, SearchIcon, StarIcon, TagIcon, TruckIcon, CloseIcon } from "@/components/icons";
 import { Toaster } from "@/components/overlays";
 import ThemeToggle from "@/components/theme-toggle";
 import { resetShopData, sectionInfo, useShopData, type SectionKey } from "@/lib/shop-data";
@@ -21,6 +21,10 @@ const nav = [
   { href: "/admin/sections", label: "Sections & payments", icon: GiftIcon },
   { href: "/admin/delivery", label: "Delivery & add-ons", icon: TruckIcon },
   { href: "/admin/content", label: "Store content", icon: MenuIcon },
+  { href: "/admin/home", label: "Home page", icon: HomeIcon },
+  { href: "/admin/product-page", label: "Product page", icon: TagIcon },
+  { href: "/admin/reviews", label: "Reviews", icon: StarIcon },
+  { href: "/admin/pages", label: "Info pages", icon: PageIcon },
 ];
 
 function LockScreen() {
@@ -115,7 +119,7 @@ function ResetDialog({ open, onClose }: { open: boolean; onClose: () => void }) 
     <Dialog open={open} onClose={onClose} label="Reset demo data" variant="top" className="rounded-lg p-6">
       <h2 className="display-font text-2xl font-bold text-ink">Reset demo data?</h2>
       <p className="mt-3 text-sm leading-6 text-muted">
-        Products, sections, delivery, add-ons and content go back to the original demo values, and the sample orders are recreated. Orders placed in this browser are kept. This can&apos;t be undone.
+        Products, sections, delivery, add-ons, reviews and all page content go back to the original demo values, and the sample orders are recreated. Orders placed in this browser are kept. This can&apos;t be undone.
       </p>
       <div className="mt-6 flex justify-end gap-2">
         <Button variant="ghost" onClick={onClose}>
@@ -181,20 +185,20 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
 
   return (
     <div className="min-h-screen bg-canvas text-ink">
-      <aside className="fixed inset-y-0 left-0 hidden w-[250px] border-r border-line bg-paper p-6 lg:block">
+      <aside className="fixed inset-y-0 left-0 hidden w-[250px] overflow-y-auto border-r border-line bg-paper p-6 lg:block">
         <Sidebar onReset={() => setResetOpen(true)} />
       </aside>
       <div className="lg:pl-[250px]">
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-line bg-paper/92 px-4 py-3 backdrop-blur sm:px-6">
+        <header className="sticky top-0 z-30 flex h-[60px] items-center justify-between gap-3 border-b border-line bg-paper/92 px-4 backdrop-blur sm:px-6">
           <div className="flex items-center gap-2">
             <button type="button" onClick={() => setMenuOpen(true)} aria-label="Open admin menu" className="rounded-full p-2 hover:bg-blush lg:hidden">
               <MenuIcon />
             </button>
-            <span className="rounded-full bg-sage px-3 py-1 text-[11px] font-bold text-sage-ink">Demo · saved in this browser</span>
+            <span className="whitespace-nowrap rounded-full bg-sage px-3 py-1 text-[11px] font-bold text-sage-ink">Demo<span className="hidden sm:inline"> · saved in this browser</span></span>
           </div>
           <div className="flex items-center gap-1">
             <ThemeToggle />
-            <Link href="/" target="_blank" className="flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-bold text-rose-ink hover:bg-blush">
+            <Link href="/" target="_blank" className="flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-2 text-xs font-bold text-rose-ink hover:bg-blush">
               View shop <ArrowRightIcon size={14} />
             </Link>
           </div>

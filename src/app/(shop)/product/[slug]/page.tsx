@@ -1,10 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Reveal } from "@/components/motion";
-import { Rating } from "@/components/product-card";
 import { fromPrice, getProduct, products } from "@/lib/catalog";
-import { reviewsFor, reviews as allReviews } from "@/lib/reviews";
-import { formatDate } from "@/lib/delivery";
+import ProductReviews from "./product-reviews";
 import ProductShell from "./product-shell";
 
 export function generateStaticParams() {
@@ -51,13 +48,13 @@ async function ProductContent({ params }: { params: PageProps<"/product/[slug]">
   if (!product) {
     return (
       <div className="mx-auto max-w-[1240px] px-5 pb-20 pt-6 lg:px-8">
-        <ProductShell slug={slug} />
+        <ProductShell slug={slug}>
+          <ProductReviews slug={slug} />
+        </ProductShell>
       </div>
     );
   }
 
-  const own = reviewsFor(slug);
-  const reviews = own.length >= 3 ? own : [...own, ...allReviews.filter((review) => review.product !== slug)].slice(0, 4);
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -81,34 +78,7 @@ async function ProductContent({ params }: { params: PageProps<"/product/[slug]">
       <div className="mx-auto max-w-[1240px] px-5 pb-20 pt-6 lg:px-8">
         <ProductShell slug={slug}>
 
-        <section id="reviews" aria-labelledby="reviews-heading" className="mt-24">
-          <Reveal className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-rose-ink">Reviews</p>
-              <h2 id="reviews-heading" className="display-font mt-2 text-3xl font-bold text-ink sm:text-4xl">{own.length > 0 ? "What customers say" : "Loved across Dhaka"}</h2>
-            </div>
-            <div className="text-right">
-              <p className="display-font text-4xl font-bold text-ink">{product.rating.toFixed(1)}</p>
-              <Rating value={product.rating} count={product.reviewCount} />
-            </div>
-          </Reveal>
-          <div className="mt-8 grid gap-5 md:grid-cols-2">
-            {reviews.map((review, index) => (
-              <Reveal key={review.id} delay={index * 80} className="rounded-lg border border-line bg-surface p-6">
-                <div className="flex items-center justify-between gap-3">
-                  <Rating value={review.rating} />
-                  <span className="text-xs text-subtle">{formatDate(review.date)}</span>
-                </div>
-                <p className="display-font mt-4 text-lg font-semibold text-ink">{review.title}</p>
-                <p className="mt-2 text-sm leading-6 text-muted">{review.body}</p>
-                <p className="mt-4 text-xs text-subtle">
-                  <span className="font-semibold text-ink">{review.name}</span> · {review.area} · {review.occasion}
-                  {review.product !== slug && ` · review of ${getProduct(review.product)?.name}`}
-                </p>
-              </Reveal>
-            ))}
-          </div>
-        </section>
+        <ProductReviews slug={slug} />
 
         </ProductShell>
       </div>

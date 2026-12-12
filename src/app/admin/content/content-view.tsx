@@ -3,7 +3,10 @@
 import Image from "next/image";
 import { useRef, useState } from "react";
 import { normalizeBdPhone } from "@/lib/delivery";
-import { saveShopData, useShopData, type ShopContent } from "@/lib/shop-data";
+import { allOccasions, saveShopData, useShopData, type ShopContent } from "@/lib/shop-data";
+import type { SiteContent } from "@/lib/site-content";
+import BrandLogo from "@/components/brand-logo";
+import { ImagePicker, TextArea, TextInput } from "../editor-kit";
 import { toast } from "@/lib/shop-state";
 import { resizeImage } from "../products/image-tools";
 import { Button, Card, Field, inputClass, PageHeader } from "../ui";
@@ -13,9 +16,17 @@ const heroChoices = ["/images/hero-bouquet.jpg", "/products/garden-party.jpg", "
 export default function ContentView() {
   const data = useShopData();
   const [draft, setDraft] = useState<ShopContent>(data.content);
+  const [brand, setBrand] = useState<SiteContent["brand"]>(data.site.brand);
+  const [occasionText, setOccasionText] = useState<SiteContent["occasions"]>(data.site.occasions);
+  const logoRef = useRef<HTMLInputElement>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const fileRef = useRef<HTMLInputElement>(null);
-  const dirty = JSON.stringify(draft) !== JSON.stringify(data.content);
+  const dirty =
+    JSON.stringify(draft) !== JSON.stringify(data.content) ||
+    JSON.stringify(brand) !== JSON.stringify(data.site.brand) ||
+    JSON.stringify(occasionText) !== JSON.stringify(data.site.occasions);
+  const setOccasion = (slug: keyof SiteContent["occasions"], patch: Partial<SiteContent["occasions"][typeof slug]>) =>
+    setOccasionText((current) => ({ ...current, [slug]: { ...current[slug], ...patch } }));
   const setHero = (patch: Partial<ShopContent["hero"]>) => setDraft((d) => ({ ...d, hero: { ...d.hero, ...patch } }));
   const setContact = (patch: Partial<ShopContent["contact"]>) => setDraft((d) => ({ ...d, contact: { ...d.contact, ...patch } }));
 
@@ -25,24 +36,32 @@ export default function ContentView() {
     if (draft.contact.phone && !/^[\d\s+()-]{6,}$/.test(draft.contact.phone)) e.phone = "Use digits, spaces and dashes only.";
     if (draft.contact.whatsapp && !normalizeBdPhone(draft.contact.whatsapp) && !/^\+\d[\d\s-]{7,}$/.test(draft.contact.whatsapp)) e.whatsapp = "Enter a BD mobile (01XXX XXXXXX) or an international number with +.";
     if (draft.contact.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(draft.contact.email)) e.email = "Enter a valid email address.";
+    if (Object.values(occasionText).some((o) => !o.label.trim())) e.occasions = "Every occasion needs a name.";
     setErrors(e);
     if (Object.keys(e).length) return;
-    if (!saveShopData({ content: draft })) {
+    if (!saveShopData({ content: draft, site: { ...data.site, brand, occasions: occasionText } })) {
       toast("Couldn't save", "Browser storage is full. Try a smaller hero photo.");
       return;
     }
-    toast("Store content saved", "The home page, header and contact details are updated.");
+    toast("Store content saved", "The logo, hero, footer, occasions and contact details are updated.");
   };
 
   return (
     <>
       <PageHeader
         title="Store content"
-        text="The words and photo customers see first, and how they can reach you."
+        text="Your logo, the home page hero, the footer, occasions and contact details."
         actions={
           <>
             {dirty && (
-              <Button variant="ghost" onClick={() => setDraft(data.content)}>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setDraft(data.content);
+                  setBrand(data.site.brand);
+                  setOccasionText(data.site.occasions);
+                }}
+              >
                 Discard
               </Button>
             )}
@@ -54,6 +73,48 @@ export default function ContentView() {
       />
 
       <div className="space-y-6">
+        <Card title="Logo" text="Shown in the header, menu, footer and admin. PNG with a transparent background works best.">
+          <div className="flex flex-wrap items-center gap-5">
+            <div className="flex h-24 items-center rounded-md border border-line bg-paper px-5">
+              {brand.logo ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={brand.logo} alt="New logo" className="h-16 w-auto object-contain" />
+              ) : (
+                <BrandLogo className="h-16" />
+              )}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="ghost" onClick={() => logoRef.current?.click()}>
+                Upload new logo
+              </Button>
+              {brand.logo && (
+                <Button variant="danger" onClick={() => setBrand({ ...brand, logo: "" })}>
+                  Use the Phool Ghor logo
+                </Button>
+              )}
+            </div>
+            <input
+              ref={logoRef}
+              type="file"
+              accept="image/png,image/webp,image/svg+xml,image/jpeg"
+              hidden
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (!file) return;
+                if (file.size > 600_000) {
+                  toast("Logo too large", "Use an image under 600 KB.");
+                  return;
+                }
+                // Keep PNG/SVG transparency: store the file as-is instead of converting to JPEG.
+                const reader = new FileReader();
+                reader.onload = () => setBrand((b) => ({ ...b, logo: String(reader.result) }));
+                reader.readAsDataURL(file);
+              }}
+            />
+          </div>
+        </Card>
+
         <Card title="Announcement bar" text="Shown at the top of every page, next to the same-day countdown. Leave empty to hide it.">
           <input value={draft.announcement} onChange={(e) => setDraft({ ...draft, announcement: e.target.value })} maxLength={90} className={inputClass} aria-label="Announcement" />
         </Card>
@@ -77,6 +138,12 @@ export default function ContentView() {
             </Field>
             <Field label="Short intro" className="sm:col-span-2">
               <input value={draft.hero.text} onChange={(e) => setHero({ text: e.target.value })} maxLength={120} className={inputClass} />
+            </Field>
+            <Field label="Main button">
+              <input value={draft.hero.primaryButton} onChange={(e) => setHero({ primaryButton: e.target.value })} maxLength={24} className={inputClass} />
+            </Field>
+            <Field label="Second link">
+              <input value={draft.hero.secondaryButton} onChange={(e) => setHero({ secondaryButton: e.target.value })} maxLength={24} className={inputClass} />
             </Field>
           </div>
           <p className="mt-5 text-[11px] font-bold uppercase tracking-[0.12em] text-muted">Photo</p>
@@ -111,6 +178,33 @@ export default function ContentView() {
                 e.target.value = "";
               }}
             />
+          </div>
+        </Card>
+
+        <Card title="Occasions" text="Names, page intros and tile photos. Turn occasions on or off in Sections & payments.">
+          {errors.occasions && <p className="mb-3 text-xs font-semibold text-rose-ink">{errors.occasions}</p>}
+          <div className="space-y-4">
+            {allOccasions(data).map(({ slug }) => (
+              <details key={slug} className="rounded-md border border-line bg-paper p-4">
+                <summary className="cursor-pointer text-sm font-semibold text-ink">
+                  {occasionText[slug].label || "Unnamed"} <span className="font-normal text-subtle">/occasions/{slug}</span>
+                </summary>
+                <div className="mt-4 space-y-3">
+                  <TextInput label="Name" value={occasionText[slug].label} max={30} onChange={(label) => setOccasion(slug, { label })} />
+                  <TextArea label="Intro on the occasion page" rows={2} max={240} value={occasionText[slug].intro} onChange={(intro) => setOccasion(slug, { intro })} />
+                  <ImagePicker label="Tile photo" value={occasionText[slug].image} maxSize={900} onChange={(image) => setOccasion(slug, { image })} />
+                </div>
+              </details>
+            ))}
+          </div>
+        </Card>
+
+        <Card title="Footer" text="The text in the green footer on every page.">
+          <div className="space-y-4">
+            <TextArea label="About text under the logo" rows={2} max={200} value={brand.footerText} onChange={(footerText) => setBrand({ ...brand, footerText })} />
+            <TextInput label="Newsletter heading" max={60} value={brand.newsletterTitle} onChange={(newsletterTitle) => setBrand({ ...brand, newsletterTitle })} />
+            <TextInput label="Newsletter text" max={160} value={brand.newsletterText} onChange={(newsletterText) => setBrand({ ...brand, newsletterText })} />
+            <TextInput label="Copyright line" max={140} value={brand.copyright} onChange={(copyright) => setBrand({ ...brand, copyright })} />
           </div>
         </Card>
 

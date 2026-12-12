@@ -7,8 +7,8 @@ import { Reveal } from "@/components/motion";
 import ProductCard, { Rating } from "@/components/product-card";
 import { formatPrice } from "@/lib/addons";
 import { formatClock } from "@/lib/delivery";
-import { enabledOccasions, useShopData, visibleProducts, type ShopData } from "@/lib/shop-data";
-import { reviews } from "@/lib/reviews";
+import { enabledOccasions, useShopData, visibleProducts, visibleReviews, type ShopData } from "@/lib/shop-data";
+import { fillTokens } from "@/lib/site-content";
 
 function payText(data: ShopData) {
   const names = [
@@ -20,15 +20,6 @@ function payText(data: ShopData) {
   return names.length > 1 ? `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}` : (names[0] ?? "Call us to order");
 }
 
-const steps = (data: ShopData) => [
-  {
-    n: "01",
-    title: "Choose and personalise",
-    text: `Pick a bouquet, a size and extras like ${data.sections.cakesGifts ? "cake or chocolates" : "a glass vase"}. Write your message and we hand-write it on our card.`,
-  },
-  { n: "02", title: "We arrange it fresh", text: "A florist hand-ties your order that morning with stems from our studio cold room. We send you a photo before it leaves." },
-  { n: "03", title: "Delivered with care", text: "Our own riders call ahead, carry flowers upright in cooled boxes and hand them over in your chosen slot." },
-];
 
 export default function HomeView() {
   const data = useShopData();
@@ -39,15 +30,16 @@ export default function HomeView() {
   const plants = listed.filter((p) => p.type === "plants").slice(0, 4);
   const { hero } = data.content;
   const cutoff = formatClock(data.delivery.cutoffMinutes);
-  const promises = [
-    { icon: TruckIcon, title: "Same-day delivery", text: `Order by ${cutoff}, anywhere in Dhaka city` },
-    { icon: CameraIcon, title: "Photo before delivery", text: "See your flowers before they leave" },
-    { icon: ShieldIcon, title: "7-day freshness promise", text: "Wilting early? We replace it, free" },
-    { icon: GiftIcon, title: "Pay your way", text: payText(data) },
-  ];
+  const home = data.site.home;
+  const reviews = visibleReviews(data);
+  const promiseIcons = [TruckIcon, CameraIcon, ShieldIcon, GiftIcon];
+  const promises = home.promises.map((item, index) => ({
+    icon: promiseIcons[index % promiseIcons.length],
+    title: item.title,
+    text: fillTokens(item.text, { cutoff, payments: payText(data) }),
+  }));
   const zones = data.delivery.zones;
   const slotCount = data.delivery.slots.filter((slot) => slot.enabled).length;
-  const midnight = data.delivery.slots.some((slot) => slot.id === "midnight" && slot.enabled);
   return (
     <>
       {/* Hero */}
@@ -72,10 +64,10 @@ export default function HomeView() {
             </p>
             <div className="animate-rise mt-8 flex flex-wrap items-center gap-5" style={{ animationDelay: "300ms" }}>
               <Link href="/shop" className="press group flex items-center gap-2 bg-rose px-7 py-4 text-xs font-bold uppercase tracking-[0.14em] text-white shadow-[0_12px_30px_rgba(0,0,0,0.25)] hover:bg-rose-dark">
-                Shop flowers <ArrowRightIcon size={16} className="transition-transform group-hover:translate-x-1" />
+                {hero.primaryButton || "Shop flowers"} <ArrowRightIcon size={16} className="transition-transform group-hover:translate-x-1" />
               </Link>
               <Link href="/shop?sameDay=1" className="link-grow pb-1 text-xs font-bold uppercase tracking-[0.14em] text-white">
-                Send today
+                {hero.secondaryButton || "Send today"}
               </Link>
             </div>
           </div>
@@ -86,7 +78,7 @@ export default function HomeView() {
       <section aria-label="Our promises" className="border-y border-line bg-paper">
         <ul className="mx-auto grid max-w-[1240px] grid-cols-2 gap-x-5 gap-y-7 px-5 py-8 sm:gap-x-0 lg:grid-cols-4 lg:px-8">
           {promises.map(({ icon: Icon, title, text }, index) => (
-            <Reveal as="li" key={title} delay={index * 90} className="flex flex-col items-start gap-2.5 sm:flex-row sm:gap-3 sm:pr-4">
+            <Reveal as="li" key={index} delay={index * 90} className="flex flex-col items-start gap-2.5 sm:flex-row sm:gap-3 sm:pr-4">
               <span className="flex h-10 w-10 shrink-0 sm:h-11 sm:w-11 items-center justify-center rounded-full bg-blush text-rose-ink">
                 <Icon size={20} />
               </span>
@@ -103,8 +95,8 @@ export default function HomeView() {
       <section className="mx-auto max-w-[1240px] px-5 py-20 lg:px-8">
         <Reveal className="flex items-end justify-between gap-4">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-rose-ink">Shop by occasion</p>
-            <h2 className="display-font mt-2 text-3xl font-bold tracking-[-0.03em] text-ink sm:text-4xl">What are we celebrating?</h2>
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-rose-ink">{home.occasions.eyebrow}</p>
+            <h2 className="display-font mt-2 text-3xl font-bold tracking-[-0.03em] text-ink sm:text-4xl">{home.occasions.title}</h2>
           </div>
           <Link href="/shop" className="link-grow hidden text-xs font-bold uppercase tracking-widest text-rose-ink sm:block">All flowers →</Link>
         </Reveal>
@@ -131,8 +123,8 @@ export default function HomeView() {
         <div className="mx-auto max-w-[1240px] px-5 lg:px-8">
           <Reveal className="flex items-end justify-between gap-4">
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-rose-ink">Best sellers</p>
-              <h2 className="display-font mt-2 text-3xl font-bold tracking-[-0.03em] text-ink sm:text-4xl">Dhaka&apos;s favourites</h2>
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-rose-ink">{home.bestSellers.eyebrow}</p>
+              <h2 className="display-font mt-2 text-3xl font-bold tracking-[-0.03em] text-ink sm:text-4xl">{home.bestSellers.title}</h2>
             </div>
             <Link href="/shop?sort=popular" className="link-grow hidden text-xs font-bold uppercase tracking-widest text-rose-ink sm:block">Shop all →</Link>
           </Reveal>
@@ -151,15 +143,15 @@ export default function HomeView() {
       <section className="mx-auto max-w-[1240px] px-5 py-20 lg:px-8">
         <div className="grid overflow-hidden rounded-lg bg-bark lg:grid-cols-2">
           <Reveal className="relative min-h-[320px] lg:min-h-[480px]">
-            <Image src="/products/birthday-roses-cake.jpg" alt="Red roses with a birthday cake" fill sizes="(min-width: 1024px) 620px, 100vw" className="object-cover" />
+            <Image src={home.combo.image} alt="" fill sizes="(min-width: 1024px) 620px, 100vw" className="object-cover" />
           </Reveal>
           <Reveal delay={150} className="flex flex-col justify-center p-8 text-[#fbf6ea] sm:p-12 lg:p-16">
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#f4b6c2]">Flowers &amp; cake</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#f4b6c2]">{home.combo.eyebrow}</p>
             <h2 className="display-font mt-3 text-4xl font-bold leading-tight sm:text-5xl">
-              Make it a <em className="font-normal text-[#f4b6c2]">celebration.</em>
+              {home.combo.title} <em className="font-normal text-[#f4b6c2]">{home.combo.highlight}</em>
             </h2>
             <p className="mt-5 max-w-[420px] text-sm leading-7 text-[#d5dcc6]">
-              Pair any bouquet with a cake baked that morning by our partner bakery, your message piped on top. Add candles, balloons or a teddy in one click.
+              {home.combo.text}
             </p>
             <ul className="mt-7 space-y-3">
               {combos.map((combo) => (
@@ -184,9 +176,9 @@ export default function HomeView() {
         <Reveal className="flex items-end justify-between gap-4">
           <div>
             <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-sage-ink">
-              <TruckIcon size={14} /> Arrives today
+              <TruckIcon size={14} /> {home.sameDay.eyebrow}
             </p>
-            <h2 className="display-font mt-2 text-3xl font-bold tracking-[-0.03em] text-ink sm:text-4xl">Same-day picks</h2>
+            <h2 className="display-font mt-2 text-3xl font-bold tracking-[-0.03em] text-ink sm:text-4xl">{home.sameDay.title}</h2>
           </div>
           <Link href="/shop?sameDay=1" className="link-grow hidden text-xs font-bold uppercase tracking-widest text-rose-ink sm:block">See all same-day →</Link>
         </Reveal>
@@ -206,9 +198,9 @@ export default function HomeView() {
           <Reveal className="flex items-end justify-between gap-4">
             <div>
               <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-sage-ink">
-                <LeafIcon size={14} /> Gifts that keep growing
+                <LeafIcon size={14} /> {home.plants.eyebrow}
               </p>
-              <h2 className="display-font mt-2 text-3xl font-bold tracking-[-0.03em] text-ink sm:text-4xl">Plants</h2>
+              <h2 className="display-font mt-2 text-3xl font-bold tracking-[-0.03em] text-ink sm:text-4xl">{home.plants.title}</h2>
             </div>
             <Link href="/shop?type=plants" className="link-grow hidden text-xs font-bold uppercase tracking-widest text-rose-ink sm:block">All plants →</Link>
           </Reveal>
@@ -226,18 +218,18 @@ export default function HomeView() {
       <section id="how-it-works" className="border-t border-line bg-paper py-20">
         <div className="mx-auto grid max-w-[1240px] gap-12 px-5 lg:grid-cols-[0.8fr_1.2fr] lg:px-8">
           <Reveal>
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-rose-ink">How it works</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-rose-ink">{home.how.eyebrow}</p>
             <h2 className="display-font mt-3 max-w-[400px] text-4xl font-bold leading-[1.05] tracking-[-0.04em] text-ink sm:text-5xl">
-              Good flowers.
+              {home.how.title}
               <br />
-              <em className="font-normal text-rose-ink">No guesswork.</em>
+              <em className="font-normal text-rose-ink">{home.how.highlight}</em>
             </h2>
-            <p className="mt-5 max-w-[360px] text-sm leading-7 text-muted">Every Phool Ghor order is made by a florist, checked by a second pair of eyes and photographed before it leaves the studio.</p>
+            <p className="mt-5 max-w-[360px] text-sm leading-7 text-muted">{home.how.text}</p>
           </Reveal>
           <div className="grid gap-8 sm:grid-cols-3">
-            {steps(data).map((step, index) => (
-              <Reveal key={step.n} delay={index * 120} className="border-t border-line pt-6">
-                <span className="display-font text-4xl text-rose-ink">{step.n}</span>
+            {home.how.steps.map((step, index) => (
+              <Reveal key={index} delay={index * 120} className="border-t border-line pt-6">
+                <span className="display-font text-4xl text-rose-ink">{String(index + 1).padStart(2, "0")}</span>
                 <h3 className="mt-4 font-bold text-ink">{step.title}</h3>
                 <p className="mt-3 text-sm leading-6 text-muted">{step.text}</p>
               </Reveal>
@@ -247,14 +239,15 @@ export default function HomeView() {
       </section>
 
       {/* Reviews */}
+      {reviews.length > 0 && (
       <section className="overflow-hidden bg-blush-soft py-20">
         <div className="mx-auto max-w-[1240px] px-5 lg:px-8">
           <Reveal className="flex flex-wrap items-end justify-between gap-6">
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-rose-ink">Kind words</p>
-              <h2 className="display-font mt-2 text-3xl font-bold tracking-[-0.03em] text-ink sm:text-4xl">Rated 4.9 by Dhaka</h2>
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-rose-ink">{home.reviews.eyebrow}</p>
+              <h2 className="display-font mt-2 text-3xl font-bold tracking-[-0.03em] text-ink sm:text-4xl">{home.reviews.title}</h2>
             </div>
-            <Rating value={4.9} count={2417} size={16} />
+            <Rating value={home.reviews.rating} count={home.reviews.count} size={16} />
           </Reveal>
         </div>
         <div className="hide-scrollbar mt-10 motion-reduce:overflow-x-auto motion-reduce:px-5">
@@ -274,14 +267,15 @@ export default function HomeView() {
         </div>
         </div>
       </section>
+      )}
 
       {/* Delivery areas */}
       <section className="mx-auto max-w-[1240px] px-5 py-20 lg:px-8">
         <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr]">
           <Reveal>
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-rose-ink">Where we deliver</p>
-            <h2 className="display-font mt-2 text-3xl font-bold tracking-[-0.03em] text-ink sm:text-4xl">All across Dhaka, by our own riders</h2>
-            <p className="mt-4 max-w-[420px] text-sm leading-7 text-muted">{slotCount} delivery slots a day{midnight ? ", including a midnight surprise slot" : ""}. Sending from abroad? Pay by card and we&apos;ll keep you posted on WhatsApp.</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-rose-ink">{home.areas.eyebrow}</p>
+            <h2 className="display-font mt-2 text-3xl font-bold tracking-[-0.03em] text-ink sm:text-4xl">{home.areas.title}</h2>
+            <p className="mt-4 max-w-[420px] text-sm leading-7 text-muted">{fillTokens(home.areas.text, { slots: String(slotCount) })}</p>
             <Link href="/delivery" className="link-grow mt-6 inline-block text-xs font-bold uppercase tracking-widest text-rose-ink">Delivery information →</Link>
           </Reveal>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -308,12 +302,12 @@ export default function HomeView() {
           <div className="flex items-start gap-4">
             <LeafIcon size={32} className="shrink-0 text-sage-ink" />
             <div>
-              <h2 className="display-font text-2xl font-bold text-sage-ink sm:text-3xl">Never miss a birthday again</h2>
-              <p className="mt-1 text-sm text-sage-muted">Save important dates and we&apos;ll remind you a few days before.</p>
+              <h2 className="display-font text-2xl font-bold text-sage-ink sm:text-3xl">{home.reminder.title}</h2>
+              <p className="mt-1 text-sm text-sage-muted">{home.reminder.text}</p>
             </div>
           </div>
           <Link href="/account#reminders" className="press shrink-0 border border-sage-ink px-6 py-3.5 text-xs font-bold uppercase tracking-[0.14em] text-sage-ink hover:bg-sage-ink hover:text-sage">
-            Set a reminder
+            {home.reminder.button}
           </Link>
         </Reveal>
       </section>
