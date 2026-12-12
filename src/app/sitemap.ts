@@ -1,7 +1,8 @@
 import type { MetadataRoute } from "next";
+import { siteUrl } from "@/lib/site-url";
 import { occasions, products } from "@/lib/catalog";
 
-const BASE = "http://localhost:3101";
+const BASE = siteUrl;
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const pages = ["", "/shop", "/delivery", "/care", "/faq", "/contact", "/about", "/track"];
