@@ -5,7 +5,8 @@ import { PlusIcon, TrashIcon } from "@/components/icons";
 import { formatClock, type DeliveryConfig, type Zone } from "@/lib/delivery";
 import { saveShopData, sectionInfo, useShopData, type ShopAddon } from "@/lib/shop-data";
 import { toast } from "@/lib/shop-state";
-import { Button, Card, Field, inputClass, PageHeader, Switch } from "../ui";
+import { EditorHeader } from "../editor-kit";
+import { Button, Card, Field, inputClass, Switch } from "../ui";
 
 const toTime = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 const fromTime = (value: string) => {
@@ -43,35 +44,27 @@ export default function DeliveryView() {
   const save = () => {
     const e = validate();
     setErrors(e);
-    if (e.length) return;
+    if (e.length) {
+      toast("Not saved yet", e[0]);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
     saveShopData({ delivery: { ...cfg, zones: cfg.zones.map((z) => ({ ...z, label: z.label.trim() })) }, addons });
     toast("Delivery settings saved", `Cut-off ${formatClock(cfg.cutoffMinutes)} · checkout and product pages updated.`);
   };
 
   return (
     <>
-      <PageHeader
+      <EditorHeader
         title="Delivery & add-ons"
         text="Zones, fees, time slots and the same-day cut-off, plus the extras customers can add."
-        actions={
-          <>
-            {dirty && (
-              <Button
-                variant="ghost"
-                onClick={() => {
-                  setCfg(data.delivery);
-                  setAddons(data.addons);
-                  setErrors([]);
-                }}
-              >
-                Discard
-              </Button>
-            )}
-            <Button onClick={save} disabled={!dirty}>
-              Save changes
-            </Button>
-          </>
-        }
+        dirty={dirty}
+        onSave={save}
+        onDiscard={() => {
+          setCfg(data.delivery);
+          setAddons(data.addons);
+          setErrors([]);
+        }}
       />
 
       {errors.length > 0 && (
