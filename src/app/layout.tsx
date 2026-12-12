@@ -9,7 +9,7 @@ const body = DM_Sans({ subsets: ["latin"], variable: "--font-body", display: "sw
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: { default: "Phool Ghor | Same-day flower delivery in Dhaka", template: "%s | Phool Ghor" },
-  description: "Hand-tied bouquets, flower & cake combos and plants, delivered the same day across Dhaka. Order by 2 pm. Pay with bKash, Nagad, card or cash on delivery.",
+  description: "Hand-tied bouquets, roses, orchids and plants, delivered the same day across Dhaka. Order by 2 pm. Pay with bKash, Nagad, card or cash on delivery.",
   openGraph: { type: "website", siteName: "Phool Ghor", images: ["/images/hero-bouquet.jpg"] },
 };
 

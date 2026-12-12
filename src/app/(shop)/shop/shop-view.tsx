@@ -29,7 +29,8 @@ function readFilters(params: URLSearchParams): Filters {
   const list = (key: string) => params.get(key)?.split(",").filter(Boolean) ?? [];
   return {
     q: params.get("q") ?? params.get("search") ?? "",
-    type: list("type"),
+    // Ignore types that no longer exist (e.g. old "combos" links), so they show all flowers.
+    type: list("type").filter((t) => productTypes.some((item) => item.slug === t)),
     occasion: list("occasion"),
     colour: list("colour"),
     price: params.get("price") ?? "",
@@ -147,7 +148,7 @@ export default function ShopView({ title, intro, lockedOccasion }: { title?: str
   const closedTypes = filters.type.filter((t) => !isTypeEnabled(t as Product["type"], data));
   const liveOccasion = lockedOccasion ? allOccasions(data).find((o) => o.slug === (lockedOccasion as OccasionSlug)) : undefined;
   if (liveOccasion) {
-    title = `${liveOccasion.label} flowers & gifts`;
+    title = `${liveOccasion.label} flowers`;
     intro = liveOccasion.intro;
   }
   const occasionClosed = !!lockedOccasion && !data.occasions[lockedOccasion as Product["occasions"][number]];
@@ -187,8 +188,8 @@ export default function ShopView({ title, intro, lockedOccasion }: { title?: str
       <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
         <div className="animate-rise" style={{ animationDuration: "700ms" }}>
           <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-rose-ink">{lockedOccasion ? "Occasion" : "The collection"}</p>
-          <h1 className="display-font mt-2 text-4xl font-bold tracking-[-0.03em] text-ink sm:text-5xl">{title ?? typeHeading?.label ?? (filters.q ? `Results for “${filters.q}”` : "All flowers & gifts")}</h1>
-          <p className="mt-3 max-w-[520px] text-sm leading-6 text-muted">{intro ?? typeHeading?.blurb ?? "Hand-tied bouquets, flower & cake combos and plants, delivered across Dhaka."}</p>
+          <h1 className="display-font mt-2 text-4xl font-bold tracking-[-0.03em] text-ink sm:text-5xl">{title ?? typeHeading?.label ?? (filters.q ? `Results for “${filters.q}”` : "All flowers")}</h1>
+          <p className="mt-3 max-w-[520px] text-sm leading-6 text-muted">{intro ?? typeHeading?.blurb ?? "Hand-tied bouquets and plants, delivered across Dhaka."}</p>
         </div>
         <form
           role="search"
@@ -199,7 +200,7 @@ export default function ShopView({ title, intro, lockedOccasion }: { title?: str
           className="flex w-full items-center gap-3 border-b border-line-strong pb-2 md:max-w-[320px]"
         >
           <SearchIcon size={18} className="text-rose-ink" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} onBlur={() => query.trim() !== filters.q && set({ q: query.trim() })} aria-label="Search the collection" placeholder="Search roses, orchids, cake…" className="w-full bg-transparent text-sm text-ink outline-none" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} onBlur={() => query.trim() !== filters.q && set({ q: query.trim() })} aria-label="Search the collection" placeholder="Search roses, orchids, lilies…" className="w-full bg-transparent text-sm text-ink outline-none" />
           {filters.q && (
             <button type="button" aria-label="Clear search" onClick={() => { setQuery(""); set({ q: "" }); }} className="text-muted hover:text-rose-ink">
               <CloseIcon size={16} />

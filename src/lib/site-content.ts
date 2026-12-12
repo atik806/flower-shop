@@ -17,7 +17,7 @@ export type SiteContent = {
     promises: TextItem[];
     occasions: Heading;
     bestSellers: Heading;
-    combo: Heading & { highlight: string; text: string; image: string };
+    celebration: Heading & { highlight: string; text: string; image: string };
     sameDay: Heading;
     plants: Heading;
     how: Heading & { highlight: string; text: string; steps: TextItem[] };
@@ -45,7 +45,7 @@ export type SiteContent = {
 export const defaultSiteContent: SiteContent = {
   brand: {
     logo: "",
-    footerText: "Hand-tied flowers, cakes and plants, delivered across Dhaka by our own riders since 2019.",
+    footerText: "Hand-tied flowers and plants, delivered across Dhaka by our own riders since 2019.",
     newsletterTitle: "A little beauty, in your inbox.",
     newsletterText: "Seasonal arrivals, care tips and early access to Valentine's and Eid collections.",
     copyright: "© 2026 Phool Ghor. A VibeFlow demo storefront. No real orders or payments.",
@@ -59,12 +59,12 @@ export const defaultSiteContent: SiteContent = {
     ],
     occasions: { eyebrow: "Shop by occasion", title: "What are we celebrating?" },
     bestSellers: { eyebrow: "Best sellers", title: "Dhaka's favourites" },
-    combo: {
-      eyebrow: "Flowers & cake",
+    celebration: {
+      eyebrow: "Celebration flowers",
       title: "Make it a",
       highlight: "celebration.",
-      text: "Pair any bouquet with a cake baked that morning by our partner bakery, your message piped on top. Add candles, balloons or a teddy in one click.",
-      image: "/products/birthday-roses-cake.jpg",
+      text: "Birthdays, anniversaries and big news deserve our grandest hand-tied arrangements. Add balloons, a teddy or a glass vase in one click.",
+      image: "/products/grand-celebration.jpg",
     },
     sameDay: { eyebrow: "Arrives today", title: "Same-day picks" },
     plants: { eyebrow: "Gifts that keep growing", title: "Plants" },
@@ -74,7 +74,7 @@ export const defaultSiteContent: SiteContent = {
       highlight: "No guesswork.",
       text: "Every Phool Ghor order is made by a florist, checked by a second pair of eyes and photographed before it leaves the studio.",
       steps: [
-        { title: "Choose and personalise", text: "Pick a bouquet, a size and extras like cake or chocolates. Write your message and we hand-write it on our card." },
+        { title: "Choose and personalise", text: "Pick a bouquet, a size and extras like a vase or chocolates. Write your message and we hand-write it on our card." },
         { title: "We arrange it fresh", text: "A florist hand-ties your order that morning with stems from our studio cold room. We send you a photo before it leaves." },
         { title: "Delivered with care", text: "Our own riders call ahead, carry flowers upright in cooled boxes and hand them over in your chosen slot." },
       ],

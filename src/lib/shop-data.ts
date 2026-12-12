@@ -13,7 +13,7 @@ import { reviews as seedReviews, type Review } from "@/lib/reviews";
 import { defaultSiteContent, mergeContent, type SiteContent } from "@/lib/site-content";
 import { createStore } from "@/lib/store";
 
-export type SectionKey = "cakesGifts" | "plants";
+export type SectionKey = "plants";
 export type PaymentMethod = "bkash" | "nagad" | "card" | "cod";
 
 export type AdminProduct = Product & { hidden?: boolean; soldOut?: boolean; custom?: boolean };
@@ -41,18 +41,38 @@ export type ShopData = {
 };
 
 export const sectionInfo: Record<SectionKey, { label: string; types: ProductType[]; description: string }> = {
-  cakesGifts: { label: "Cakes & gifts", types: ["combos"], description: "Flower & cake combos, the Cakes & gifts menu, and the cake, chocolate, teddy and balloon add-ons." },
   plants: { label: "Plants", types: ["plants"], description: "Indoor plants, the Plants menu link and the plants filter." },
 };
 
-const giftAddons = new Set(["chocolate-cake-half", "chocolates", "teddy", "balloons"]);
+// Phool Ghor is flowers only: cake combos and the cake add-on were removed. Browsers that saved
+// shop data before then still hold them, so they are dropped when the data is read.
+const removedProducts = new Set(["birthday-roses-cake", "anniversary-cake-roses", "ammu-chocolate-combo"]);
+const removedAddons = new Set(["chocolate-cake-half"]);
+const removedImages = /\/products\/(birthday-roses-cake|anniversary-cake-roses|chocolate-cake)\.jpg$/;
+const isRemovedProduct = (product: { slug: string; type: string }) => removedProducts.has(product.slug) || product.type === "combos";
+
+// Old default wording that mentioned cakes, swapped for the new defaults when found in saved data.
+const replacedText: Record<string, string> = {
+  "Hand-tied flowers, cakes and plants, delivered across Dhaka by our own riders since 2019.": "Hand-tied flowers and plants, delivered across Dhaka by our own riders since 2019.",
+  "Pick a bouquet, a size and extras like cake or chocolates. Write your message and we hand-write it on our card.": "Pick a bouquet, a size and extras like a vase or chocolates. Write your message and we hand-write it on our card.",
+  "Bright bouquets and flower-and-cake combos to make their day. Add a cake, balloons or a teddy at checkout.": "Bright, happy bouquets to make their day. Add balloons or a teddy at checkout.",
+  "Celebrate the years together with roses, lilies and something sweet. Midnight delivery available.": "Celebrate the years together with roses, lilies and orchids. Midnight delivery available.",
+};
+
+/** Drop saved paths to the removed cake photos (so the default photo shows) and update old cake wording. */
+function dropRemovedImages(value: unknown): unknown {
+  if (typeof value === "string") return removedImages.test(value) ? undefined : (replacedText[value] ?? value);
+  if (Array.isArray(value)) return value.map(dropRemovedImages).filter((item) => item !== undefined);
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, dropRemovedImages(item)]).filter(([, item]) => item !== undefined));
+  return value;
+}
 
 export const defaultShopData: ShopData = {
-  sections: { cakesGifts: true, plants: true },
+  sections: { plants: true },
   occasions: Object.fromEntries(occasions.map((o) => [o.slug, true])) as Record<OccasionSlug, boolean>,
   payments: { bkash: true, nagad: true, card: true, cod: true },
   products: seedProducts,
-  addons: seedAddons.map((addon) => ({ ...addon, enabled: true, section: giftAddons.has(addon.id) ? "cakesGifts" : undefined })),
+  addons: seedAddons.map((addon) => ({ ...addon, enabled: true })),
   delivery: defaultDelivery,
   content: {
     announcement: "Free delivery in Dhaka city on orders over ৳5,000",
@@ -86,20 +106,21 @@ function normalize(raw: Partial<ShopData>): ShopData {
   if (hit) return hit;
   const d = defaultShopData;
   const value: ShopData = {
-    sections: { ...d.sections, ...raw.sections },
+    sections: { plants: raw.sections?.plants ?? d.sections.plants },
     occasions: { ...d.occasions, ...raw.occasions },
     payments: { ...d.payments, ...raw.payments },
-    products: raw.products ?? d.products,
-    addons: raw.addons ?? d.addons,
+    products: (raw.products ?? d.products).filter((product) => !isRemovedProduct(product)),
+    // `section` was "cakesGifts" for gift extras; that switch is gone, so they follow their own toggle.
+    addons: (raw.addons ?? d.addons).filter((addon) => !removedAddons.has(addon.id)).map(({ section, ...addon }) => (section === "plants" ? { ...addon, section } : addon)),
     delivery: { ...d.delivery, ...raw.delivery },
     content: {
       ...d.content,
       ...raw.content,
-      hero: { ...d.content.hero, ...raw.content?.hero },
+      hero: { ...d.content.hero, ...(dropRemovedImages(raw.content?.hero) as Partial<ShopContent["hero"]> | undefined) },
       contact: { ...d.content.contact, ...raw.content?.contact },
     },
-    site: mergeContent(d.site, raw.site),
-    reviews: raw.reviews ?? d.reviews,
+    site: mergeContent(d.site, dropRemovedImages(raw.site)),
+    reviews: (raw.reviews ?? d.reviews).filter((review) => !removedProducts.has(review.product)),
     offers: raw.offers ?? d.offers,
   };
   normalized.set(raw, value);
