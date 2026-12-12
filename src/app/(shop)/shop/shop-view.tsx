@@ -5,7 +5,8 @@ import { useMemo, useState, useTransition } from "react";
 import { Dialog } from "@/components/dialog";
 import { CloseIcon, FilterIcon, SearchIcon } from "@/components/icons";
 import ProductCard from "@/components/product-card";
-import { colours, fromPrice, matchesQuery, productTypes, type OccasionSlug, type Product } from "@/lib/catalog";
+import { fromPricing, type Offer } from "@/lib/offers";
+import { colours, matchesQuery, productTypes, type OccasionSlug, type Product } from "@/lib/catalog";
 import { formatClock } from "@/lib/delivery";
 import { enabledOccasions, enabledTypes, isTypeEnabled, sectionForType, sectionInfo, useShopData, visibleProducts, allOccasions, type ShopData } from "@/lib/shop-data";
 
@@ -37,7 +38,8 @@ function readFilters(params: URLSearchParams): Filters {
   };
 }
 
-function applyFilters(all: Product[], f: Filters) {
+function applyFilters(all: Product[], f: Filters, offers: Offer[]) {
+  const fromPrice = (p: Product) => fromPricing(p, offers).price;
   const band = priceBands.find((b) => b.id === f.price);
   const result = all.filter(
     (p) =>
@@ -149,7 +151,7 @@ export default function ShopView({ title, intro, lockedOccasion }: { title?: str
     intro = liveOccasion.intro;
   }
   const occasionClosed = !!lockedOccasion && !data.occasions[lockedOccasion as Product["occasions"][number]];
-  const results = useMemo(() => applyFilters(products, { ...filters, occasion: lockedOccasion ? [] : filters.occasion }), [products, filters, lockedOccasion]);
+  const results = useMemo(() => applyFilters(products, { ...filters, occasion: lockedOccasion ? [] : filters.occasion }, data.offers), [products, filters, lockedOccasion, data.offers]);
 
   const write = (next: Filters) => {
     const sp = new URLSearchParams();

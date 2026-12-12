@@ -10,8 +10,10 @@ import { flyToBasket } from "@/components/motion";
 import { Rating, WishlistButton } from "@/components/product-card";
 import { formatPrice } from "@/lib/addons";
 import { typeLabel, type Size } from "@/lib/catalog";
-import { formatClock } from "@/lib/delivery";
-import { enabledAddons, findProduct, useShopData } from "@/lib/shop-data";
+import { formatClock, formatDate } from "@/lib/delivery";
+import PriceTag from "@/components/price-tag";
+import { offerText } from "@/lib/offers";
+import { enabledAddons, findProduct, sizePricing, useShopData } from "@/lib/shop-data";
 import { addToCart, cartOpenStore, deliveryStore, linePrice, toast } from "@/lib/shop-state";
 
 const MESSAGE_LIMIT = 200;
@@ -31,6 +33,7 @@ export default function ProductDetail({ slug }: { slug: string }) {
   const delivery = deliveryStore.use();
 
   const size = product.sizes.find((item) => item.id === sizeId) ?? product.sizes[0];
+  const pricing = sizePricing(product, size.id, data);
   const shopAddons = enabledAddons(data);
   const availableAddons = product.type === "combos" ? shopAddons.filter((addon) => !addon.id.startsWith("chocolate-cake")) : shopAddons;
   // Drop extras the admin switched off since they were picked.
@@ -125,6 +128,20 @@ export default function ProductDetail({ slug }: { slug: string }) {
             </span>
           )}
         </div>
+        <div className="mt-5" aria-live="polite">
+          <PriceTag pricing={pricing} size="lg" />
+          {pricing.offer && (
+            <p className="mt-1 text-xs font-semibold text-sale">
+              {pricing.offer.name ? `${pricing.offer.name}: ` : ""}
+              {offerText(pricing.offer)}
+              {pricing.offer.endDate && ` until ${formatDate(pricing.offer.endDate, "long")}`}
+            </p>
+          )}
+          <p className={`mt-2 flex items-center gap-2 text-sm font-semibold ${soldOut ? "text-sale" : "text-sage-ink"}`}>
+            <span className={`h-2 w-2 rounded-full ${soldOut ? "bg-sale" : "bg-sage-ink"}`} aria-hidden="true" />
+            {soldOut ? "Sold out" : "In stock"}
+          </p>
+        </div>
         <p className="mt-5 text-[15px] leading-7 text-muted">{product.description}</p>
 
         <section aria-labelledby="size-heading" className="mt-8">
@@ -144,7 +161,15 @@ export default function ProductDetail({ slug }: { slug: string }) {
                   {option.id === "deluxe" && page.popularLabel.trim() && <span className="absolute -top-2.5 left-3 rounded-full bg-rose px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">{page.popularLabel}</span>}
                   <span className="block text-sm font-bold text-ink">{option.label}</span>
                   <span className="mt-0.5 block text-[11px] leading-4 text-subtle">{option.detail}</span>
-                  <span className="mt-2 block text-sm font-semibold text-rose-ink">{formatPrice(option.price)}</span>
+                  {(() => {
+                    const p = sizePricing(product, option.id, data);
+                    return (
+                      <span className="mt-2 block text-sm font-semibold text-rose-ink">
+                        {formatPrice(p.price)}
+                        {p.saving > 0 && <span className="ml-1.5 text-[11px] font-normal text-subtle line-through">{formatPrice(p.original)}</span>}
+                      </span>
+                    );
+                  })()}
                 </button>
               );
             })}
@@ -221,6 +246,7 @@ export default function ProductDetail({ slug }: { slug: string }) {
               <p key={total} className="animate-tick display-font text-3xl font-bold text-ink">
                 {formatPrice(total)}
               </p>
+              {pricing.saving > 0 && <p className="text-[11px] font-bold text-sale">You save {formatPrice(pricing.saving)}</p>}
             </div>
             <p className="text-right text-[11px] leading-4 text-subtle">
               Delivery from {formatPrice(minFee)}

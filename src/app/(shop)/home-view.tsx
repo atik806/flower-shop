@@ -7,7 +7,7 @@ import { Reveal } from "@/components/motion";
 import ProductCard, { Rating } from "@/components/product-card";
 import { formatPrice } from "@/lib/addons";
 import { formatClock } from "@/lib/delivery";
-import { enabledOccasions, useShopData, visibleProducts, visibleReviews, type ShopData } from "@/lib/shop-data";
+import { enabledOccasions, fromPricingOf, useShopData, visibleProducts, visibleReviews, type ShopData } from "@/lib/shop-data";
 import { fillTokens } from "@/lib/site-content";
 
 function payText(data: ShopData) {
@@ -159,7 +159,7 @@ export default function HomeView() {
                   <Link href={`/product/${combo.slug}`} className="group flex items-center justify-between gap-4 border-b border-white/15 pb-3 text-sm">
                     <span className="display-font min-w-0 text-lg leading-snug">{combo.name}</span>
                     <span className="flex shrink-0 items-center gap-2 whitespace-nowrap text-[#f4b6c2]">
-                      from {formatPrice(combo.sizes[0].price)} <ArrowRightIcon size={14} className="transition-transform group-hover:translate-x-1" />
+                      from {formatPrice(fromPricingOf(combo, data).price)} <ArrowRightIcon size={14} className="transition-transform group-hover:translate-x-1" />
                     </span>
                   </Link>
                 </li>

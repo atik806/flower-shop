@@ -5,8 +5,9 @@ import Link from "next/link";
 import { ViewTransition } from "react";
 import { HeartIcon, StarIcon, TruckIcon } from "@/components/icons";
 import { formatPrice } from "@/lib/addons";
-import { fromPrice } from "@/lib/catalog";
-import type { AdminProduct } from "@/lib/shop-data";
+import PriceTag from "@/components/price-tag";
+import { bestSavingPercent } from "@/lib/offers";
+import { fromPricingOf, useShopData, type AdminProduct } from "@/lib/shop-data";
 import { toast, toggleWishlist, wishlistStore } from "@/lib/shop-state";
 
 export function Rating({ value, count, size = 13 }: { value: number; count?: number; size?: number }) {
@@ -46,9 +47,12 @@ export function WishlistButton({ slug, name, className = "" }: { slug: string; n
 
 export default function ProductCard({ product, priority = false }: { product: AdminProduct; priority?: boolean }) {
   const [main, hover] = product.images;
+  const data = useShopData();
+  const pricing = fromPricingOf(product, data);
+  const percent = bestSavingPercent(product, data.offers);
   return (
     <article className="group relative">
-      <Link href={`/product/${product.slug}`} className="block" aria-label={`${product.name}, from ${formatPrice(fromPrice(product))}`}>
+      <Link href={`/product/${product.slug}`} className="block" aria-label={`${product.name}, from ${formatPrice(pricing.price)}${pricing.saving ? `, was ${formatPrice(pricing.original)}` : ""}`}>
         <div className="relative aspect-[4/5] overflow-hidden rounded-md bg-cream shadow-[0_10px_30px_rgba(70,50,40,0.07)]">
           <ViewTransition name={`product-${product.slug}`} share="morph" default="none">
             <Image
@@ -68,8 +72,15 @@ export default function ProductCard({ product, priority = false }: { product: Ad
               <span className="rounded-full bg-ink px-4 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-paper">Sold out</span>
             </span>
           )}
-          {product.badge && (
-            <span className="absolute left-3 top-3 rounded-full bg-white/92 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#8f4253] shadow-sm">{product.badge}</span>
+          {(product.badge || percent > 0) && (
+            <span className="absolute left-3 top-3 flex flex-col items-start gap-1.5 whitespace-nowrap">
+              {percent > 0 && !product.soldOut && (
+                <span className="rounded-full bg-[#c62f2f] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.08em] text-white shadow-sm">
+                  {pricing.offer?.name && <span className="hidden sm:inline">{pricing.offer.name} · </span>}−{percent}%
+                </span>
+              )}
+              {product.badge && <span className="rounded-full bg-white/92 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#8f4253] shadow-sm">{product.badge}</span>}
+            </span>
           )}
           <span className="absolute inset-x-3 bottom-3 flex translate-y-0 items-center justify-center gap-2 bg-white/95 py-3 text-[11px] font-bold uppercase tracking-[0.14em] text-[#4a3b36] opacity-100 shadow-sm transition duration-300 md:translate-y-3 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100 md:group-focus-within:translate-y-0 md:group-focus-within:opacity-100">
             {product.soldOut ? "See details" : <>Choose &amp; send</>}
@@ -79,7 +90,7 @@ export default function ProductCard({ product, priority = false }: { product: Ad
           <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
             <h3 className="display-font text-[18px] font-semibold leading-tight text-ink">{product.name}</h3>
             <p className="shrink-0 text-sm text-muted">
-              from <span className="font-bold text-ink">{formatPrice(fromPrice(product))}</span>
+              from <PriceTag pricing={pricing} size="sm" showSave={false} />
             </p>
           </div>
           <p className="mt-1 text-xs text-subtle">{product.tagline}</p>

@@ -42,4 +42,5 @@ export const MailIcon = make(<><path d="M3.5 6h17v12h-17z" /><path d="m4 7 8 6 8
 export const HomeIcon = make(<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z" />, "HomeIcon");
 export const TagIcon = make(<><path d="M3.5 12.5V4h8.5l8.5 8.5-8.5 8.5z" /><circle cx="8" cy="8.5" r="1.3" /></>, "TagIcon");
 export const PageIcon = make(<><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4M9 12h6M9 16h6" /></>, "PageIcon");
+export const PercentIcon = make(<><path d="M18 6 6 18" /><circle cx="7.5" cy="7.5" r="2.2" /><circle cx="16.5" cy="16.5" r="2.2" /></>, "PercentIcon");
 export const CalendarIcon = make(<><path d="M4 6h16v14H4zM4 10h16M8 3.5V7M16 3.5V7" /></>, "CalendarIcon");

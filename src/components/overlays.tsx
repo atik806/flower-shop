@@ -6,7 +6,7 @@ import { Dialog } from "@/components/dialog";
 import { BagIcon, CloseIcon, MinusIcon, PlusIcon, TrashIcon } from "@/components/icons";
 import { formatPrice } from "@/lib/addons";
 import { findAddon, findProduct, useShopData, visibleProducts } from "@/lib/shop-data";
-import { cartCount, cartOpenStore, cartStore, cartSubtotal, lineProblem, linePrice, removeLine, toastStore, updateLine, type CartLine } from "@/lib/shop-state";
+import { cartCount, cartOpenStore, cartSavings, cartStore, cartSubtotal, lineProblem, linePrice, removeLine, toastStore, updateLine, type CartLine } from "@/lib/shop-state";
 
 export function QtyStepper({ line, compact = false }: { line: CartLine; compact?: boolean }) {
   const size = compact ? "h-8 w-8" : "h-10 w-10";
@@ -92,6 +92,7 @@ function CartDrawer() {
   const close = () => cartOpenStore.set(false);
   const data = useShopData();
   const subtotal = cartSubtotal(lines, data);
+  const savings = cartSavings(lines, data);
   const upsell = visibleProducts(data)
     .filter((p) => p.type === "combos" && !p.soldOut && !lines.some((l) => l.slug === p.slug))
     .slice(0, 2);
@@ -154,6 +155,7 @@ function CartDrawer() {
                 {formatPrice(subtotal)}
               </strong>
             </div>
+            {savings > 0 && <p className="mt-1 text-right text-xs font-bold text-sale">Offer savings: {formatPrice(savings)}</p>}
             <p className="mt-1 text-xs text-subtle">Delivery date, time and fees are set at checkout.</p>
             <div className="mt-4 grid grid-cols-2 gap-3">
               <Link href="/cart" onClick={close} className="press border border-line-strong py-3.5 text-center text-xs font-bold uppercase tracking-[0.12em] text-ink hover:border-rose-ink hover:text-rose-ink">

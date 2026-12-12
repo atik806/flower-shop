@@ -1,7 +1,7 @@
 "use client";
 
 import { type Size } from "@/lib/catalog";
-import { findAddon, findProduct, getShopData, unavailableReason, type ShopData } from "@/lib/shop-data";
+import { findAddon, findProduct, getShopData, sizePricing, unavailableReason, type ShopData } from "@/lib/shop-data";
 import { createStore } from "@/lib/store";
 
 export type CartLine = {
@@ -63,10 +63,17 @@ export function toast(title: string, body?: string) {
 
 export function linePrice(line: Pick<CartLine, "slug" | "sizeId" | "addons">, data: ShopData = getShopData()) {
   const product = findProduct(line.slug, data);
-  const size = product?.sizes.find((item) => item.id === line.sizeId) ?? product?.sizes[0];
   const addonTotal = line.addons.reduce((sum, id) => sum + (findAddon(id, data)?.price ?? 0), 0);
-  return (size?.price ?? 0) + addonTotal;
+  return (product ? sizePricing(product, line.sizeId, data).price : 0) + addonTotal;
 }
+
+/** Taka saved on one unit of a line by a live offer. */
+export function lineSaving(line: Pick<CartLine, "slug" | "sizeId">, data: ShopData = getShopData()) {
+  const product = findProduct(line.slug, data);
+  return product ? sizePricing(product, line.sizeId, data).saving : 0;
+}
+
+export const cartSavings = (lines: CartLine[], data: ShopData = getShopData()) => lines.reduce((sum, line) => sum + lineSaving(line, data) * line.qty, 0);
 
 export const cartCount = (lines: CartLine[]) => lines.reduce((sum, line) => sum + line.qty, 0);
 export const cartSubtotal = (lines: CartLine[], data: ShopData = getShopData()) => lines.reduce((sum, line) => sum + linePrice(line, data) * line.qty, 0);

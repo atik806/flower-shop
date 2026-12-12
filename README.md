@@ -44,6 +44,7 @@ Open `/admin` and enter the demo passcode **`phoolghor-admin`**. This lock is fo
 | Overview | Today's orders and sales, open orders, orders by status, best sellers, sold-out and hidden products |
 | Orders | Search and filter orders, open one to see the items, card message and address, and move it through Placed → Arranging → Out for delivery → Delivered. The customer's `/order` and `/track` pages follow along |
 | Products | Add, edit, hide or mark sold out. You can change names, sizes and prices, photos (from the library or uploaded), occasions, colours, badges, star rating, number of ratings and best-seller rank. Products you added can be deleted |
+| Offers | Put products on sale: a percentage or taka amount off, for all products, product types or chosen products, with optional start and end dates and an on/off switch. The shop shows the sale price, the old price crossed out, "Save ৳…" and a tag on the product photo. The basket and checkout show the savings. A demo "Rose week" offer (20% off roses) is included |
 | Sections & payments | Switch **Cakes & gifts** and **Plants** on or off, along with their menu items, products, filters and gift extras. Also show or hide occasions, and turn payment methods on or off |
 | Delivery & add-ons | Same-day cut-off, notice time, free-delivery threshold, zones (areas, fee, cash on delivery) and time slots, plus add-on names, prices and on/off |
 | Store content | Logo upload, announcement bar, home hero (text, photo, buttons), occasion names, intros and photos, footer text and contact details |

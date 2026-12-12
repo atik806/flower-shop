@@ -8,6 +8,7 @@ import { useMemo } from "react";
 import { addons as seedAddons, type Addon } from "@/lib/addons";
 import { matchesQuery, occasions, products as seedProducts, productTypes, type OccasionSlug, type Product, type ProductType } from "@/lib/catalog";
 import { defaultDelivery, type DeliveryConfig } from "@/lib/delivery";
+import { defaultOffers, fromPricing, priceSize, type Offer } from "@/lib/offers";
 import { reviews as seedReviews, type Review } from "@/lib/reviews";
 import { defaultSiteContent, mergeContent, type SiteContent } from "@/lib/site-content";
 import { createStore } from "@/lib/store";
@@ -36,6 +37,7 @@ export type ShopData = {
   /** Page words, photos and lists: home, product page, info pages, footer, occasions. */
   site: SiteContent;
   reviews: ShopReview[];
+  offers: Offer[];
 };
 
 export const sectionInfo: Record<SectionKey, { label: string; types: ProductType[]; description: string }> = {
@@ -72,6 +74,7 @@ export const defaultShopData: ShopData = {
   },
   site: defaultSiteContent,
   reviews: seedReviews,
+  offers: defaultOffers,
 };
 
 const store = createStore<Partial<ShopData>>("phoolghor-shop-data", {});
@@ -97,6 +100,7 @@ function normalize(raw: Partial<ShopData>): ShopData {
     },
     site: mergeContent(d.site, raw.site),
     reviews: raw.reviews ?? d.reviews,
+    offers: raw.offers ?? d.offers,
   };
   normalized.set(raw, value);
   return value;
@@ -145,6 +149,15 @@ export const occasionFor = (slug: OccasionSlug, data: ShopData) => {
 export const allOccasions = (data: ShopData) => occasions.map((occasion) => occasionFor(occasion.slug, data));
 
 export const enabledOccasions = (data: ShopData) => allOccasions(data).filter((occasion) => data.occasions[occasion.slug]);
+
+/** Price of one size after the best live offer. */
+export const sizePricing = (product: AdminProduct, sizeId: string, data: ShopData) => {
+  const size = product.sizes.find((item) => item.id === sizeId) ?? product.sizes[0];
+  return priceSize(product, size, data.offers);
+};
+
+/** Lowest price after offers, for "from ৳…". */
+export const fromPricingOf = (product: AdminProduct, data: ShopData) => fromPricing(product, data.offers);
 
 export const visibleReviews = (data: ShopData) => data.reviews.filter((review) => !review.hidden);
 

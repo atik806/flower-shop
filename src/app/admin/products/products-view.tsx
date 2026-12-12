@@ -4,8 +4,8 @@ import Image from "next/image";
 import { useMemo, useState } from "react";
 import { Dialog } from "@/components/dialog";
 import { PlusIcon, SearchIcon } from "@/components/icons";
-import { fromPrice, matchesQuery, productTypes, typeLabel } from "@/lib/catalog";
-import { isTypeEnabled, sectionForType, sectionInfo, setProductFlags, useShopData, type AdminProduct } from "@/lib/shop-data";
+import { matchesQuery, productTypes, typeLabel } from "@/lib/catalog";
+import { fromPricingOf, isTypeEnabled, sectionForType, sectionInfo, setProductFlags, useShopData, type AdminProduct } from "@/lib/shop-data";
 import { toast } from "@/lib/shop-state";
 import { Button, Card, inputClass, money, PageHeader, Switch } from "../ui";
 import ProductForm from "./product-form";
@@ -86,7 +86,7 @@ export default function ProductsView() {
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-semibold text-ink hover:text-rose-ink">{product.name}</span>
                     <span className="block truncate text-xs text-subtle">
-                      {typeLabel(product.type)} · from {money(fromPrice(product))}
+                      {typeLabel(product.type)} · from {money(fromPricingOf(product, data).price)}{fromPricingOf(product, data).saving > 0 && <span className="font-semibold text-sale"> · on offer (was {money(fromPricingOf(product, data).original)})</span>}
                       {product.custom && " · added by you"}
                     </span>
                     <span className="mt-1 flex flex-wrap gap-1">

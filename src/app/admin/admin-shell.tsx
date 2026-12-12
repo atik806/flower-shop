@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import BrandLogo from "@/components/brand-logo";
 import { Dialog } from "@/components/dialog";
-import { ArrowRightIcon, BagIcon, ClockIcon, GiftIcon, HomeIcon, MenuIcon, PageIcon, SearchIcon, StarIcon, TagIcon, TruckIcon, CloseIcon } from "@/components/icons";
+import { ArrowRightIcon, BagIcon, ClockIcon, GiftIcon, HomeIcon, MenuIcon, PageIcon, PercentIcon, SearchIcon, StarIcon, TagIcon, TruckIcon, CloseIcon } from "@/components/icons";
 import { Toaster } from "@/components/overlays";
 import ThemeToggle from "@/components/theme-toggle";
 import { resetShopData, sectionInfo, useShopData, type SectionKey } from "@/lib/shop-data";
@@ -18,6 +18,7 @@ const nav = [
   { href: "/admin", label: "Overview", icon: ClockIcon },
   { href: "/admin/orders", label: "Orders", icon: BagIcon },
   { href: "/admin/products", label: "Products", icon: SearchIcon },
+  { href: "/admin/offers", label: "Offers", icon: PercentIcon },
   { href: "/admin/sections", label: "Sections & payments", icon: GiftIcon },
   { href: "/admin/delivery", label: "Delivery & add-ons", icon: TruckIcon },
   { href: "/admin/content", label: "Store content", icon: MenuIcon },
@@ -119,7 +120,7 @@ function ResetDialog({ open, onClose }: { open: boolean; onClose: () => void }) 
     <Dialog open={open} onClose={onClose} label="Reset demo data" variant="top" className="rounded-lg p-6">
       <h2 className="display-font text-2xl font-bold text-ink">Reset demo data?</h2>
       <p className="mt-3 text-sm leading-6 text-muted">
-        Products, sections, delivery, add-ons, reviews and all page content go back to the original demo values, and the sample orders are recreated. Orders placed in this browser are kept. This can&apos;t be undone.
+        Products, offers, sections, delivery, add-ons, reviews and all page content go back to the original demo values, and the sample orders are recreated. Orders placed in this browser are kept. This can&apos;t be undone.
       </p>
       <div className="mt-6 flex justify-end gap-2">
         <Button variant="ghost" onClick={onClose}>
