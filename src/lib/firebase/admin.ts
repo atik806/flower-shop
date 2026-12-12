@@ -1,6 +1,5 @@
 import "server-only";
 import { cert, getApp, getApps, initializeApp, type App } from "firebase-admin/app";
-import { getAuth } from "firebase-admin/auth";
 import { getFirestore, type Firestore } from "firebase-admin/firestore";
 
 /** Server-side Firebase. FIREBASE_SERVICE_ACCOUNT holds the service-account JSON, base64-encoded. */
@@ -28,4 +27,3 @@ export const adminDb = () => {
   }
   return shared.__phoolghorDb;
 };
-export const adminAuth = () => getAuth(app());
