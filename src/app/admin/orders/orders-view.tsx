@@ -181,7 +181,7 @@ function OrderDetail({ order, now, onClose }: { order: Order; now: number; onClo
               {order.sender.anonymous && <span className="ml-2 rounded bg-cream px-1.5 py-0.5 text-[10px] font-bold text-subtle">Anonymous</span>}
             </p>
             <p className="text-sm text-muted">{order.sender.phone}</p>
-            <p className="text-sm text-muted">{order.sender.email}</p>
+            {order.sender.email && <p className="text-sm text-muted">{order.sender.email}</p>}
           </div>
         </section>
 

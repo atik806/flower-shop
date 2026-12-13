@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import DeliveryPicker from "@/components/delivery-picker";
 import Turnstile, { turnstileSiteKey } from "@/components/turnstile";
-import { BagIcon, CheckIcon, GoogleIcon, ShieldIcon, TicketIcon } from "@/components/icons";
+import { BagIcon, GoogleIcon, TicketIcon } from "@/components/icons";
 import { formatPrice } from "@/lib/addons";
 import { deliveryFee, formatDate, getSlot, normalizeBdPhone, relativeDayLabel, zoneForArea } from "@/lib/delivery";
 import { signInWithGoogle, useAuth, type SavedAddress } from "@/lib/auth";
@@ -39,10 +39,10 @@ const paymentMethods = [
 type Sender = Order["sender"];
 type Errors = Record<string, string>;
 
-function Field({ label, error, children, hint }: { label: string; error?: string; hint?: string; children: React.ReactNode }) {
+function Field({ label, error, children, hint, className = "" }: { label: string; error?: string; hint?: string; children: React.ReactNode; className?: string }) {
   return (
-    <label className="block">
-      <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">{label}</span>
+    <label className={`block min-w-0 ${className}`}>
+      <span className="text-xs font-semibold text-muted">{label}</span>
       {children}
       {error ? <span data-field-error className="animate-drop mt-1.5 block text-xs font-semibold text-rose-ink">{error}</span> : hint ? <span className="mt-1.5 block text-[11px] text-subtle">{hint}</span> : null}
     </label>
@@ -50,22 +50,9 @@ function Field({ label, error, children, hint }: { label: string; error?: string
 }
 
 const inputClass = (error?: string) =>
-  `mt-2 w-full rounded-md border bg-surface px-4 py-3 text-sm text-ink outline-none transition focus:border-rose-ink ${error ? "border-rose-ink" : "border-line"}`;
+  `mt-1.5 w-full rounded-md border bg-surface px-3.5 py-2.5 text-sm text-ink outline-none transition focus:border-rose-ink ${error ? "border-rose-ink" : "border-line"}`;
 
 type AppliedCoupon = { code: string; discount: number; description: string };
-
-function SignInPrompt() {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface px-5 py-4">
-      <p className="text-sm text-muted">
-        <strong className="text-ink">Ordering often?</strong> Sign in to save your addresses and get member coupons. It&apos;s optional.
-      </p>
-      <button type="button" onClick={() => void signInWithGoogle()} className="press flex items-center gap-2 rounded-full border border-line bg-paper px-4 py-2 text-xs font-bold text-ink hover:border-rose-ink">
-        <GoogleIcon size={16} /> Sign in with Google
-      </button>
-    </div>
-  );
-}
 
 function AddressPicker({ addresses, onPick }: { addresses: SavedAddress[]; onPick: (address: SavedAddress) => void }) {
   return (
@@ -172,6 +159,7 @@ export default function CheckoutView({ onlinePayments }: { onlinePayments: boole
   const [placeError, setPlaceError] = useState("");
   const [coupon, setCoupon] = useState<AppliedCoupon | null>(null);
   const [saveAddress, setSaveAddress] = useState(false);
+  const [pickingTime, setPickingTime] = useState(false);
   const [addressLabel, setAddressLabel] = useState("");
   const topRef = useRef<HTMLDivElement>(null);
   const { user, profile } = useAuth();
@@ -255,11 +243,11 @@ export default function CheckoutView({ onlinePayments }: { onlinePayments: boole
       if (recipient.name.trim().length < 2) e.rName = "Enter the recipient's name.";
       if (!normalizeBdPhone(recipient.phone)) e.rPhone = "Enter a valid Bangladeshi mobile number, e.g. 01712 345678.";
       if (!recipient.area) e.area = "Choose the delivery area.";
-      if (recipient.address.trim().length < 8) e.address = "Enter the full address: house, road and block or sector.";
+      if (recipient.address.trim().length < 8) e.address = "Enter the full address: house, road, block.";
       if (zone?.id === "outer" && delivery.slot === "midnight") e.delivery = "Midnight delivery is available in Dhaka city only.";
       if (sender.name.trim().length < 2) e.sName = "Enter your name.";
       if (!normalizeBdPhone(sender.phone) && !/^\+\d{8,15}$/.test(sender.phone.replace(/[\s-]/g, ""))) e.sPhone = "Enter a mobile number (BD or international with +country code).";
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(sender.email.trim())) e.email = "Enter a valid email for your receipt.";
+      if (sender.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(sender.email.trim())) e.email = "Check your email address.";
     }
     if (index === 1) {
       if (methods.length === 0) e.payment = "Online ordering is paused. Please call us to order.";
@@ -271,6 +259,7 @@ export default function CheckoutView({ onlinePayments }: { onlinePayments: boole
 
   // Show the problems on their step and scroll to the first one (the first step is a long form).
   const showErrors = (e: Errors, index: number) => {
+    if (e.delivery) setPickingTime(true);
     setErrors(e);
     setStep(index);
     window.setTimeout(() => {
@@ -343,38 +332,25 @@ export default function CheckoutView({ onlinePayments }: { onlinePayments: boole
   const slot = getSlot(delivery.slot ?? undefined, cfg);
 
   return (
-    <div ref={topRef} className="mx-auto max-w-[1160px] scroll-mt-32 px-5 pb-20 pt-10 lg:px-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-rose-ink">Secure checkout</p>
-          <h1 className="display-font mt-2 text-4xl font-bold tracking-[-0.03em] text-ink sm:text-5xl">Almost there.</h1>
-        </div>
-        <p className="flex items-center gap-2 text-xs text-subtle"><ShieldIcon size={16} className="text-sage-ink" /> {onlinePayments ? "Payments are handled securely by SSLCommerz." : "Pay in cash when your flowers arrive."}</p>
+    <div ref={topRef} className="mx-auto max-w-[1100px] scroll-mt-32 px-5 pb-16 pt-8 lg:px-8">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+        <h1 className="display-font text-3xl font-bold tracking-[-0.02em] text-ink">Checkout</h1>
+        <p className="text-xs font-semibold text-subtle" aria-label="Checkout steps">
+          {steps.map((label, index) => (
+            <span key={label} aria-current={index === step ? "step" : undefined} className={index === step ? "text-rose-ink" : ""}>
+              {index > 0 && <span className="mx-2 text-line-strong">→</span>}
+              {index < step ? (
+                <button type="button" onClick={() => go(index)} className="underline-offset-4 hover:underline">{index + 1}. {label}</button>
+              ) : (
+                `${index + 1}. ${label}`
+              )}
+            </span>
+          ))}
+        </p>
       </div>
 
-      {/* Progress */}
-      <ol className="relative mx-auto mt-10 grid max-w-md grid-cols-2" aria-label="Checkout steps">
-        <div className="absolute left-1/4 right-1/4 top-4 h-0.5 bg-line" aria-hidden="true">
-          <div className="h-full bg-rose transition-[width] duration-700 ease-out" style={{ width: `${(step / (steps.length - 1)) * 100}%` }} />
-        </div>
-        {steps.map((label, index) => (
-          <li key={label} className="relative flex flex-col items-center gap-2">
-            <button
-              type="button"
-              onClick={() => index < step && go(index)}
-              disabled={index > step}
-              aria-current={index === step ? "step" : undefined}
-              className={`flex h-8 w-8 items-center justify-center rounded-full border-2 text-xs font-bold transition duration-500 ${index < step ? "border-rose bg-rose text-white" : index === step ? "scale-110 border-rose bg-paper text-rose-ink" : "border-line bg-paper text-subtle"}`}
-            >
-              {index < step ? <CheckIcon size={15} /> : index + 1}
-            </button>
-            <span className={`text-[11px] font-semibold sm:text-xs ${index <= step ? "text-ink" : "text-subtle"}`}>{label}</span>
-          </li>
-        ))}
-      </ol>
-
       {problemCount > 0 && (
-        <div role="alert" className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-rose-ink/30 bg-blush-soft px-5 py-4 text-sm text-ink">
+        <div role="alert" className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-rose-ink/30 bg-blush-soft px-4 py-3 text-sm text-ink">
           <span>
             {problemCount === 1 ? "One item" : `${problemCount} items`} in your basket can&apos;t be ordered right now. Remove {problemCount === 1 ? "it" : "them"} to continue.
           </span>
@@ -382,93 +358,109 @@ export default function CheckoutView({ onlinePayments }: { onlinePayments: boole
         </div>
       )}
 
-      <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_380px]">
+      <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_360px]">
         <div className="-mx-1 overflow-x-clip px-1">
-          <div key={step} style={{ animation: `${direction === 1 ? "step-in-right" : "step-in-left"} 420ms cubic-bezier(0.2,0.8,0.2,1) both` }}>
+          <div key={step} style={{ animation: `${direction === 1 ? "step-in-right" : "step-in-left"} 360ms cubic-bezier(0.2,0.8,0.2,1) both` }}>
             {step === 0 && (
-              <div className="space-y-8">
-                {user === null && <SignInPrompt />}
+              <div className="space-y-7">
+                {user === null && (
+                  <p className="text-xs text-subtle">
+                    Ordered before?{" "}
+                    <button type="button" onClick={() => void signInWithGoogle()} className="inline-flex items-center gap-1 font-semibold text-ink underline underline-offset-4 hover:text-rose-ink">
+                      <GoogleIcon size={13} /> Sign in
+                    </button>{" "}
+                    to use saved addresses. Optional.
+                  </p>
+                )}
+
                 <section>
-                  <h2 className="display-font text-2xl font-bold text-ink">When should it arrive?</h2>
-                  <div className="mt-4">
-                    <DeliveryPicker allSameDay={allSameDay} error={errors.delivery} />
-                  </div>
-                </section>
-                <section className="space-y-5">
-                  <h2 className="display-font text-2xl font-bold text-ink">Who is it for?</h2>
-                  {profile && profile.addresses.length > 0 && (
-                    <AddressPicker addresses={profile.addresses} onPick={({ name, phone, area, address, landmark }) => setRecipient({ name, phone, area, address, landmark })} />
+                  <h2 className="text-sm font-bold text-ink">Delivery time</h2>
+                  {delivery.date && delivery.slot && !pickingTime ? (
+                    <div className="mt-2 flex items-center justify-between gap-3 rounded-md border border-line bg-surface px-4 py-2.5 text-sm">
+                      <span className="text-ink">
+                        <span className="font-semibold">{relativeDayLabel(delivery.date)}, {formatDate(delivery.date)}</span>
+                        <span className="text-muted"> · {slot?.label.replace("Midnight surprise · ", "Midnight · ")}</span>
+                      </span>
+                      <button type="button" onClick={() => setPickingTime(true)} className="shrink-0 text-xs font-semibold text-rose-ink underline-offset-4 hover:underline">Change</button>
+                    </div>
+                  ) : (
+                    <div className="mt-2">
+                      <DeliveryPicker allSameDay={allSameDay} error={errors.delivery} />
+                    </div>
                   )}
-                  <div className="grid gap-5 sm:grid-cols-2">
+                  {pickingTime && errors.delivery === undefined && delivery.date && delivery.slot && (
+                    <button type="button" onClick={() => setPickingTime(false)} className="mt-2 text-xs font-semibold text-rose-ink">Done</button>
+                  )}
+                  {!pickingTime && delivery.date && delivery.slot && errors.delivery && <p data-field-error className="mt-2 text-xs font-semibold text-rose-ink">{errors.delivery}</p>}
+                </section>
+
+                <section className="space-y-4">
+                  <h2 className="text-sm font-bold text-ink">Send to</h2>
+                  {profile && profile.addresses.length > 0 && (
+                    <AddressPicker addresses={profile.addresses} onPick={({ name, phone, area, address, landmark }) => setRecipient({ name, phone, area, address: landmark ? `${address} (${landmark})` : address, landmark: "" })} />
+                  )}
+                  <div className="grid grid-cols-2 gap-x-3 gap-y-4 sm:gap-x-4">
                     <Field label="Recipient's name" error={errors.rName}>
                       <input className={inputClass(errors.rName)} value={recipient.name} onChange={(e) => setRecipient({ ...recipient, name: e.target.value })} autoComplete="off" />
                     </Field>
-                    <Field label="Recipient's mobile" error={errors.rPhone} hint="Our rider calls before arriving.">
+                    <Field label="Recipient's mobile" error={errors.rPhone}>
                       <input className={inputClass(errors.rPhone)} value={recipient.phone} onChange={(e) => setRecipient({ ...recipient, phone: e.target.value })} inputMode="tel" placeholder="01XXX XXXXXX" />
                     </Field>
+                    <Field label="Area" error={errors.area} className="col-span-2 sm:col-span-1">
+                      <select className={inputClass(errors.area)} value={recipient.area} onChange={(e) => setRecipient({ ...recipient, area: e.target.value })}>
+                        <option value="">Choose an area</option>
+                        {cfg.zones.map((z) => (
+                          <optgroup key={z.id} label={`${z.label} · ${formatPrice(z.fee)}`}>
+                            {z.areas.map((area) => (
+                              <option key={area} value={area}>{area}</option>
+                            ))}
+                          </optgroup>
+                        ))}
+                      </select>
+                    </Field>
+                    <Field label="Address" error={errors.address} className="col-span-2 sm:col-span-1">
+                      <input className={inputClass(errors.address)} value={recipient.address} onChange={(e) => setRecipient({ ...recipient, address: e.target.value })} placeholder="House, road, block, landmark" />
+                    </Field>
                   </div>
-                  <Field label="Area" error={errors.area}>
-                    <select className={inputClass(errors.area)} value={recipient.area} onChange={(e) => setRecipient({ ...recipient, area: e.target.value })}>
-                      <option value="">Choose an area</option>
-                      {cfg.zones.map((z) => (
-                        <optgroup key={z.id} label={`${z.label} · ${formatPrice(z.fee)}`}>
-                          {z.areas.map((area) => (
-                            <option key={area} value={area}>{area}</option>
-                          ))}
-                        </optgroup>
-                      ))}
-                    </select>
-                  </Field>
-                  <Field label="Full address" error={errors.address}>
-                    <textarea rows={2} className={`${inputClass(errors.address)} resize-none`} value={recipient.address} onChange={(e) => setRecipient({ ...recipient, address: e.target.value })} placeholder="House, road, block/sector, flat or floor" />
-                  </Field>
-                  <Field label="Landmark (optional)" hint="Helps our rider find it faster.">
-                    <input className={inputClass()} value={recipient.landmark} onChange={(e) => setRecipient({ ...recipient, landmark: e.target.value })} placeholder="e.g. opposite the mosque, near the school gate" />
-                  </Field>
                   {signedIn && (
-                    <div className="rounded-md bg-blush-soft p-4">
-                      <label className="flex cursor-pointer items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <label className="flex cursor-pointer items-center gap-2 text-sm text-ink">
                         <input type="checkbox" checked={saveAddress} onChange={(e) => setSaveAddress(e.target.checked)} className="h-4 w-4 accent-[var(--rose)]" />
-                        <span className="text-sm font-semibold text-ink">Save this address to my account</span>
+                        Save this address
                       </label>
                       {saveAddress && (
-                        <input value={addressLabel} onChange={(e) => setAddressLabel(e.target.value)} maxLength={40} placeholder="Label, e.g. Ammu's home" aria-label="Address label" className={`${inputClass()} !mt-3`} />
+                        <input value={addressLabel} onChange={(e) => setAddressLabel(e.target.value)} maxLength={40} placeholder="Label, e.g. Ammu's home" aria-label="Address label" className="min-w-0 flex-1 rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-rose-ink" />
                       )}
                     </div>
                   )}
                 </section>
-                <section className="space-y-5">
-                  <div>
-                    <h2 className="display-font text-2xl font-bold text-ink">Your details</h2>
-                    <p className="mt-1 text-sm text-muted">We send updates and the delivery photo here.</p>
-                  </div>
-                  <div className="grid gap-5 sm:grid-cols-2">
+
+                <section className="space-y-4">
+                  <h2 className="text-sm font-bold text-ink">Your details</h2>
+                  <div className="grid grid-cols-2 gap-x-3 gap-y-4 sm:gap-x-4">
                     <Field label="Your name" error={errors.sName}>
                       <input className={inputClass(errors.sName)} value={sender.name} onChange={(e) => setSender({ ...sender, name: e.target.value })} autoComplete="name" />
                     </Field>
-                    <Field label="Your mobile / WhatsApp" error={errors.sPhone}>
-                      <input className={inputClass(errors.sPhone)} value={sender.phone} onChange={(e) => setSender({ ...sender, phone: e.target.value })} inputMode="tel" autoComplete="tel" placeholder="01XXX XXXXXX or +44…" />
+                    <Field label="Your mobile" error={errors.sPhone}>
+                      <input className={inputClass(errors.sPhone)} value={sender.phone} onChange={(e) => setSender({ ...sender, phone: e.target.value })} inputMode="tel" autoComplete="tel" placeholder="01XXX XXXXXX" />
                     </Field>
                   </div>
-                  <Field label="Email" error={errors.email}>
-                    <input type="email" className={inputClass(errors.email)} value={sender.email} onChange={(e) => setSender({ ...sender, email: e.target.value })} autoComplete="email" />
+                  <Field label="Email (optional)" error={errors.email}>
+                    <input type="email" className={inputClass(errors.email)} value={sender.email} onChange={(e) => setSender({ ...sender, email: e.target.value })} autoComplete="email" placeholder="For the receipt and delivery photo" />
                   </Field>
-                  <label className="flex cursor-pointer items-start gap-3 rounded-md bg-blush-soft p-4">
-                    <input type="checkbox" checked={sender.anonymous} onChange={(e) => setSender({ ...sender, anonymous: e.target.checked })} className="mt-0.5 h-4 w-4 accent-[var(--rose)]" />
-                    <span>
-                      <span className="block text-sm font-semibold text-ink">Send anonymously</span>
-                      <span className="block text-xs text-subtle">We won&apos;t tell the recipient who sent it, unless your card message does.</span>
-                    </span>
+                  <label className="flex cursor-pointer items-center gap-2 text-sm text-ink">
+                    <input type="checkbox" checked={sender.anonymous} onChange={(e) => setSender({ ...sender, anonymous: e.target.checked })} className="h-4 w-4 accent-[var(--rose)]" />
+                    Send anonymously <span className="text-xs text-subtle">(we won&apos;t say who sent it)</span>
                   </label>
                 </section>
               </div>
             )}
 
             {step === 1 && (
-              <div className="space-y-8">
+              <div className="space-y-6">
               <section>
-                <h2 className="display-font text-2xl font-bold text-ink">How would you like to pay?</h2>
-                <div role="radiogroup" aria-label="Payment method" className="mt-5 space-y-3">
+                <h2 className="text-sm font-bold text-ink">Payment</h2>
+                <div role="radiogroup" aria-label="Payment method" className="mt-2 space-y-2">
                   {methods.map((method) => {
                     const active = payment === method.id;
                     const disabled = method.id === "cod" && zone && !zone.cod;
@@ -480,14 +472,14 @@ export default function CheckoutView({ onlinePayments }: { onlinePayments: boole
                         aria-checked={active}
                         disabled={!!disabled}
                         onClick={() => setPayment(method.id)}
-                        className={`press flex w-full items-start gap-4 rounded-lg border p-5 text-left transition disabled:cursor-not-allowed disabled:opacity-45 ${active ? "border-rose bg-blush-soft shadow-[0_0_0_1px_var(--rose)]" : "border-line bg-surface hover:border-rose-ink"}`}
+                        className={`press flex w-full items-start gap-3 rounded-md border px-4 py-3 text-left transition disabled:cursor-not-allowed disabled:opacity-45 ${active ? "border-rose bg-blush-soft shadow-[0_0_0_1px_var(--rose)]" : "border-line bg-surface hover:border-rose-ink"}`}
                       >
                         <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${active ? "border-rose" : "border-line-strong"}`}>
                           {active && <span className="animate-pop h-2.5 w-2.5 rounded-full bg-rose" />}
                         </span>
                         <span>
                           <span className="block font-bold text-ink">{method.label}</span>
-                          <span className="mt-1 block text-xs leading-5 text-subtle">{disabled ? "Not available for Greater Dhaka addresses." : method.note}</span>
+                          <span className="mt-0.5 block text-xs leading-5 text-subtle">{disabled ? "Not available for Greater Dhaka addresses." : method.note}</span>
                         </span>
                       </button>
                     );
@@ -495,7 +487,7 @@ export default function CheckoutView({ onlinePayments }: { onlinePayments: boole
                 </div>
                 {errors.payment && <p className="mt-3 text-xs font-semibold text-rose-ink">{errors.payment}</p>}
               </section>
-              <section className="rounded-lg border border-line bg-surface p-5">
+              <section className="rounded-md border border-line bg-surface px-4 py-3">
                 <div className="flex items-center justify-between">
                   <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-rose-ink">Delivering to</p>
                   <button type="button" onClick={() => go(0)} className="text-xs font-semibold text-muted underline-offset-4 hover:text-rose-ink hover:underline">Edit</button>
@@ -515,22 +507,22 @@ export default function CheckoutView({ onlinePayments }: { onlinePayments: boole
           </div>
 
           {step === steps.length - 1 && (
-            <p className="mt-8 text-xs leading-5 text-subtle">
+            <p className="mt-6 text-xs leading-5 text-subtle">
               By placing your order you accept that flowers are seasonal and may be swapped for stems of equal or higher value, and our <Link href="/delivery" className="text-rose-ink underline">delivery policy</Link>.
             </p>
           )}
-          <div className="mt-6 flex items-center justify-between gap-4 border-t border-line pt-6">
+          <div className="mt-5 flex items-center justify-between gap-4 border-t border-line pt-5">
             {step > 0 ? (
               <button type="button" onClick={() => go(step - 1)} className="text-xs font-bold uppercase tracking-[0.14em] text-muted hover:text-rose-ink">← Back</button>
             ) : (
               <Link href="/cart" className="text-xs font-bold uppercase tracking-[0.14em] text-muted hover:text-rose-ink">← Basket</Link>
             )}
             {step < steps.length - 1 ? (
-              <button type="button" onClick={() => go(step + 1)} className="press bg-rose px-8 py-4 text-xs font-bold uppercase tracking-[0.14em] text-white hover:bg-rose-dark">
+              <button type="button" onClick={() => go(step + 1)} className="press bg-rose px-7 py-3.5 text-xs font-bold uppercase tracking-[0.14em] text-white hover:bg-rose-dark">
                 Continue to payment
               </button>
             ) : (
-              <button type="button" onClick={placeOrder} disabled={placing} className="press flex items-center gap-3 bg-rose px-8 py-4 text-xs font-bold uppercase tracking-[0.14em] text-white hover:bg-rose-dark disabled:opacity-80">
+              <button type="button" onClick={placeOrder} disabled={placing} className="press flex items-center gap-3 bg-rose px-7 py-3.5 text-xs font-bold uppercase tracking-[0.14em] text-white hover:bg-rose-dark disabled:opacity-80">
                 {placing && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />}
                 {placing ? "Placing order…" : `Place order · ${formatPrice(total)}`}
               </button>

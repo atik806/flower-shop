@@ -79,7 +79,8 @@ export function validateOrder(input: OrderInput, data: ShopData) {
   if (recipient.address.length < 8) throw new OrderError("Enter the full delivery address.");
   if (sender.name.length < 2) throw new OrderError("Enter your name.");
   if (!normalizeBdPhone(sender.phone) && !/^\+\d{8,15}$/.test(sender.phone)) throw new OrderError("Enter a valid mobile number for yourself.");
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(sender.email)) throw new OrderError("Enter a valid email for your receipt.");
+  // Email is optional (updates also go by phone); if given it must look right.
+  if (sender.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(sender.email)) throw new OrderError("Check your email address.");
   if (!payment || !data.payments[payment]) throw new OrderError("That payment method isn't available.");
   if (payment !== "cod" && !onlinePaymentsEnabled()) throw new OrderError("Online payment isn't available yet. Please choose cash on delivery.");
   if (payment === "cod" && !zone.cod) throw new OrderError(`Cash on delivery isn't available in ${zone.label}.`);
