@@ -141,10 +141,10 @@ function SignInScreen() {
         <Button type="submit" className="mt-5 w-full" disabled={busy}>
           {busy ? "Signing in…" : "Sign in"}
         </Button>
-        <button type="button" onClick={forgot} className="mt-3 block w-full text-center text-xs font-semibold text-subtle hover:text-rose-ink">
+        <button type="button" onClick={forgot} className="tap mt-3 block w-full text-center text-xs font-semibold text-subtle hover:text-rose-ink">
           Forgot password?
         </button>
-        <Link href="/" className="mt-4 block text-center text-xs font-semibold text-rose-ink">
+        <Link href="/" className="tap mt-4 block text-center text-xs font-semibold text-rose-ink">
           ← Back to the shop
         </Link>
       </form>
@@ -161,7 +161,7 @@ function NotAdmin({ email }: { email: string | null }) {
         <Button className="mt-6 w-full" onClick={() => void signOut()}>
           Sign out
         </Button>
-        <Link href="/" className="mt-4 block text-xs font-semibold text-rose-ink">
+        <Link href="/" className="tap mt-4 block text-xs font-semibold text-rose-ink">
           ← Back to the shop
         </Link>
       </div>

@@ -38,7 +38,7 @@ export default function NewsletterForm({ tone = "light" }: { tone?: "light" | "d
           placeholder="Your email address"
           className={`w-full bg-transparent text-sm outline-none ${dark ? "text-white placeholder:text-[#a7b292]" : "text-ink"}`}
         />
-        <button type="submit" className={`press shrink-0 text-xs font-bold uppercase tracking-widest ${dark ? "text-[#f4b6c2] hover:text-white" : "text-sage-ink"}`}>
+        <button type="submit" className={`tap press shrink-0 text-xs font-bold uppercase tracking-widest ${dark ? "text-[#f4b6c2] hover:text-white" : "text-sage-ink"}`}>
           Subscribe →
         </button>
       </div>

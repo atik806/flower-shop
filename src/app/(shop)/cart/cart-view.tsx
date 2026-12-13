@@ -77,7 +77,7 @@ export default function CartView() {
 
             <p className="mt-2 text-xs text-subtle">Delivery fee and time slot are chosen at checkout.</p>
             <Link href="/checkout" className="press mt-6 block bg-rose py-4 text-center text-xs font-bold uppercase tracking-[0.14em] text-white hover:bg-rose-dark">Checkout</Link>
-            <Link href="/shop" className="mt-3 block text-center text-xs font-semibold text-rose-ink">Continue shopping</Link>
+            <Link href="/shop" className="tap mt-3 block text-center text-xs font-semibold text-rose-ink">Continue shopping</Link>
             <p className="mt-5 flex items-center gap-2 text-[11px] text-subtle"><ShieldIcon size={15} /> Secure checkout{data.payments.bkash && " · bKash"}{data.payments.nagad && " · Nagad"}{data.payments.card && " · card"}{data.payments.cod && " · cash on delivery"}</p>
           </div>
         </aside>

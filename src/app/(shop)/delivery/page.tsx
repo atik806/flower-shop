@@ -29,7 +29,7 @@ export default function DeliveryPage() {
           </div>
         </Reveal>
 
-        <p className="text-sm text-muted">More questions? See the <Link href="/faq" className="font-semibold text-rose-ink">FAQ</Link> or <Link href="/contact" className="font-semibold text-rose-ink">contact us</Link>.</p>
+        <p className="text-sm text-muted">More questions? See the <Link href="/faq" className="tap font-semibold text-rose-ink">FAQ</Link> or <Link href="/contact" className="tap font-semibold text-rose-ink">contact us</Link>.</p>
       </div>
     </>
   );

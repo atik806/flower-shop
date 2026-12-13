@@ -11,7 +11,7 @@ export default function FaqView() {
     <>
       <PageIntro eyebrow={faq.eyebrow} title={faq.title}>
         {faq.intro}{" "}
-        <Link href="/contact" className="font-semibold text-rose-ink">
+        <Link href="/contact" className="tap font-semibold text-rose-ink">
           Contact us →
         </Link>
       </PageIntro>

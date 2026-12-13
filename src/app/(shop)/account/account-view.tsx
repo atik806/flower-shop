@@ -317,7 +317,7 @@ export default function AccountView() {
       <div className="mt-10 space-y-14">
         <Section id="orders" title="Orders" icon={<CalendarIcon size={18} />} count={orders.length}>
           {orders.length === 0 ? (
-            <p className="text-sm text-subtle">No orders yet. <Link href="/shop" className="font-semibold text-rose-ink">Send your first bouquet →</Link></p>
+            <p className="text-sm text-subtle">No orders yet. <Link href="/shop" className="tap font-semibold text-rose-ink">Send your first bouquet →</Link></p>
           ) : (
             <ul className="space-y-4">
               {orders.map((order, index) => {
@@ -367,7 +367,7 @@ export default function AccountView() {
             <Addresses uid={user.uid} addresses={profile.addresses} />
           ) : (
             <p className="text-sm text-subtle">
-              <button type="button" onClick={() => void signInWithGoogle()} className="font-semibold text-rose-ink">Sign in</button> to save addresses for faster checkout.
+              <button type="button" onClick={() => void signInWithGoogle()} className="tap font-semibold text-rose-ink">Sign in</button> to save addresses for faster checkout.
             </p>
           )}
         </Section>
