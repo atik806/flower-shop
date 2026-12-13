@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useEffect } from "react";
 import { Dialog } from "@/components/dialog";
 import { BagIcon, CloseIcon, MinusIcon, PlusIcon, TrashIcon } from "@/components/icons";
 import { formatPrice } from "@/lib/addons";
@@ -175,6 +176,12 @@ function CartDrawer() {
 
 export function Toaster() {
   const toasts = toastStore.use();
+  const basketOpen = cartOpenStore.use();
+  // The basket drawer shows what was added, and a toast would sit on top of its Checkout button.
+  useEffect(() => {
+    if (basketOpen) toastStore.set([]);
+  }, [basketOpen]);
+  if (basketOpen) return null;
   return (
     <div aria-live="polite" className="pointer-events-none fixed bottom-5 left-1/2 z-[70] flex w-[min(380px,92vw)] -translate-x-1/2 flex-col gap-2 sm:left-auto sm:right-5 sm:translate-x-0">
       {toasts.map((item) => (
