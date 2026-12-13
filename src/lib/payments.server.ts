@@ -38,7 +38,8 @@ export async function startPayment(order: Order): Promise<string> {
     ship_postcode: "1200",
     ship_country: "Bangladesh",
     cus_name: order.sender.name,
-    cus_email: order.sender.email,
+    // SSLCommerz needs an email; the customer may not have given one.
+    cus_email: order.sender.email || "orders@phoolghor.store",
     cus_phone: order.sender.phone,
     cus_add1: order.recipient.area,
     cus_city: "Dhaka",
