@@ -149,7 +149,7 @@ export default function CheckoutView({ onlinePayments }: { onlinePayments: boole
   const delivery = deliveryStore.use();
   const [step, setStep] = useState(0);
   const [direction, setDirection] = useState<1 | -1>(1);
-  const [errors, setErrors] = useState<Errors>({});
+  const [shownErrors, setErrors] = useState<Errors>({});
   const [recipient, setRecipient] = useState<Recipient>({ name: "", phone: "", area: "", address: "", landmark: "" });
   const [sender, setSender] = useState<Sender>({ name: "", phone: "", email: "", anonymous: false });
   const [paymentChoice, setPayment] = useState<Order["payment"]>(onlinePayments ? "bkash" : "cod");
@@ -160,6 +160,8 @@ export default function CheckoutView({ onlinePayments }: { onlinePayments: boole
   const [coupon, setCoupon] = useState<AppliedCoupon | null>(null);
   const [saveAddress, setSaveAddress] = useState(false);
   const [pickingTime, setPickingTime] = useState(false);
+  // "For me": the customer is also the recipient, so only one name and mobile are asked for.
+  const [forSomeoneElse, setForSomeoneElse] = useState(false);
   const [addressLabel, setAddressLabel] = useState("");
   const topRef = useRef<HTMLDivElement>(null);
   const { user, profile } = useAuth();
@@ -202,6 +204,8 @@ export default function CheckoutView({ onlinePayments }: { onlinePayments: boole
   const payment = methods.some((method) => method.id === paymentChoice) ? paymentChoice : (methods[0]?.id ?? paymentChoice);
   const subtotal = cartSubtotal(lines, data);
   const savings = cartSavings(lines, data);
+  const deliverTo: Recipient = forSomeoneElse ? recipient : { ...recipient, name: sender.name, phone: sender.phone };
+  const from: Sender = { ...sender, anonymous: forSomeoneElse && sender.anonymous };
   const zone = zoneForArea(recipient.area, cfg);
   const fee = deliveryFee(zone, subtotal, cfg);
   const surcharge = getSlot(delivery.slot ?? undefined, cfg)?.surcharge ?? 0;
@@ -240,13 +244,15 @@ export default function CheckoutView({ onlinePayments }: { onlinePayments: boole
     if (index === 0) {
       if (problemCount > 0) e.items = "Some items in your basket are no longer available.";
       if (!delivery.date || !delivery.slot) e.delivery = "Choose a delivery date and time slot.";
-      if (recipient.name.trim().length < 2) e.rName = "Enter the recipient's name.";
-      if (!normalizeBdPhone(recipient.phone)) e.rPhone = "Enter a valid Bangladeshi mobile number, e.g. 01712 345678.";
+      if (forSomeoneElse && recipient.name.trim().length < 2) e.rName = "Enter their name.";
+      if (forSomeoneElse && !normalizeBdPhone(recipient.phone)) e.rPhone = "Enter a valid mobile, e.g. 01712 345678.";
       if (!recipient.area) e.area = "Choose the delivery area.";
       if (recipient.address.trim().length < 8) e.address = "Enter the full address: house, road, block.";
       if (zone?.id === "outer" && delivery.slot === "midnight") e.delivery = "Midnight delivery is available in Dhaka city only.";
       if (sender.name.trim().length < 2) e.sName = "Enter your name.";
-      if (!normalizeBdPhone(sender.phone) && !/^\+\d{8,15}$/.test(sender.phone.replace(/[\s-]/g, ""))) e.sPhone = "Enter a mobile number (BD or international with +country code).";
+      // Our rider calls the recipient, so a "for me" order needs a Bangladeshi number; a gift sender may be abroad.
+      if (!forSomeoneElse && !normalizeBdPhone(sender.phone)) e.sPhone = "Enter a valid mobile, e.g. 01712 345678.";
+      else if (forSomeoneElse && !normalizeBdPhone(sender.phone) && !/^\+\d{8,15}$/.test(sender.phone.replace(/[\s-]/g, ""))) e.sPhone = "Enter a mobile number (BD, or +country code if abroad).";
       if (sender.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(sender.email.trim())) e.email = "Check your email address.";
     }
     if (index === 1) {
@@ -256,6 +262,10 @@ export default function CheckoutView({ onlinePayments }: { onlinePayments: boole
     }
     return e;
   };
+
+  // A shown problem disappears as soon as the customer fixes that field.
+  const stillWrong = Object.keys(shownErrors).length ? validate(step) : {};
+  const errors: Errors = Object.fromEntries(Object.entries(shownErrors).filter(([key]) => key in stillWrong));
 
   // Show the problems on their step and scroll to the first one (the first step is a long form).
   const showErrors = (e: Errors, index: number) => {
@@ -303,11 +313,11 @@ export default function CheckoutView({ onlinePayments }: { onlinePayments: boole
       json: {
         lines,
         delivery: { date: delivery.date, slot: delivery.slot },
-        sender,
-        recipient,
+        sender: from,
+        recipient: deliverTo,
         payment,
         couponCode: coupon?.code,
-        saveAddress: signedIn && saveAddress ? { label: addressLabel.trim() || recipient.name.trim() } : null,
+        saveAddress: signedIn && saveAddress ? { label: addressLabel.trim() || deliverTo.name.trim() } : null,
         turnstileToken: turnstileToken || undefined,
       },
     }).then(({ ok, data }) => {
@@ -395,17 +405,74 @@ export default function CheckoutView({ onlinePayments }: { onlinePayments: boole
                 </section>
 
                 <section className="space-y-4">
-                  <h2 className="text-sm font-bold text-ink">Send to</h2>
+                  <h2 className="text-sm font-bold text-ink">Your details</h2>
+                  <div className="grid grid-cols-2 gap-x-3 gap-y-4 sm:gap-x-4">
+                    <Field label="Your name" error={errors.sName}>
+                      <input className={inputClass(errors.sName)} value={sender.name} onChange={(e) => setSender({ ...sender, name: e.target.value })} autoComplete="name" />
+                    </Field>
+                    <Field label="Your mobile" error={errors.sPhone}>
+                      <input className={inputClass(errors.sPhone)} value={sender.phone} onChange={(e) => setSender({ ...sender, phone: e.target.value })} inputMode="tel" autoComplete="tel" placeholder="01XXX XXXXXX" />
+                    </Field>
+                  </div>
+                  <Field label="Email (optional)" error={errors.email}>
+                    <input type="email" className={inputClass(errors.email)} value={sender.email} onChange={(e) => setSender({ ...sender, email: e.target.value })} autoComplete="email" placeholder="For the receipt and delivery photo" />
+                  </Field>
+                </section>
+
+                <section className="space-y-4">
+                  <h2 className="text-sm font-bold text-ink">Who is it for?</h2>
+                  <div role="radiogroup" aria-label="Who is it for" className="grid grid-cols-2 gap-2">
+                    {[
+                      { value: false, label: "For me", note: "Deliver to me" },
+                      { value: true, label: "Someone else", note: "Send it as a gift" },
+                    ].map((option) => {
+                      const active = forSomeoneElse === option.value;
+                      return (
+                        <button
+                          key={option.label}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          onClick={() => setForSomeoneElse(option.value)}
+                          className={`press rounded-md border px-4 py-2.5 text-left transition ${active ? "border-rose bg-blush-soft shadow-[0_0_0_1px_var(--rose)]" : "border-line bg-surface hover:border-rose-ink"}`}
+                        >
+                          <span className="block text-sm font-bold text-ink">{option.label}</span>
+                          <span className="block text-xs text-subtle">{option.note}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {forSomeoneElse && (
+                    <div className="animate-drop space-y-4">
+                      <div className="grid grid-cols-2 gap-x-3 gap-y-4 sm:gap-x-4">
+                        <Field label="Recipient's name" error={errors.rName}>
+                          <input className={inputClass(errors.rName)} value={recipient.name} onChange={(e) => setRecipient({ ...recipient, name: e.target.value })} autoComplete="off" />
+                        </Field>
+                        <Field label="Recipient's mobile" error={errors.rPhone}>
+                          <input className={inputClass(errors.rPhone)} value={recipient.phone} onChange={(e) => setRecipient({ ...recipient, phone: e.target.value })} inputMode="tel" autoComplete="off" placeholder="01XXX XXXXXX" />
+                        </Field>
+                      </div>
+                      <label className="flex cursor-pointer items-center gap-2 text-sm text-ink">
+                        <input type="checkbox" checked={sender.anonymous} onChange={(e) => setSender({ ...sender, anonymous: e.target.checked })} className="h-4 w-4 accent-[var(--rose)]" />
+                        Send anonymously <span className="text-xs text-subtle">(we won&apos;t say who sent it)</span>
+                      </label>
+                    </div>
+                  )}
+                </section>
+
+                <section className="space-y-4">
+                  <h2 className="text-sm font-bold text-ink">{forSomeoneElse ? "Their address" : "Delivery address"}</h2>
                   {profile && profile.addresses.length > 0 && (
-                    <AddressPicker addresses={profile.addresses} onPick={({ name, phone, area, address, landmark }) => setRecipient({ name, phone, area, address: landmark ? `${address} (${landmark})` : address, landmark: "" })} />
+                    <AddressPicker
+                      addresses={profile.addresses}
+                      onPick={({ name, phone, area, address, landmark }) => {
+                        const other = Boolean(name && name.trim() !== sender.name.trim());
+                        setForSomeoneElse(other);
+                        setRecipient({ name: other ? name : "", phone: other ? phone : "", area, address: landmark ? `${address} (${landmark})` : address, landmark: "" });
+                      }}
+                    />
                   )}
                   <div className="grid grid-cols-2 gap-x-3 gap-y-4 sm:gap-x-4">
-                    <Field label="Recipient's name" error={errors.rName}>
-                      <input className={inputClass(errors.rName)} value={recipient.name} onChange={(e) => setRecipient({ ...recipient, name: e.target.value })} autoComplete="off" />
-                    </Field>
-                    <Field label="Recipient's mobile" error={errors.rPhone}>
-                      <input className={inputClass(errors.rPhone)} value={recipient.phone} onChange={(e) => setRecipient({ ...recipient, phone: e.target.value })} inputMode="tel" placeholder="01XXX XXXXXX" />
-                    </Field>
                     <Field label="Area" error={errors.area} className="col-span-2 sm:col-span-1">
                       <select className={inputClass(errors.area)} value={recipient.area} onChange={(e) => setRecipient({ ...recipient, area: e.target.value })}>
                         <option value="">Choose an area</option>
@@ -433,25 +500,6 @@ export default function CheckoutView({ onlinePayments }: { onlinePayments: boole
                       )}
                     </div>
                   )}
-                </section>
-
-                <section className="space-y-4">
-                  <h2 className="text-sm font-bold text-ink">Your details</h2>
-                  <div className="grid grid-cols-2 gap-x-3 gap-y-4 sm:gap-x-4">
-                    <Field label="Your name" error={errors.sName}>
-                      <input className={inputClass(errors.sName)} value={sender.name} onChange={(e) => setSender({ ...sender, name: e.target.value })} autoComplete="name" />
-                    </Field>
-                    <Field label="Your mobile" error={errors.sPhone}>
-                      <input className={inputClass(errors.sPhone)} value={sender.phone} onChange={(e) => setSender({ ...sender, phone: e.target.value })} inputMode="tel" autoComplete="tel" placeholder="01XXX XXXXXX" />
-                    </Field>
-                  </div>
-                  <Field label="Email (optional)" error={errors.email}>
-                    <input type="email" className={inputClass(errors.email)} value={sender.email} onChange={(e) => setSender({ ...sender, email: e.target.value })} autoComplete="email" placeholder="For the receipt and delivery photo" />
-                  </Field>
-                  <label className="flex cursor-pointer items-center gap-2 text-sm text-ink">
-                    <input type="checkbox" checked={sender.anonymous} onChange={(e) => setSender({ ...sender, anonymous: e.target.checked })} className="h-4 w-4 accent-[var(--rose)]" />
-                    Send anonymously <span className="text-xs text-subtle">(we won&apos;t say who sent it)</span>
-                  </label>
                 </section>
               </div>
             )}
@@ -493,10 +541,10 @@ export default function CheckoutView({ onlinePayments }: { onlinePayments: boole
                   <button type="button" onClick={() => go(0)} className="text-xs font-semibold text-muted underline-offset-4 hover:text-rose-ink hover:underline">Edit</button>
                 </div>
                 <div className="mt-2 text-sm leading-6 text-muted">
-                  <p className="font-semibold text-ink">{recipient.name} · {recipient.phone}</p>
-                  <p>{recipient.address}, {recipient.area}{recipient.landmark && ` (${recipient.landmark})`}</p>
+                  <p className="font-semibold text-ink">{forSomeoneElse ? deliverTo.name : `${deliverTo.name} (you)`} · {deliverTo.phone}</p>
+                  <p>{deliverTo.address}, {deliverTo.area}</p>
                   <p className="mt-1">{delivery.date && `${relativeDayLabel(delivery.date)} · ${formatDate(delivery.date, "long")}`}{slot && ` · ${slot.label}`}</p>
-                  <p className="mt-1 text-subtle">From {sender.name}{sender.anonymous && " (sent anonymously)"} · {sender.phone}</p>
+                  {forSomeoneElse && <p className="mt-1 text-subtle">From {from.name}{from.anonymous && " (sent anonymously)"} · {from.phone}</p>}
                 </div>
               </section>
               <Turnstile onToken={setTurnstileToken} resetKey={turnstileReset} />
