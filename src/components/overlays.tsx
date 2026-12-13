@@ -34,7 +34,7 @@ export function LineSummary({ line, onNavigate }: { line: CartLine; onNavigate?:
     return (
       <div className="flex items-center justify-between gap-4 rounded-md bg-blush-soft p-4">
         <p className="text-sm text-ink">This item is no longer available.</p>
-        <button type="button" onClick={() => removeLine(line.id)} className="text-[11px] font-bold uppercase tracking-wider text-rose-ink">
+        <button type="button" onClick={() => removeLine(line.id)} className="tap text-[11px] font-bold uppercase tracking-wider text-rose-ink">
           Remove
         </button>
       </div>
@@ -61,7 +61,7 @@ export function LineSummary({ line, onNavigate }: { line: CartLine; onNavigate?:
         {problem && <p className="mt-2 rounded bg-blush px-2.5 py-1.5 text-xs font-semibold text-rose-ink">{problem} Please remove it to continue.</p>}
         <div className="mt-3 flex items-center justify-between">
           <QtyStepper line={line} compact />
-          <button type="button" onClick={() => removeLine(line.id)} className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-subtle hover:text-rose-ink">
+          <button type="button" onClick={() => removeLine(line.id)} className="tap flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-subtle hover:text-rose-ink">
             <TrashIcon size={14} /> Remove
           </button>
         </div>

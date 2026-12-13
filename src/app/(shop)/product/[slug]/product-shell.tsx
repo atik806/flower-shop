@@ -50,9 +50,9 @@ export default function ProductShell({ slug, children }: { slug: string; childre
   return (
     <>
       <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap items-center gap-1.5 text-xs text-subtle">
-        <Link href="/" className="hover:text-rose-ink">Home</Link>
+        <Link href="/" className="tap hover:text-rose-ink">Home</Link>
         <ChevronRightIcon size={12} />
-        <Link href={`/shop?type=${product.type}`} className="hover:text-rose-ink">{typeLabel(product.type)}</Link>
+        <Link href={`/shop?type=${product.type}`} className="tap hover:text-rose-ink">{typeLabel(product.type)}</Link>
         <ChevronRightIcon size={12} />
         <span aria-current="page" className="text-ink">{product.name}</span>
       </nav>

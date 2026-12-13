@@ -54,16 +54,16 @@ export default function OrderView() {
     return (
       <div className="mx-auto max-w-[900px] px-5 py-16" aria-busy="true">
         <div className="skeleton mx-auto h-24 w-24 rounded-full" />
-        <div className="skeleton mx-auto mt-6 h-10 w-80 rounded" />
+        <div className="skeleton mx-auto mt-6 h-10 w-full max-w-80 rounded" />
       </div>
     );
   }
 
-  if (!order && !lookedUp) {
+  if (!order && !lookedUp && id) {
     return (
       <div className="mx-auto max-w-[900px] px-5 py-16" aria-busy="true">
         <div className="skeleton mx-auto h-24 w-24 rounded-full" />
-        <div className="skeleton mx-auto mt-6 h-10 w-80 rounded" />
+        <div className="skeleton mx-auto mt-6 h-10 w-full max-w-80 rounded" />
       </div>
     );
   }

@@ -26,7 +26,7 @@ export default function AboutView() {
                 {paragraph}
               </p>
             ))}
-            <Link href="/shop" className="link-grow mt-6 inline-block text-xs font-bold uppercase tracking-widest text-rose-ink">Shop the collection →</Link>
+            <Link href="/shop" className="tap link-grow mt-6 inline-block text-xs font-bold uppercase tracking-widest text-rose-ink">Shop the collection →</Link>
           </Reveal>
         </section>
         {about.stats.length > 0 && (

@@ -103,7 +103,7 @@ function CouponBox({ lines, applied, onApply, signedIn }: { lines: CartLine[]; a
           <span className="flex items-center gap-1.5 font-mono text-sm font-bold text-ink"><TicketIcon size={15} className="text-sale" />{applied.code}</span>
           {applied.description && <span className="block text-subtle">{applied.description}</span>}
         </span>
-        <button type="button" onClick={() => onApply(null)} className="text-xs font-semibold text-muted hover:text-rose-ink">Remove</button>
+        <button type="button" onClick={() => onApply(null)} className="tap text-xs font-semibold text-muted hover:text-rose-ink">Remove</button>
       </div>
     );
   }
@@ -368,7 +368,7 @@ export default function CheckoutView({ onlinePayments }: { onlinePayments: boole
         </div>
       )}
 
-      <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_360px]">
+      <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_360px] [&>*]:min-w-0">
         <div className="-mx-1 overflow-x-clip px-1">
           <div key={step} style={{ animation: `${direction === 1 ? "step-in-right" : "step-in-left"} 360ms cubic-bezier(0.2,0.8,0.2,1) both` }}>
             {step === 0 && (
@@ -376,7 +376,7 @@ export default function CheckoutView({ onlinePayments }: { onlinePayments: boole
                 {user === null && (
                   <p className="text-xs text-subtle">
                     Ordered before?{" "}
-                    <button type="button" onClick={() => void signInWithGoogle()} className="inline-flex items-center gap-1 font-semibold text-ink underline underline-offset-4 hover:text-rose-ink">
+                    <button type="button" onClick={() => void signInWithGoogle()} className="tap inline-flex items-center gap-1 font-semibold text-ink underline underline-offset-4 hover:text-rose-ink">
                       <GoogleIcon size={13} /> Sign in
                     </button>{" "}
                     to use saved addresses. Optional.
@@ -391,7 +391,7 @@ export default function CheckoutView({ onlinePayments }: { onlinePayments: boole
                         <span className="font-semibold">{relativeDayLabel(delivery.date)}, {formatDate(delivery.date)}</span>
                         <span className="text-muted"> · {slot?.label.replace("Midnight surprise · ", "Midnight · ")}</span>
                       </span>
-                      <button type="button" onClick={() => setPickingTime(true)} className="shrink-0 text-xs font-semibold text-rose-ink underline-offset-4 hover:underline">Change</button>
+                      <button type="button" onClick={() => setPickingTime(true)} className="tap shrink-0 text-xs font-semibold text-rose-ink underline-offset-4 hover:underline">Change</button>
                     </div>
                   ) : (
                     <div className="mt-2">
@@ -538,7 +538,7 @@ export default function CheckoutView({ onlinePayments }: { onlinePayments: boole
               <section className="rounded-md border border-line bg-surface px-4 py-3">
                 <div className="flex items-center justify-between">
                   <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-rose-ink">Delivering to</p>
-                  <button type="button" onClick={() => go(0)} className="text-xs font-semibold text-muted underline-offset-4 hover:text-rose-ink hover:underline">Edit</button>
+                  <button type="button" onClick={() => go(0)} className="tap text-xs font-semibold text-muted underline-offset-4 hover:text-rose-ink hover:underline">Edit</button>
                 </div>
                 <div className="mt-2 text-sm leading-6 text-muted">
                   <p className="font-semibold text-ink">{forSomeoneElse ? deliverTo.name : `${deliverTo.name} (you)`} · {deliverTo.phone}</p>
@@ -561,9 +561,9 @@ export default function CheckoutView({ onlinePayments }: { onlinePayments: boole
           )}
           <div className="mt-5 flex items-center justify-between gap-4 border-t border-line pt-5">
             {step > 0 ? (
-              <button type="button" onClick={() => go(step - 1)} className="text-xs font-bold uppercase tracking-[0.14em] text-muted hover:text-rose-ink">← Back</button>
+              <button type="button" onClick={() => go(step - 1)} className="tap shrink-0 whitespace-nowrap text-xs font-bold uppercase tracking-[0.14em] text-muted hover:text-rose-ink">← Back</button>
             ) : (
-              <Link href="/cart" className="text-xs font-bold uppercase tracking-[0.14em] text-muted hover:text-rose-ink">← Basket</Link>
+              <Link href="/cart" className="tap shrink-0 whitespace-nowrap text-xs font-bold uppercase tracking-[0.14em] text-muted hover:text-rose-ink">← Basket</Link>
             )}
             {step < steps.length - 1 ? (
               <button type="button" onClick={() => go(step + 1)} className="press bg-rose px-7 py-3.5 text-xs font-bold uppercase tracking-[0.14em] text-white hover:bg-rose-dark">

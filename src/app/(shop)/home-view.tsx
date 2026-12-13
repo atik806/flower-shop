@@ -70,7 +70,7 @@ export default function HomeView() {
               <Link href="/shop" className="press group flex items-center gap-2 bg-rose px-7 py-4 text-xs font-bold uppercase tracking-[0.14em] text-white shadow-[0_12px_30px_rgba(0,0,0,0.25)] hover:bg-rose-dark">
                 {hero.primaryButton || "Shop flowers"} <ArrowRightIcon size={16} className="transition-transform group-hover:translate-x-1" />
               </Link>
-              <Link href="/shop?sameDay=1" className="link-grow pb-1 text-xs font-bold uppercase tracking-[0.14em] text-white">
+              <Link href="/shop?sameDay=1" className="tap link-grow pb-1 text-xs font-bold uppercase tracking-[0.14em] text-white">
                 {hero.secondaryButton || "Send today"}
               </Link>
             </div>
@@ -280,7 +280,7 @@ export default function HomeView() {
             <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-rose-ink">{home.areas.eyebrow}</p>
             <h2 className="display-font mt-2 text-3xl font-bold tracking-[-0.03em] text-ink sm:text-4xl">{home.areas.title}</h2>
             <p className="mt-4 max-w-[420px] text-sm leading-7 text-muted">{fillTokens(home.areas.text, { slots: String(slotCount) })}</p>
-            <Link href="/delivery" className="link-grow mt-6 inline-block text-xs font-bold uppercase tracking-widest text-rose-ink">Delivery information →</Link>
+            <Link href="/delivery" className="tap link-grow mt-6 inline-block text-xs font-bold uppercase tracking-widest text-rose-ink">Delivery information →</Link>
           </Reveal>
           <div className="grid gap-4 sm:grid-cols-2">
             {zones.map((zone, index) => (
