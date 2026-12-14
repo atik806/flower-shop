@@ -113,7 +113,7 @@ export default function ProductsView() {
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-semibold text-ink hover:text-rose-ink">{product.name}</span>
                     <span className="block truncate text-xs text-subtle">
-                      {typeLabel(product.type)} · from {money(fromPricingOf(product, data).price)}{fromPricingOf(product, data).saving > 0 && <span className="font-semibold text-sale"> · on offer (was {money(fromPricingOf(product, data).original)})</span>}
+                      {typeLabel(product.type)} · {data.sizeChoice && "from "}{money(fromPricingOf(product, data).price)}{fromPricingOf(product, data).saving > 0 && <span className="font-semibold text-sale"> · on offer (was {money(fromPricingOf(product, data).original)})</span>}
                       {product.custom && " · added by you"}
                     </span>
                     {source?.shop && (
