@@ -10,7 +10,7 @@ export default function NewsletterForm({ tone = "light" }: { tone?: "light" | "d
 
   if (state === "done") {
     return (
-      <p role="status" className={`animate-rise mt-5 flex items-center gap-2 text-sm ${dark ? "text-[#fbf6ea]" : "text-sage-ink"}`}>
+      <p role="status" className={`animate-rise mt-5 flex items-center gap-2 text-sm ${dark ? "text-on-bark" : "text-sage-ink"}`}>
         <CheckIcon size={18} /> You&apos;re on the list. Welcome to the Phool Ghor letter.
       </p>
     );
@@ -36,13 +36,13 @@ export default function NewsletterForm({ tone = "light" }: { tone?: "light" | "d
             setState("idle");
           }}
           placeholder="Your email address"
-          className={`w-full bg-transparent text-sm outline-none ${dark ? "text-white placeholder:text-[#a7b292]" : "text-ink"}`}
+          className={`w-full bg-transparent text-sm outline-none ${dark ? "text-white placeholder:text-on-bark-subtle" : "text-ink"}`}
         />
-        <button type="submit" className={`tap press shrink-0 text-xs font-bold uppercase tracking-widest ${dark ? "text-[#f4b6c2] hover:text-white" : "text-sage-ink"}`}>
+        <button type="submit" className={`tap press shrink-0 text-xs font-bold uppercase tracking-widest ${dark ? "text-on-bark-accent hover:text-white" : "text-sage-ink"}`}>
           Subscribe →
         </button>
       </div>
-      {state === "error" && <p className={`mt-2 text-xs ${dark ? "text-[#f6c9d1]" : "text-rose-ink"}`}>Please enter a valid email address.</p>}
+      {state === "error" && <p className={`mt-2 text-xs ${dark ? "text-on-bark-accent" : "text-rose-ink"}`}>Please enter a valid email address.</p>}
     </form>
   );
 }
