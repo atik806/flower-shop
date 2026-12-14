@@ -7,7 +7,7 @@ import { Reveal } from "@/components/motion";
 import ProductCard, { Rating } from "@/components/product-card";
 import { formatPrice } from "@/lib/addons";
 import { formatClock } from "@/lib/delivery";
-import { enabledOccasions, fromPricingOf, useShopData, visibleProducts, visibleReviews, type ShopData } from "@/lib/shop-data";
+import { enabledOccasions, useShopData, visibleProducts, visibleReviews, type ShopData } from "@/lib/shop-data";
 import { fillTokens } from "@/lib/site-content";
 
 function payText(data: ShopData) {
@@ -26,11 +26,13 @@ export default function HomeView() {
   const listed = visibleProducts(data).filter((p) => !p.soldOut);
   const bestSellers = [...listed].sort((a, b) => b.popularity - a.popularity).slice(0, 4);
   const sameDayPicks = listed.filter((p) => p.sameDay && !bestSellers.includes(p)).sort((a, b) => b.rating - a.rating).slice(0, 4);
-  const celebrationOccasions = ["birthday", "anniversary", "congratulations"];
-  const celebrationPicks = listed
-    .filter((p) => p.type !== "plants" && !bestSellers.includes(p) && p.occasions.some((o) => celebrationOccasions.includes(o)))
-    .sort((a, b) => b.popularity - a.popularity)
-    .slice(0, 3);
+  const shownOccasions = enabledOccasions(data).slice(0, 8);
+  // Every occasion switched off: the occasion tiles become the whole flower range, so the
+  // best-seller and same-day rows below would only repeat it.
+  const allFlowers = shownOccasions.length === 0
+    ? listed.filter((p) => p.type !== "plants").sort((a, b) => b.popularity - a.popularity)
+    : [];
+  const showAllFlowers = allFlowers.length > 0;
   const plants = listed.filter((p) => p.type === "plants").slice(0, 4);
   const { hero } = data.content;
   const cutoff = formatClock(data.delivery.cutoffMinutes);
@@ -96,6 +98,7 @@ export default function HomeView() {
       </section>
 
       {/* Occasions */}
+      {shownOccasions.length > 0 && (
       <section className="mx-auto max-w-[1240px] px-5 py-20 lg:px-8">
         <Reveal className="flex items-end justify-between gap-4">
           <div>
@@ -105,7 +108,7 @@ export default function HomeView() {
           <Link href="/shop" className="link-grow hidden text-xs font-bold uppercase tracking-widest text-rose-ink sm:block">All flowers →</Link>
         </Reveal>
         <div className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
-          {enabledOccasions(data).slice(0, 8).map((occasion, index) => (
+          {shownOccasions.map((occasion, index) => (
             <Reveal key={occasion.slug} delay={(index % 4) * 80}>
               <Link href={`/occasions/${occasion.slug}`} className="group relative block aspect-[4/5] overflow-hidden rounded-md">
                 <Image src={occasion.image} alt="" fill sizes="(min-width: 768px) 290px, 50vw" className="object-cover transition duration-[1000ms] ease-out group-hover:scale-[1.07]" />
@@ -121,8 +124,32 @@ export default function HomeView() {
           ))}
         </div>
       </section>
+      )}
+
+      {/* All flowers: takes the occasion tiles' place when every occasion is off */}
+      {showAllFlowers && (
+      <section className="bg-cream py-20">
+        <div className="mx-auto max-w-[1240px] px-5 lg:px-8">
+          <Reveal className="flex items-end justify-between gap-4">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-rose-ink">{home.allFlowers.eyebrow}</p>
+              <h2 className="display-font mt-2 text-3xl font-bold tracking-[-0.03em] text-ink sm:text-4xl">{home.allFlowers.title}</h2>
+            </div>
+            <Link href="/shop" className="link-grow hidden text-xs font-bold uppercase tracking-widest text-rose-ink sm:block">Filter &amp; sort →</Link>
+          </Reveal>
+          <div className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
+            {allFlowers.map((product, index) => (
+              <Reveal key={product.slug} delay={(index % 4) * 80}>
+                <ProductCard product={product} />
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+      )}
 
       {/* Best sellers */}
+      {!showAllFlowers && bestSellers.length > 0 && (
       <section className="bg-cream py-20">
         <div className="mx-auto max-w-[1240px] px-5 lg:px-8">
           <Reveal className="flex items-end justify-between gap-4">
@@ -141,42 +168,11 @@ export default function HomeView() {
           </div>
         </div>
       </section>
-
-      {/* Celebration flowers banner */}
-      {celebrationPicks.length > 0 && (
-      <section className="mx-auto max-w-[1240px] px-5 py-20 lg:px-8">
-        <div className="grid overflow-hidden rounded-lg bg-bark lg:grid-cols-2">
-          <Reveal className="relative min-h-[320px] lg:min-h-[480px]">
-            <Image src={home.celebration.image} alt="" fill sizes="(min-width: 1024px) 620px, 100vw" className="object-cover" />
-          </Reveal>
-          <Reveal delay={150} className="flex flex-col justify-center p-8 text-[#fbf6ea] sm:p-12 lg:p-16">
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#f4b6c2]">{home.celebration.eyebrow}</p>
-            <h2 className="display-font mt-3 text-4xl font-bold leading-tight sm:text-5xl">
-              {home.celebration.title} <em className="font-normal text-[#f4b6c2]">{home.celebration.highlight}</em>
-            </h2>
-            <p className="mt-5 max-w-[420px] text-sm leading-7 text-[#d5dcc6]">
-              {home.celebration.text}
-            </p>
-            <ul className="mt-7 space-y-3">
-              {celebrationPicks.map((pick) => (
-                <li key={pick.slug}>
-                  <Link href={`/product/${pick.slug}`} className="group flex items-center justify-between gap-4 border-b border-white/15 pb-3 text-sm">
-                    <span className="display-font min-w-0 text-lg leading-snug">{pick.name}</span>
-                    <span className="flex shrink-0 items-center gap-2 whitespace-nowrap text-[#f4b6c2]">
-                      from {formatPrice(fromPricingOf(pick, data).price)} <ArrowRightIcon size={14} className="transition-transform group-hover:translate-x-1" />
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </Reveal>
-        </div>
-      </section>
       )}
 
       {/* Same-day picks */}
-      {sameDayPicks.length > 0 && (
-      <section className={`mx-auto max-w-[1240px] px-5 pb-20 lg:px-8 ${celebrationPicks.length > 0 ? "" : "pt-20"}`}>
+      {!showAllFlowers && sameDayPicks.length > 0 && (
+      <section className={`mx-auto max-w-[1240px] px-5 pb-20 lg:px-8 pt-20`}>
         <Reveal className="flex items-end justify-between gap-4">
           <div>
             <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-sage-ink">
@@ -198,7 +194,7 @@ export default function HomeView() {
 
       {/* Plants */}
       {data.sections.plants && plants.length > 0 && (
-        <section className="mx-auto max-w-[1240px] px-5 pb-20 lg:px-8">
+        <section className={`mx-auto max-w-[1240px] px-5 pb-20 lg:px-8 ${showAllFlowers || sameDayPicks.length === 0 ? "pt-20" : ""}`}>
           <Reveal className="flex items-end justify-between gap-4">
             <div>
               <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-sage-ink">

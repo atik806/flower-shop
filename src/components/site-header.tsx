@@ -24,11 +24,12 @@ type Menu = {
 
 function buildMenus(data: ShopData): Menu[] {
   const cutoff = formatClock(data.delivery.cutoffMinutes);
+  const occasionLinks = enabledOccasions(data).map((o) => ({ label: o.label, href: `/occasions/${o.slug}` }));
   const menus: Menu[] = [
     {
       label: "Occasions",
       href: "/shop",
-      columns: [{ title: "Send flowers for", links: enabledOccasions(data).map((o) => ({ label: o.label, href: `/occasions/${o.slug}` })) }],
+      columns: [{ title: "Send flowers for", links: occasionLinks }],
       feature: data.delivery.slots.some((slot) => slot.id === "midnight" && slot.enabled)
         ? { title: "Midnight surprise", text: "Delivered between 11:30 pm and 12:30 am, anywhere in Dhaka city.", href: "/occasions/anniversary", image: "/products/golden-hour-roses.jpg" }
         : { title: "Just because", text: "No reason needed. Our florists' seasonal picks.", href: "/occasions/just-because", image: "/products/garden-party.jpg" },
@@ -43,6 +44,8 @@ function buildMenus(data: ShopData): Menu[] {
       feature: { title: "Same-day picks", text: `Order by ${cutoff} and it arrives today.`, href: "/shop?sameDay=1", image: "/products/crimson-promise.jpg" },
     },
   ];
+  // Every occasion switched off: an "Occasions" menu would open onto an empty column.
+  if (occasionLinks.length === 0) menus.shift();
   if (data.sections.plants) menus.push({ label: "Plants", href: "/shop?type=plants" });
   menus.push({ label: "Track order", href: "/track" });
   return menus;
@@ -175,6 +178,7 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
             ))}
           </ul>
         </div>
+        {enabledOccasions(data).length > 0 && (
         <div>
           <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-rose-ink">Occasions</p>
           <ul className="mt-3 grid grid-cols-2 gap-x-4">
@@ -187,6 +191,7 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
             ))}
           </ul>
         </div>
+        )}
         <div className="space-y-1 border-t border-line pt-5 text-sm text-muted">
           {[["Track your order", "/track"], ["Delivery information", "/delivery"], ["Flower care", "/care"], ["Help & FAQ", "/faq"], ["Contact us", "/contact"]].map(([label, href]) => (
             <Link key={href} onClick={onClose} href={href} className="block py-1.5">

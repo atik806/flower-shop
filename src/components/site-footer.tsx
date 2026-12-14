@@ -16,7 +16,7 @@ const buildColumns = (data: ShopData) => [
       ...(data.sections.plants ? [["Plants", "/shop?type=plants"]] : []),
     ],
   },
-  { title: "Occasions", links: enabledOccasions(data).slice(0, 6).map((o) => [o.label, `/occasions/${o.slug}`]) },
+  ...(enabledOccasions(data).length > 0 ? [{ title: "Occasions", links: enabledOccasions(data).slice(0, 6).map((o) => [o.label, `/occasions/${o.slug}`]) }] : []),
   { title: "Help", links: [["Track your order", "/track"], ["Delivery information", "/delivery"], ["Flower care", "/care"], ["FAQ", "/faq"], ["Contact us", "/contact"]] },
   { title: "Phool Ghor", links: [["Our story", "/about"], ["Your account", "/account"], ["Wishlist", "/account#wishlist"]] },
 ];
