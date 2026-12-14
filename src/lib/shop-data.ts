@@ -136,8 +136,20 @@ export function setProductFlags(slug: string, patch: Pick<AdminProduct, "hidden"
   return saveShopData({ products: products.map((p) => (p.slug === slug ? { ...p, ...patch } : p)) });
 }
 
-/** Only products added in the admin can be deleted; catalogue products can be hidden instead. */
+/**
+ * Delete a product for good (catalogue products too; "Reset everything" brings those back).
+ * Offers that named it stop naming it; an offer left with no products is switched off.
+ * Placed orders keep their own copy of the name and photo, so they still read properly.
+ */
 export function deleteProduct(slug: string) {
-  const { products } = getShopData();
-  return saveShopData({ products: products.filter((p) => p.slug !== slug || !p.custom) });
+  const { products, offers } = getShopData();
+  const patch: Partial<ShopData> = { products: products.filter((p) => p.slug !== slug) };
+  if (offers.some((offer) => offer.products.includes(slug))) {
+    patch.offers = offers.map((offer) => {
+      if (!offer.products.includes(slug)) return offer;
+      const left = offer.products.filter((s) => s !== slug);
+      return { ...offer, products: left, enabled: offer.scope === "products" && left.length === 0 ? false : offer.enabled };
+    });
+  }
+  return saveShopData(patch);
 }

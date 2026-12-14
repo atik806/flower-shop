@@ -7,11 +7,11 @@ import { useEffect, useState } from "react";
 import { PetalBurst } from "@/components/motion";
 import OrderTimeline from "@/components/order-timeline";
 import { formatPrice } from "@/lib/addons";
-import { findAddon, findProduct, useShopData } from "@/lib/shop-data";
+import { findAddon, useShopData } from "@/lib/shop-data";
 import { formatDate, getSlot, relativeDayLabel } from "@/lib/delivery";
 import { useAuth } from "@/lib/auth";
 import { apiError, apiFetch } from "@/lib/firebase/fetch";
-import { paymentStatusLabel } from "@/lib/order-model";
+import { orderLineInfo, paymentStatusLabel } from "@/lib/order-model";
 import { ordersStore, rememberOrder, type Order } from "@/lib/shop-state";
 import { useHydrated } from "@/lib/store";
 
@@ -161,14 +161,13 @@ export default function OrderView() {
           <h2 className="text-[11px] font-bold uppercase tracking-[0.16em] text-rose-ink">Details</h2>
           <ul className="mt-4 space-y-4">
             {order.lines.map((line) => {
-              const product = findProduct(line.slug, data);
-              if (!product) return null;
+              const info = orderLineInfo(line, data);
               return (
                 <li key={line.id} className="flex gap-3">
-                  <Image src={product.images[0]} alt="" width={56} height={64} className="h-16 w-14 rounded object-cover" />
+                  {info.image ? <Image src={info.image} alt="" width={56} height={64} className="h-16 w-14 rounded object-cover" /> : <span className="h-16 w-14 shrink-0 rounded bg-blush" />}
                   <div className="text-xs">
-                    <p className="display-font text-sm font-semibold text-ink">{line.qty} × {product.name}</p>
-                    <p className="text-subtle">{product.sizes.find((s) => s.id === line.sizeId)?.label}{line.addons.length > 0 && ` + ${line.addons.map((a) => findAddon(a, data)?.name).join(", ")}`}</p>
+                    <p className="display-font text-sm font-semibold text-ink">{line.qty} × {info.name}</p>
+                    <p className="text-subtle">{info.size}{line.addons.length > 0 && ` + ${line.addons.map((a) => findAddon(a, data)?.name).join(", ")}`}</p>
                     {line.message && <p className="mt-1 italic text-muted">“{line.message}”</p>}
                   </div>
                 </li>

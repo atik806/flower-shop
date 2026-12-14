@@ -196,7 +196,19 @@ export async function createOrder(input: OrderInput, data: ShopData, caller: Cal
     const next: Order = {
       id,
       placedAt: new Date().toISOString(),
-      lines: valid.lines,
+      lines: valid.lines.map((line) => {
+        // Keep a copy of what was bought, so the order still reads properly if the product is deleted later.
+        const product = findProduct(line.slug, data);
+        const image = product?.images[0];
+        const sizeLabel = product?.sizes.find((size) => size.id === line.sizeId)?.label;
+        return {
+          ...line,
+          ...(product ? { name: product.name } : {}),
+          ...(sizeLabel ? { sizeLabel } : {}),
+          // Uploaded photos are large data URLs; keep only normal image paths on the order.
+          ...(image && !image.startsWith("data:") ? { image } : {}),
+        };
+      }),
       delivery: valid.delivery,
       sender: valid.sender,
       recipient: valid.recipient,
