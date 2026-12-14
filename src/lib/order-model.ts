@@ -30,7 +30,7 @@ export type PaymentStatus = "cod" | "pending" | "paid" | "failed" | "refunded";
 /** Saved delivery addresses per customer (account page and checkout). */
 export const MAX_SAVED_ADDRESSES = 10;
 
-export function paymentStatusLabel(order: Pick<Order, "payment" | "paymentStatus">) {
+export function paymentStatusLabel(order: Pick<Order, "payment" | "paymentStatus" | "paymentFrom">) {
   if (order.payment === "cod") return "Collect on delivery";
   switch (order.paymentStatus) {
     case "paid":
@@ -40,7 +40,7 @@ export function paymentStatusLabel(order: Pick<Order, "payment" | "paymentStatus
     case "refunded":
       return "Refunded";
     case "pending":
-      return "Awaiting payment";
+      return order.paymentFrom ? "Checking payment" : "Awaiting payment";
     default:
       return "Not confirmed";
   }
@@ -55,6 +55,8 @@ export function publicOrderView(order: Order): Order {
     recipient: { ...order.recipient, name: order.recipient.name.split(" ")[0], phone: "", address: "", landmark: "" },
     trackKey: undefined,
     paymentRef: undefined,
+    paymentFrom: undefined,
+    paymentTo: undefined,
     paymentRisk: undefined,
     uid: undefined,
   };
@@ -73,8 +75,11 @@ export type Order = {
    * the admin, for a manual transfer) confirmed it. Orders placed before this field had none.
    */
   paymentStatus?: PaymentStatus;
-  /** Gateway reference for a paid order (e.g. the bank transaction id). */
+  /** Gateway reference for a paid order (e.g. the bank transaction id), or the bKash/Nagad TrxID the customer typed. */
   paymentRef?: string;
+  /** bKash/Nagad paid by hand: the customer's wallet number and the shop number they sent to. The admin checks and marks it paid. */
+  paymentFrom?: string;
+  paymentTo?: string;
   paidAt?: string;
   /** Admin only: SSLCommerz marked the payment as risky (risk_level 1). Check it before sending the order. */
   paymentRisk?: string;

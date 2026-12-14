@@ -7,7 +7,7 @@ import { adminDb } from "@/lib/firebase/admin";
 import { callerFrom, type Caller } from "@/lib/firebase/server-auth";
 import { cartAllSameDay, lineProblem, MAX_SAVED_ADDRESSES, orderCharges, type CartLine, type Order, type Recipient } from "@/lib/order-model";
 import { onlinePaymentsEnabled } from "@/lib/payments.server";
-import { findProduct, type PaymentMethod, type ShopData } from "@/lib/shop-model";
+import { findProduct, walletAccount, walletLabel, type PaymentMethod, type ShopData, type WalletMethod } from "@/lib/shop-model";
 import { normalizeSourcing, ORDER_SOURCES, SOURCING_DOC, type OrderSources } from "@/lib/sourcing";
 
 export type OrderInput = {
@@ -16,6 +16,8 @@ export type OrderInput = {
   sender: Order["sender"];
   recipient: Recipient;
   payment: PaymentMethod;
+  /** bKash / Nagad sent by hand (no payment gateway): the customer's number and the TrxID from their SMS. */
+  wallet?: { from: string; trxId: string } | null;
   couponCode?: string;
   /** Signed-in customers: add the recipient to their saved addresses under this label. */
   saveAddress?: { label: string } | null;
@@ -82,7 +84,18 @@ export function validateOrder(input: OrderInput, data: ShopData) {
   // Email is optional (updates also go by phone); if given it must look right.
   if (sender.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(sender.email)) throw new OrderError("Check your email address.");
   if (!payment || !data.payments[payment]) throw new OrderError("That payment method isn't available.");
-  if (payment !== "cod" && !onlinePaymentsEnabled()) throw new OrderError("Online payment isn't available yet. Please choose cash on delivery.");
+  // Without a payment gateway, bKash / Nagad work by sending money to the shop's number by hand.
+  let wallet: { method: WalletMethod; from: string; to: string; trxId: string } | null = null;
+  if (payment !== "cod" && !onlinePaymentsEnabled()) {
+    const account = walletAccount(payment, data);
+    if (!account) throw new OrderError("Online payment isn't available yet. Please choose cash on delivery.");
+    const name = walletLabel[payment as WalletMethod];
+    const from = normalizeBdPhone(str(input?.wallet?.from, 20));
+    const trxId = str(input?.wallet?.trxId, 30).replace(/[\s-]/g, "").toUpperCase();
+    if (!from) throw new OrderError(`Enter the ${name} number you sent the money from.`);
+    if (!/^[A-Z0-9]{6,20}$/.test(trxId)) throw new OrderError(`Enter the transaction ID (TrxID) from your ${name} message.`);
+    wallet = { method: payment as WalletMethod, from, to: account.number, trxId };
+  }
   if (payment === "cod" && !zone.cod) throw new OrderError(`Cash on delivery isn't available in ${zone.label}.`);
 
   const now = new Date();
@@ -93,7 +106,7 @@ export function validateOrder(input: OrderInput, data: ShopData) {
   }
   if (zone.id === "outer" && slot === "midnight") throw new OrderError("Midnight delivery is available in Dhaka city only.");
 
-  return { lines, recipient, sender, payment, delivery: { date, slot }, charges: orderCharges(lines, recipient.area, slot, data) };
+  return { lines, recipient, sender, payment, wallet, delivery: { date, slot }, charges: orderCharges(lines, recipient.area, slot, data) };
 }
 
 /** Phone numbers that already got a welcome discount (one welcome gift per person, not per Google account). */
@@ -169,6 +182,12 @@ export async function createOrder(input: OrderInput, data: ShopData, caller: Cal
     // Where each item is bought (admin only; kept beside the order, not in it, so customers never see it).
     const sourcing = normalizeSourcing((await tx.get(db.doc(SOURCING_DOC))).data());
 
+    // A bKash / Nagad transaction id pays for one order only.
+    const walletRef = valid.wallet ? db.doc(`walletPayments/${valid.wallet.method}_${valid.wallet.trxId}`) : null;
+    if (walletRef && (await tx.get(walletRef)).exists) {
+      throw new OrderError(`That transaction ID was already used for another order. Check the TrxID in your ${walletLabel[valid.wallet!.method]} message.`);
+    }
+
     // Pick an unused order number.
     let id = newOrderId();
     for (let tries = 0; tries < 5 && (await tx.get(db.collection("orders").doc(id))).exists; tries++) id = newOrderId();
@@ -183,6 +202,7 @@ export async function createOrder(input: OrderInput, data: ShopData, caller: Cal
       recipient: valid.recipient,
       payment: valid.payment,
       paymentStatus: valid.payment === "cod" ? "cod" : "pending",
+      ...(valid.wallet ? { paymentRef: valid.wallet.trxId, paymentFrom: valid.wallet.from, paymentTo: valid.wallet.to } : {}),
       subtotal,
       deliveryFee,
       surcharge,
@@ -195,6 +215,7 @@ export async function createOrder(input: OrderInput, data: ShopData, caller: Cal
     };
     couponWrites?.();
     tx.create(db.collection("orders").doc(id), next);
+    if (walletRef) tx.create(walletRef, { orderId: id, at: FieldValue.serverTimestamp() });
     const sources: OrderSources = {
       orderId: id,
       placedAt: next.placedAt,

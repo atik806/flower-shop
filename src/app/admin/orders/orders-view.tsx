@@ -87,6 +87,12 @@ function OrderDetail({ order, now, onClose }: { order: Order; now: number; onClo
       (error: Error) => toast("Couldn't update the order", error.message),
     );
   };
+  const markNotReceived = () => {
+    updatePaymentStatus(order.id, "failed").then(
+      () => toast(`${order.id}: payment not received`, "The customer's order page asks them to contact you."),
+      (error: Error) => toast("Couldn't update the payment", error.message),
+    );
+  };
   const markPaid = () => {
     updatePaymentStatus(order.id, "paid").then(
       () => toast(`${order.id}: marked as paid`),
@@ -195,14 +201,29 @@ function OrderDetail({ order, now, onClose }: { order: Order; now: number; onClo
             {order.paymentRisk && (
               <p className="rounded-md bg-blush-soft px-3 py-2 text-xs font-semibold text-rose-ink">⚠ Risky payment: {order.paymentRisk}. Call the customer to confirm before sending.</p>
             )}
-            {order.paymentRef && <div className="flex justify-between"><dt className="text-muted">Payment ref</dt><dd className="font-mono text-xs text-ink">{order.paymentRef}</dd></div>}
+            {order.paymentRef && <div className="flex justify-between"><dt className="text-muted">{order.paymentFrom ? "TrxID" : "Payment ref"}</dt><dd className="font-mono text-xs font-semibold text-ink">{order.paymentRef}</dd></div>}
+            {order.paymentFrom && <div className="flex justify-between"><dt className="text-muted">Sent from</dt><dd className="font-mono text-xs text-ink">{order.paymentFrom}</dd></div>}
+            {order.paymentTo && <div className="flex justify-between"><dt className="text-muted">Sent to</dt><dd className="font-mono text-xs text-ink">{order.paymentTo}</dd></div>}
           </dl>
           {unpaidOnline && (
             <div className="mt-3 border-t border-line pt-3">
-              <p className="text-xs text-muted">Not paid online yet. Don&apos;t send it out until the payment is confirmed. If the customer paid you another way, record it here.</p>
-              <button type="button" onClick={markPaid} className="press mt-2 w-full rounded-md border border-line-strong py-2.5 text-xs font-bold uppercase tracking-[0.1em] text-ink hover:border-rose-ink">
-                Mark as paid
-              </button>
+              {order.paymentFrom ? (
+                <p className="text-xs text-muted">
+                  Open {paymentLabel[order.payment]} ({order.paymentTo}) and look for {money(order.total)} from {order.paymentFrom} with TrxID <span className="font-mono font-semibold text-ink">{order.paymentRef}</span>. Don&apos;t send the order out until it&apos;s there.
+                </p>
+              ) : (
+                <p className="text-xs text-muted">Not paid online yet. Don&apos;t send it out until the payment is confirmed. If the customer paid you another way, record it here.</p>
+              )}
+              <div className="mt-2 flex gap-2">
+                <button type="button" onClick={markPaid} className="press flex-1 rounded-md border border-line-strong py-2.5 text-xs font-bold uppercase tracking-[0.1em] text-ink hover:border-rose-ink">
+                  Mark as paid
+                </button>
+                {order.paymentFrom && order.paymentStatus !== "failed" && (
+                  <button type="button" onClick={markNotReceived} className="press flex-1 rounded-md border border-line py-2.5 text-xs font-bold uppercase tracking-[0.1em] text-muted hover:border-rose-ink hover:text-rose-ink">
+                    Not received
+                  </button>
+                )}
+              </div>
             </div>
           )}
         </section>

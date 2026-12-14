@@ -79,7 +79,9 @@ export default function OrderView() {
   }
 
   const fresh = openedAt - new Date(order.placedAt).getTime() < 60_000;
-  const needsPayment = order.payment !== "cod" && (order.paymentStatus === "pending" || order.paymentStatus === "failed");
+  // bKash / Nagad sent by hand: the shop checks it, there is nothing to pay here.
+  const manualWallet = Boolean(order.paymentFrom);
+  const needsPayment = !manualWallet && order.payment !== "cod" && (order.paymentStatus === "pending" || order.paymentStatus === "failed");
 
   const payNow = async () => {
     setPaying(true);
@@ -124,6 +126,20 @@ export default function OrderView() {
           <button type="button" disabled={paying} onClick={() => void payNow()} className="press mt-4 bg-rose px-7 py-3.5 text-xs font-bold uppercase tracking-[0.14em] text-white hover:bg-rose-dark disabled:opacity-70">
             {paying ? "Opening payment…" : `Pay ${formatPrice(order.total)} now`}
           </button>
+        </section>
+      )}
+      {manualWallet && order.paymentStatus === "pending" && (
+        <section role="status" className="mx-auto mt-10 max-w-[620px] rounded-lg border border-line bg-surface px-6 py-5 text-center">
+          <p className="font-semibold text-ink">We&apos;re checking your {paymentLabel[order.payment]} payment.</p>
+          <p className="mt-1 text-sm text-muted">
+            {formatPrice(order.total)}{order.paymentRef && <> · TrxID <span className="font-mono font-semibold text-ink">{order.paymentRef}</span></>}. We start arranging your flowers once it&apos;s confirmed, usually within minutes.
+          </p>
+        </section>
+      )}
+      {manualWallet && order.paymentStatus === "failed" && (
+        <section role="status" className="mx-auto mt-10 max-w-[620px] rounded-lg border border-rose/40 bg-blush px-6 py-5 text-center">
+          <p className="font-semibold text-rose-ink">We couldn&apos;t find your {paymentLabel[order.payment]} payment.</p>
+          <p className="mt-1 text-sm text-muted">Please call or WhatsApp us with your order number and transaction ID and we&apos;ll sort it out.</p>
         </section>
       )}
       {paymentResult === "paid" && order.paymentStatus === "paid" && (
