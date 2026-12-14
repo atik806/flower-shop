@@ -264,6 +264,7 @@ const walletAccountSchema = z
 export const shopPatchSchema = z
   .object({
     sections: z.object({ plants: z.boolean() }).strict(),
+    sizeChoice: z.boolean(),
     occasions: z.partialRecord(occasionEnum, z.boolean()),
     payments: z.partialRecord(paymentEnum, z.boolean()),
     paymentAccounts: z.object({ bkash: walletAccountSchema, nagad: walletAccountSchema }).strict(),

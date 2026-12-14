@@ -6,7 +6,7 @@ import { useEffect } from "react";
 import { Dialog } from "@/components/dialog";
 import { BagIcon, CloseIcon, MinusIcon, PlusIcon, TrashIcon } from "@/components/icons";
 import { formatPrice } from "@/lib/addons";
-import { findAddon, findProduct, useShopData, visibleProducts } from "@/lib/shop-data";
+import { findAddon, findProduct, sizeFor, useShopData, visibleProducts } from "@/lib/shop-data";
 import { cartCount, cartOpenStore, cartSavings, cartStore, cartSubtotal, lineProblem, linePrice, removeLine, toastStore, updateLine, type CartLine } from "@/lib/shop-state";
 
 export function QtyStepper({ line, compact = false }: { line: CartLine; compact?: boolean }) {
@@ -40,7 +40,7 @@ export function LineSummary({ line, onNavigate }: { line: CartLine; onNavigate?:
       </div>
     );
   }
-  const size = product.sizes.find((s) => s.id === line.sizeId);
+  const size = sizeFor(product, line.sizeId, data);
   return (
     <div className="flex gap-4">
       <Link href={`/product/${product.slug}`} onClick={onNavigate} className="shrink-0">
@@ -53,9 +53,9 @@ export function LineSummary({ line, onNavigate }: { line: CartLine; onNavigate?:
           </Link>
           <p className="shrink-0 text-sm font-bold text-ink">{formatPrice(linePrice(line, data) * line.qty)}</p>
         </div>
-        <p className="mt-0.5 text-xs text-subtle">
-          {size?.label} · {size?.detail}
-        </p>
+        {(data.sizeChoice || size.detail) && (
+          <p className="mt-0.5 text-xs text-subtle">{data.sizeChoice ? [size.label, size.detail].filter(Boolean).join(" · ") : size.detail}</p>
+        )}
         {line.addons.length > 0 && <p className="mt-1 text-xs text-subtle">+ {line.addons.map((id) => findAddon(id, data)?.name ?? "Extra").join(", ")}</p>}
         {line.message && <p className="mt-1 line-clamp-1 text-xs italic text-muted">“{line.message}”</p>}
         {problem && <p className="mt-2 rounded bg-blush px-2.5 py-1.5 text-xs font-semibold text-rose-ink">{problem} Please remove it to continue.</p>}

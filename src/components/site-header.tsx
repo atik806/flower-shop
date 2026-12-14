@@ -122,7 +122,7 @@ function SearchDialog({ open, onClose }: { open: boolean; onClose: () => void })
                   <span className="display-font block font-semibold text-ink">{product.name}</span>
                   <span className="text-xs text-subtle">{product.tagline}</span>
                 </span>
-                <span className="text-sm font-bold text-ink">from {formatPrice(fromPricingOf(product, data).price)}</span>
+                <span className="text-sm font-bold text-ink">{data.sizeChoice && product.sizes.length > 1 && "from "}{formatPrice(fromPricingOf(product, data).price)}</span>
               </button>
             </li>
           ))}

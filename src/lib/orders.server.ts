@@ -7,7 +7,7 @@ import { adminDb } from "@/lib/firebase/admin";
 import { callerFrom, type Caller } from "@/lib/firebase/server-auth";
 import { cartAllSameDay, lineProblem, MAX_SAVED_ADDRESSES, orderCharges, type CartLine, type Order, type Recipient } from "@/lib/order-model";
 import { onlinePaymentsEnabled } from "@/lib/payments.server";
-import { findProduct, walletAccount, walletLabel, type PaymentMethod, type ShopData, type WalletMethod } from "@/lib/shop-model";
+import { findProduct, sizeFor, walletAccount, walletLabel, type PaymentMethod, type ShopData, type WalletMethod } from "@/lib/shop-model";
 import { normalizeSourcing, ORDER_SOURCES, SOURCING_DOC, type OrderSources } from "@/lib/sourcing";
 
 export type OrderInput = {
@@ -47,6 +47,8 @@ function cleanLines(value: unknown, data: ShopData): CartLine[] {
     if (!(line.qty >= 1 && line.qty <= 10)) throw new OrderError("Each item can be ordered 1 to 10 times.");
     const product = findProduct(line.slug, data);
     if (!product || !product.sizes.some((size) => size.id === line.sizeId)) throw new OrderError("An item in your basket is no longer available.");
+    // Size choices off: the line is sold at the product's one price.
+    line.sizeId = sizeFor(product, line.sizeId, data).id;
     const problem = lineProblem(line, data);
     if (problem) throw new OrderError(problem);
     return line;
@@ -200,7 +202,8 @@ export async function createOrder(input: OrderInput, data: ShopData, caller: Cal
         // Keep a copy of what was bought, so the order still reads properly if the product is deleted later.
         const product = findProduct(line.slug, data);
         const image = product?.images[0];
-        const sizeLabel = product?.sizes.find((size) => size.id === line.sizeId)?.label;
+        // No size label when size choices are off: the customer never picked one.
+        const sizeLabel = data.sizeChoice ? product?.sizes.find((size) => size.id === line.sizeId)?.label : undefined;
         return {
           ...line,
           ...(product ? { name: product.name } : {}),

@@ -44,6 +44,11 @@ export type ShopContent = {
 
 export type ShopData = {
   sections: Record<SectionKey, boolean>;
+  /**
+   * Off: every product is sold at one price (its first size) and the size picker is hidden.
+   * The other sizes stay saved, so turning it back on brings them back (admin: Sections & payments).
+   */
+  sizeChoice: boolean;
   occasions: Record<OccasionSlug, boolean>;
   payments: Record<PaymentMethod, boolean>;
   /** The shop's bKash / Nagad numbers that customers send money to (admin: Sections & payments). */
@@ -89,6 +94,7 @@ function dropRemovedImages(value: unknown): unknown {
 
 export const defaultShopData: ShopData = {
   sections: { plants: true },
+  sizeChoice: false,
   occasions: Object.fromEntries(occasions.map((o) => [o.slug, true])) as Record<OccasionSlug, boolean>,
   payments: { bkash: true, nagad: true, card: true, cod: true },
   paymentAccounts: { bkash: { number: "01886500542", kind: "personal" }, nagad: { number: "", kind: "personal" } },
@@ -127,6 +133,7 @@ export function normalize(raw: Partial<ShopData>): ShopData {
   const d = defaultShopData;
   const value: ShopData = {
     sections: { plants: raw.sections?.plants ?? d.sections.plants },
+    sizeChoice: raw.sizeChoice ?? d.sizeChoice,
     occasions: { ...d.occasions, ...raw.occasions },
     payments: { ...d.payments, ...raw.payments },
     paymentAccounts: {
@@ -181,14 +188,23 @@ export const allOccasions = (data: ShopData) => occasions.map((occasion) => occa
 
 export const enabledOccasions = (data: ShopData) => allOccasions(data).filter((occasion) => data.occasions[occasion.slug]);
 
-/** Price of one size after the best live offer. */
-export const sizePricing = (product: AdminProduct, sizeId: string, data: ShopData) => {
-  const size = product.sizes.find((item) => item.id === sizeId) ?? product.sizes[0];
-  return priceSize(product, size, data.offers);
+/** The sizes a customer can buy: all of them, or only the first when size choices are off. */
+export const saleSizes = (product: Pick<Product, "sizes">, data: Pick<ShopData, "sizeChoice">) => (data.sizeChoice ? product.sizes : product.sizes.slice(0, 1));
+
+/** The product with only its buyable sizes, for pricing helpers that look at every size. */
+export const forSale = <T extends Pick<Product, "sizes">>(product: T, data: Pick<ShopData, "sizeChoice">): T => (data.sizeChoice ? product : { ...product, sizes: product.sizes.slice(0, 1) });
+
+/** The size a line is sold at: the one picked if it can be bought, otherwise the first. */
+export const sizeFor = (product: Pick<Product, "sizes">, sizeId: string, data: Pick<ShopData, "sizeChoice">) => {
+  const sizes = saleSizes(product, data);
+  return sizes.find((item) => item.id === sizeId) ?? sizes[0];
 };
 
+/** Price of one size after the best live offer. */
+export const sizePricing = (product: AdminProduct, sizeId: string, data: ShopData) => priceSize(product, sizeFor(product, sizeId, data), data.offers);
+
 /** Lowest price after offers, for "from ৳…". */
-export const fromPricingOf = (product: AdminProduct, data: ShopData) => fromPricing(product, data.offers);
+export const fromPricingOf = (product: AdminProduct, data: ShopData) => fromPricing(forSale(product, data), data.offers);
 
 export const visibleReviews = (data: ShopData) => data.reviews.filter((review) => !review.hidden);
 
