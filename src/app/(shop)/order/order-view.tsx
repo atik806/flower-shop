@@ -11,7 +11,7 @@ import { findAddon, useShopData } from "@/lib/shop-data";
 import { formatDate, getSlot, relativeDayLabel } from "@/lib/delivery";
 import { useAuth } from "@/lib/auth";
 import { apiError, apiFetch } from "@/lib/firebase/fetch";
-import { orderLineInfo, paymentStatusLabel } from "@/lib/order-model";
+import { lineDetail, orderLineInfo, paymentStatusLabel } from "@/lib/order-model";
 import { ordersStore, rememberOrder, type Order } from "@/lib/shop-state";
 import { useHydrated } from "@/lib/store";
 
@@ -167,7 +167,7 @@ export default function OrderView() {
                   {info.image ? <Image src={info.image} alt="" width={56} height={64} className="h-16 w-14 rounded object-cover" /> : <span className="h-16 w-14 shrink-0 rounded bg-blush" />}
                   <div className="text-xs">
                     <p className="display-font text-sm font-semibold text-ink">{line.qty} × {info.name}</p>
-                    <p className="text-subtle">{info.size}{line.addons.length > 0 && ` + ${line.addons.map((a) => findAddon(a, data)?.name).join(", ")}`}</p>
+                    <p className="text-subtle">{lineDetail(info.size, line.addons.map((a) => findAddon(a, data)?.name ?? "Extra"))}</p>
                     {line.message && <p className="mt-1 italic text-muted">“{line.message}”</p>}
                   </div>
                 </li>

@@ -13,7 +13,7 @@ import { typeLabel, type Size } from "@/lib/catalog";
 import { formatClock, formatDate } from "@/lib/delivery";
 import PriceTag from "@/components/price-tag";
 import { offerText } from "@/lib/offers";
-import { enabledAddons, findProduct, sizePricing, useShopData } from "@/lib/shop-data";
+import { enabledAddons, findProduct, saleSizes, sizeFor, sizePricing, useShopData } from "@/lib/shop-data";
 import { addToCart, cartOpenStore, deliveryStore, linePrice, toast } from "@/lib/shop-state";
 
 const MESSAGE_LIMIT = 200;
@@ -32,13 +32,18 @@ export default function ProductDetail({ slug }: { slug: string }) {
   const deliveryRef = useRef<HTMLDivElement>(null);
   const delivery = deliveryStore.use();
 
-  const size = product.sizes.find((item) => item.id === sizeId) ?? product.sizes[0];
+  // Size choices off (admin): one price, no picker. The first size is what's sold.
+  const sizeOptions = saleSizes(product, data);
+  const size = sizeFor(product, sizeId, data);
+  const showSizes = sizeOptions.length > 1;
+  // Step numbers shift up when the size step is hidden.
+  const step = (n: number) => (showSizes ? n : n - 1);
   const pricing = sizePricing(product, size.id, data);
   const shopAddons = enabledAddons(data);
   const availableAddons = shopAddons;
   // Drop extras the admin switched off since they were picked.
   const chosenAddons = selectedAddons.filter((id) => availableAddons.some((addon) => addon.id === id));
-  const total = linePrice({ slug, sizeId, addons: chosenAddons }, data);
+  const total = linePrice({ slug, sizeId: size.id, addons: chosenAddons }, data);
   const soldOut = !!product.soldOut;
   const minFee = Math.min(...data.delivery.zones.map((zone) => zone.fee));
   const freeZone = data.delivery.zones.find((zone) => zone.freeOver);
@@ -62,7 +67,7 @@ export default function ProductDetail({ slug }: { slug: string }) {
       return;
     }
     setDeliveryError(undefined);
-    addToCart({ slug, sizeId, addons: chosenAddons, message: message.trim() });
+    addToCart({ slug, sizeId: size.id, addons: chosenAddons, message: message.trim() });
     if (thenCheckout) {
       router.push("/checkout");
       return;
@@ -144,11 +149,14 @@ export default function ProductDetail({ slug }: { slug: string }) {
         </div>
         <p className="mt-5 text-[15px] leading-7 text-muted">{product.description}</p>
 
+        {!showSizes && size.detail.trim() && <p className="mt-3 text-sm font-semibold text-ink">{size.detail}</p>}
+
+        {showSizes && (
         <section aria-labelledby="size-heading" className="mt-8">
           <h2 id="size-heading" className="text-xs font-bold uppercase tracking-[0.16em] text-ink">1. Choose a size</h2>
           <div role="radiogroup" aria-labelledby="size-heading" className="mt-3 grid grid-cols-3 gap-2 sm:gap-3">
-            {product.sizes.map((option) => {
-              const active = option.id === sizeId;
+            {sizeOptions.map((option) => {
+              const active = option.id === size.id;
               return (
                 <button
                   key={option.id}
@@ -175,15 +183,16 @@ export default function ProductDetail({ slug }: { slug: string }) {
             })}
           </div>
         </section>
+        )}
 
         <section aria-labelledby="delivery-heading" className="mt-8" ref={deliveryRef}>
-          <h2 id="delivery-heading" className="mb-3 text-xs font-bold uppercase tracking-[0.16em] text-ink">2. When should it arrive?</h2>
+          <h2 id="delivery-heading" className="mb-3 text-xs font-bold uppercase tracking-[0.16em] text-ink">{step(2)}. When should it arrive?</h2>
           <DeliveryPicker allSameDay={product.sameDay} error={delivery.date && delivery.slot ? undefined : deliveryError} />
         </section>
 
         <section aria-labelledby="message-heading" className="mt-8">
           <div className="flex items-baseline justify-between">
-            <h2 id="message-heading" className="text-xs font-bold uppercase tracking-[0.16em] text-ink">3. Free message card</h2>
+            <h2 id="message-heading" className="text-xs font-bold uppercase tracking-[0.16em] text-ink">{step(3)}. Free message card</h2>
             <span className={`text-[11px] ${message.length > MESSAGE_LIMIT - 20 ? "text-rose-ink" : "text-subtle"}`}>
               {message.length}/{MESSAGE_LIMIT}
             </span>
@@ -208,7 +217,7 @@ export default function ProductDetail({ slug }: { slug: string }) {
 
         {availableAddons.length > 0 && (
         <section aria-labelledby="addons-heading" className="mt-8">
-          <h2 id="addons-heading" className="text-xs font-bold uppercase tracking-[0.16em] text-ink">4. Make it extra special <span className="font-normal normal-case tracking-normal text-subtle">(optional)</span></h2>
+          <h2 id="addons-heading" className="text-xs font-bold uppercase tracking-[0.16em] text-ink">{step(4)}. Make it extra special <span className="font-normal normal-case tracking-normal text-subtle">(optional)</span></h2>
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
             {availableAddons.map((addon) => {
               const active = chosenAddons.includes(addon.id);

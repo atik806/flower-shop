@@ -8,7 +8,7 @@ import { CheckIcon, CloseIcon, SearchIcon } from "@/components/icons";
 import { addDays, dhakaNow, formatDate, getSlot } from "@/lib/delivery";
 import { findAddon, useShopData } from "@/lib/shop-data";
 import { orderProgress, toast, type Order, type OrderStatus } from "@/lib/shop-state";
-import { orderLineInfo, paymentStatusLabel } from "@/lib/order-model";
+import { lineDetail, orderLineInfo, paymentStatusLabel } from "@/lib/order-model";
 import { groupByShop, NO_SHOP, type OrderLineSource, type OrderSources, type Sourcing } from "@/lib/sourcing";
 import { updatePaymentStatus, updateOrderStatus, useAllOrders, useOrderSources, useSourcing } from "../admin-data";
 import { Card, inputClass, money, PageHeader, statusLabels, StatusPill } from "../ui";
@@ -153,8 +153,7 @@ function OrderDetail({ order, now, onClose }: { order: Order; now: number; onClo
                       {line.qty} × {info.name}
                     </p>
                     <p className="text-xs text-subtle">
-                      {info.size}
-                      {line.addons.length > 0 && ` + ${line.addons.map((id) => findAddon(id, data)?.name ?? id).join(", ")}`}
+                      {lineDetail(info.size, line.addons.map((id) => findAddon(id, data)?.name ?? id))}
                     </p>
                     {line.message && <p className="mt-1.5 rounded bg-blush-soft px-2.5 py-1.5 text-xs italic text-muted">Card: “{line.message}”</p>}
                   </div>

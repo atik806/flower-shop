@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { products } from "@/lib/catalog";
 import { getShopDataRaw } from "@/lib/shop-data.server";
-import { findProduct, isListed, normalize } from "@/lib/shop-model";
+import { findProduct, isListed, normalize, saleSizes } from "@/lib/shop-model";
 import ProductReviews from "./product-reviews";
 import ProductShell from "./product-shell";
 
@@ -24,11 +24,12 @@ export async function generateMetadata({ params }: PageProps<"/product/[slug]">)
   const { slug } = await params;
   const live = await liveProduct(slug);
   if (!live) return { title: "Product not found", robots: { index: false } };
-  const { product } = live;
+  const { product, data } = live;
+  const prices = saleSizes(product, data).map((size) => size.price);
   const images = linkableImages(product.images).slice(0, 1);
   return {
     title: `${product.name}: ${product.tagline}`,
-    description: `${product.description} From ৳${Math.min(...product.sizes.map((size) => size.price)).toLocaleString("en-IN")}. ${product.sameDay ? "Same-day delivery in Dhaka." : "Next-day delivery in Dhaka."}`,
+    description: `${product.description} ${prices.length > 1 ? "From " : ""}৳${Math.min(...prices).toLocaleString("en-IN")}. ${product.sameDay ? "Same-day delivery in Dhaka." : "Next-day delivery in Dhaka."}`,
     ...(images.length ? { openGraph: { images } } : {}),
   };
 }
@@ -69,7 +70,8 @@ async function ProductContent({ params }: { params: PageProps<"/product/[slug]">
     );
   }
 
-  const { product } = live;
+  const { product, data } = live;
+  const prices = saleSizes(product, data).map((size) => size.price);
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -81,8 +83,8 @@ async function ProductContent({ params }: { params: PageProps<"/product/[slug]">
     offers: {
       "@type": "AggregateOffer",
       priceCurrency: "BDT",
-      lowPrice: Math.min(...product.sizes.map((size) => size.price)),
-      highPrice: Math.max(...product.sizes.map((size) => size.price)),
+      lowPrice: Math.min(...prices),
+      highPrice: Math.max(...prices),
       availability: product.soldOut ? "https://schema.org/OutOfStock" : "https://schema.org/InStock",
     },
   };

@@ -8,7 +8,7 @@ import ProductCard from "@/components/product-card";
 import { fromPricing, type Offer } from "@/lib/offers";
 import { colours, matchesQuery, productTypes, type OccasionSlug, type Product } from "@/lib/catalog";
 import { formatClock } from "@/lib/delivery";
-import { enabledOccasions, enabledTypes, isTypeEnabled, sectionForType, sectionInfo, useShopData, visibleProducts, allOccasions, type ShopData } from "@/lib/shop-data";
+import { enabledOccasions, enabledTypes, forSale, isTypeEnabled, sectionForType, sectionInfo, useShopData, visibleProducts, allOccasions, type ShopData } from "@/lib/shop-data";
 
 const sorts = [
   { id: "popular", label: "Most popular" },
@@ -39,8 +39,8 @@ function readFilters(params: URLSearchParams): Filters {
   };
 }
 
-function applyFilters(all: Product[], f: Filters, offers: Offer[]) {
-  const fromPrice = (p: Product) => fromPricing(p, offers).price;
+function applyFilters(all: Product[], f: Filters, offers: Offer[], sizeChoice: boolean) {
+  const fromPrice = (p: Product) => fromPricing(forSale(p, { sizeChoice }), offers).price;
   const band = priceBands.find((b) => b.id === f.price);
   const result = all.filter(
     (p) =>
@@ -152,7 +152,7 @@ export default function ShopView({ title, intro, lockedOccasion }: { title?: str
     intro = liveOccasion.intro;
   }
   const occasionClosed = !!lockedOccasion && !data.occasions[lockedOccasion as Product["occasions"][number]];
-  const results = useMemo(() => applyFilters(products, { ...filters, occasion: lockedOccasion ? [] : filters.occasion }, data.offers), [products, filters, lockedOccasion, data.offers]);
+  const results = useMemo(() => applyFilters(products, { ...filters, occasion: lockedOccasion ? [] : filters.occasion }, data.offers, data.sizeChoice), [products, filters, lockedOccasion, data.offers, data.sizeChoice]);
 
   const write = (next: Filters) => {
     const sp = new URLSearchParams();

@@ -14,6 +14,9 @@ import { resizeImage } from "./image-tools";
 
 const badges = ["", "Best seller", "New", "Florist's pick", "Limited"] as const;
 
+/** Web address from the name; a name with no English letters (e.g. Bangla) gets a generated one. */
+const autoSlug = (name: string) => slugify(name) || (name.trim() ? `flower-${Date.now().toString(36).slice(-6)}` : "");
+
 const blank = (): AdminProduct => ({
   slug: "",
   name: "",
@@ -66,13 +69,20 @@ export default function ProductForm({ product, onClose, onDelete }: { product?: 
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const sourcing = useSourcing();
   const savedSource = product ? sourcing.products[product.slug] : undefined;
   const [source, setSource] = useState(() => ({ shop: savedSource?.shop ?? "", phone: savedSource?.phone ?? "", note: savedSource?.note ?? "" }));
   const shops = knownShops(sourcing);
 
   const library = [...new Set(data.products.flatMap((p) => p.images).filter((src) => !src.startsWith("data:")))].sort();
-  const set = (patch: Partial<AdminProduct>) => setDraft((current) => ({ ...current, ...patch }));
+  const clearError = (...keys: string[]) => setErrors((current) => (keys.some((key) => current[key]) ? Object.fromEntries(Object.entries(current).filter(([key]) => !keys.includes(key))) : current));
+
+  const set = (patch: Partial<AdminProduct>) => {
+    setDraft((current) => ({ ...current, ...patch }));
+    // Editing a field clears its error message.
+    clearError(...Object.keys(patch));
+  };
   const setSize = (index: number, patch: Partial<Size>) => set({ sizes: draft.sizes.map((size, i) => (i === index ? { ...size, ...patch } : size)) });
 
   const validate = () => {
@@ -82,8 +92,10 @@ export default function ProductForm({ product, onClose, onDelete }: { product?: 
     else if (data.products.some((p) => p.slug === draft.slug && p.slug !== product?.slug)) e.slug = "Another product already uses this address.";
     if (draft.occasions.length === 0) e.occasions = "Pick at least one occasion.";
     if (draft.colours.length === 0) e.colours = "Pick at least one colour.";
-    if (draft.sizes.some((size) => !(size.price > 0))) e.sizes = "Every size needs a price above 0.";
-    if (draft.sizes.some((size) => !size.label.trim())) e.sizes = "Every size needs a name.";
+    // Only the sizes on show are checked: with size choices off that's the one price.
+    const shown = data.sizeChoice ? draft.sizes : draft.sizes.slice(0, 1);
+    if (shown.some((size) => !(size.price > 0))) e.sizes = data.sizeChoice ? "Every size needs a price above 0." : "Enter a price above 0.";
+    if (data.sizeChoice && shown.some((size) => !size.label.trim())) e.sizes = "Every size needs a name.";
     if (draft.images.length === 0) e.images = "Add at least one photo.";
     if (draft.tagline.trim().length < 3) e.tagline = "Add a short tagline.";
     if (isNew && !source.shop.trim()) e.shop = "Enter the shop you buy this from.";
@@ -93,7 +105,17 @@ export default function ProductForm({ product, onClose, onDelete }: { product?: 
   const save = () => {
     const e = validate();
     setErrors(e);
-    if (Object.keys(e).length) return;
+    const problems = Object.values(e).filter(Boolean);
+    if (problems.length) {
+      // The button is at the bottom of a long panel; show what's missing and take the admin to it.
+      toast(problems.length === 1 ? "One thing to fix before saving" : `${problems.length} things to fix before saving`, problems.slice(0, 3).join(" "));
+      requestAnimationFrame(() => {
+        const first = bodyRef.current?.querySelector<HTMLElement>("[data-field-error]");
+        first?.scrollIntoView({ behavior: "smooth", block: "center" });
+        first?.closest("label")?.querySelector<HTMLElement>("input, textarea, select")?.focus({ preventScroll: true });
+      });
+      return;
+    }
     const clean: AdminProduct = {
       ...draft,
       name: draft.name.trim(),
@@ -147,13 +169,15 @@ export default function ProductForm({ product, onClose, onDelete }: { product?: 
         </button>
       </div>
 
-      <div className="flex-1 space-y-6 overflow-y-auto px-6 py-5">
+      <div ref={bodyRef} className="flex-1 space-y-6 overflow-y-auto px-6 py-5">
         <div className="grid gap-4 sm:grid-cols-[1fr_170px]">
           <div className="space-y-4">
             <Field label="Name" error={errors.name}>
               <input
                 value={draft.name}
-                onChange={(e) => set({ name: e.target.value, ...(slugTouched ? {} : { slug: slugify(e.target.value) }) })}
+                onChange={(e) => {
+                  set({ name: e.target.value, ...(slugTouched ? {} : { slug: autoSlug(e.target.value) }) });
+                }}
                 className={inputClass}
                 placeholder="e.g. Blush Garden"
               />
@@ -189,6 +213,7 @@ export default function ProductForm({ product, onClose, onDelete }: { product?: 
                 list="known-shops"
                 onChange={(e) => {
                   const shop = e.target.value;
+                  clearError("shop");
                   // Picking a shop used before fills in its phone number.
                   setSource((current) => {
                     const typedByHand = current.phone && current.phone !== phoneForShop(sourcing, current.shop);
@@ -252,6 +277,7 @@ export default function ProductForm({ product, onClose, onDelete }: { product?: 
           <textarea value={draft.description} onChange={(e) => set({ description: e.target.value })} rows={3} className={`${inputClass} resize-y`} />
         </Field>
 
+        {data.sizeChoice ? (
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-muted">Sizes &amp; prices (৳)</p>
           <div className="mt-2 space-y-2">
@@ -271,8 +297,26 @@ export default function ProductForm({ product, onClose, onDelete }: { product?: 
               </div>
             ))}
           </div>
-          {errors.sizes && <p className="mt-1 text-xs font-semibold text-rose-ink">{errors.sizes}</p>}
+          {errors.sizes && <p data-field-error className="mt-1 text-xs font-semibold text-rose-ink">{errors.sizes}</p>}
+          <p className="mt-1 text-[11px] text-subtle">Customers pick one of these sizes. Turn size choices off in Sections &amp; payments to sell at one price.</p>
         </div>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-[140px_1fr]">
+            <Field label="Price (৳)" error={errors.sizes}>
+              <input
+                type="number"
+                min={1}
+                step={50}
+                value={draft.sizes[0]?.price || ""}
+                onChange={(e) => setSize(0, { price: Math.round(Number(e.target.value)) })}
+                className={inputClass}
+              />
+            </Field>
+            <Field label="What they get (optional)" hint="Shown under the price, e.g. 12 roses. Size choices are off in Sections & payments.">
+              <input value={draft.sizes[0]?.detail ?? ""} onChange={(e) => setSize(0, { detail: e.target.value })} maxLength={80} className={inputClass} placeholder="e.g. 12 stems" />
+            </Field>
+          </div>
+        )}
 
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-muted">Photos</p>
@@ -305,7 +349,7 @@ export default function ProductForm({ product, onClose, onDelete }: { product?: 
             </button>
             <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => upload(e.target.files)} />
           </div>
-          {errors.images && <p className="mt-1 text-xs font-semibold text-rose-ink">{errors.images}</p>}
+          {errors.images && <p data-field-error className="mt-1 text-xs font-semibold text-rose-ink">{errors.images}</p>}
           {libraryOpen && (
             <div className="animate-drop mt-3 grid max-h-[220px] grid-cols-5 gap-2 overflow-y-auto rounded-md border border-line p-2 sm:grid-cols-6">
               {library.map((src) => {

@@ -130,6 +130,29 @@ export default function SectionsView() {
         })}
       </div>
 
+      <section className="mt-5 rounded-lg border border-line bg-surface p-6">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className={`text-[11px] font-bold uppercase tracking-[0.14em] ${data.sizeChoice ? "text-sage-ink" : "text-subtle"}`}>{data.sizeChoice ? "On · customers pick a size" : "Off · one price per product"}</p>
+            <h2 className="display-font mt-2 text-2xl font-bold text-ink">Size choices</h2>
+          </div>
+          <Switch
+            size="lg"
+            checked={data.sizeChoice}
+            onChange={(on) => {
+              saveShopData({ sizeChoice: on });
+              toast(on ? "Size choices on" : "Size choices off", on ? "Customers pick Classic, Deluxe or Grand again." : "Every product sells at its first price. The other sizes are kept for later.");
+            }}
+            label="Size choices"
+          />
+        </div>
+        <p className="mt-3 text-sm leading-6 text-muted">
+          {data.sizeChoice
+            ? "Each product shows its sizes (e.g. Classic, Deluxe, Grand) with their own prices, and the customer picks one."
+            : "Each product has one price and no size picker. Set the price when you edit a product. Turning this on brings back the sizes and prices you saved before."}
+        </p>
+      </section>
+
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <Card title="Occasions" text="Turned-off occasions disappear from the menus, filters and home page. Their page shows a friendly 'taking a break' message.">
           <ul className="divide-y divide-line">

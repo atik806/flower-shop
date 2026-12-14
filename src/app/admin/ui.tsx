@@ -61,7 +61,7 @@ export function Field({ label, hint, error, children, className = "" }: { label:
     <label className={`block ${className}`}>
       <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-muted">{label}</span>
       <span className="mt-1.5 block">{children}</span>
-      {error ? <span className="mt-1 block text-xs font-semibold text-rose-ink">{error}</span> : hint ? <span className="mt-1 block text-[11px] text-subtle">{hint}</span> : null}
+      {error ? <span data-field-error className="mt-1 block text-xs font-semibold text-rose-ink">{error}</span> : hint ? <span className="mt-1 block text-[11px] text-subtle">{hint}</span> : null}
     </label>
   );
 }

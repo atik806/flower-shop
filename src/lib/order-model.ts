@@ -24,13 +24,18 @@ export type OrderLine = CartLine & { name?: string; sizeLabel?: string; image?: 
 /** Name, size and photo for an order line: the live product first, then the copy saved on the order. */
 export function orderLineInfo(line: OrderLine, data: ShopData) {
   const product = findProduct(line.slug, data);
+  // A saved copy without a size label means the order was placed with size choices off: no size to show.
+  const noSize = line.name !== undefined && line.sizeLabel === undefined;
   return {
     product,
     name: product?.name ?? line.name ?? "Deleted product",
-    size: product?.sizes.find((s) => s.id === line.sizeId)?.label ?? line.sizeLabel ?? line.sizeId,
+    size: noSize ? "" : (product?.sizes.find((s) => s.id === line.sizeId)?.label ?? line.sizeLabel ?? line.sizeId),
     image: product?.images[0] ?? line.image,
   };
 }
+
+/** "Deluxe + Chocolates" style line detail, leaving out whatever is empty. */
+export const lineDetail = (size: string, addonNames: string[]) => [size, addonNames.join(", ")].filter(Boolean).join(" + ");
 
 export type Recipient = {
   name: string;

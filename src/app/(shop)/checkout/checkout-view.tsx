@@ -11,7 +11,8 @@ import { formatPrice } from "@/lib/addons";
 import { deliveryFee, formatDate, getSlot, normalizeBdPhone, relativeDayLabel, zoneForArea } from "@/lib/delivery";
 import { signInWithGoogle, useAuth, type SavedAddress } from "@/lib/auth";
 import { apiFetch } from "@/lib/firebase/fetch";
-import { findAddon, findProduct, useShopData } from "@/lib/shop-data";
+import { findAddon, findProduct, sizeFor, useShopData } from "@/lib/shop-data";
+import { lineDetail } from "@/lib/order-model";
 import { formatWalletNumber, walletAccount, walletAction, walletKindLabel, walletLabel, type WalletMethod } from "@/lib/shop-model";
 import {
   cartAllSameDay,
@@ -644,7 +645,7 @@ export default function CheckoutView({ onlinePayments }: { onlinePayments: boole
                   </div>
                   <div className="min-w-0 flex-1 text-xs">
                     <p className="display-font text-sm font-semibold text-ink">{product.name}</p>
-                    <p className="text-subtle">{product.sizes.find((s) => s.id === line.sizeId)?.label}{line.addons.length > 0 && ` + ${line.addons.map((id) => findAddon(id, data)?.name ?? "Extra").join(", ")}`}</p>
+                    <p className="text-subtle">{lineDetail(data.sizeChoice ? sizeFor(product, line.sizeId, data).label : "", line.addons.map((id) => findAddon(id, data)?.name ?? "Extra"))}</p>
                   </div>
                   <p className="text-sm font-semibold text-ink">{formatPrice(linePrice(line, data) * line.qty)}</p>
                 </li>

@@ -7,7 +7,7 @@ import { HeartIcon, StarIcon, TruckIcon } from "@/components/icons";
 import { formatPrice } from "@/lib/addons";
 import PriceTag from "@/components/price-tag";
 import { bestSavingPercent } from "@/lib/offers";
-import { fromPricingOf, useShopData, type AdminProduct } from "@/lib/shop-data";
+import { forSale, fromPricingOf, useShopData, type AdminProduct } from "@/lib/shop-data";
 import { toast, toggleWishlist, wishlistStore } from "@/lib/shop-state";
 
 export function Rating({ value, count, size = 13 }: { value: number; count?: number; size?: number }) {
@@ -49,10 +49,12 @@ export default function ProductCard({ product, priority = false }: { product: Ad
   const [main, hover] = product.images;
   const data = useShopData();
   const pricing = fromPricingOf(product, data);
-  const percent = bestSavingPercent(product, data.offers);
+  const percent = bestSavingPercent(forSale(product, data), data.offers);
+  // "from" only makes sense when there are sizes to choose between.
+  const from = forSale(product, data).sizes.length > 1;
   return (
     <article className="group relative">
-      <Link href={`/product/${product.slug}`} className="block" aria-label={`${product.name}, from ${formatPrice(pricing.price)}${pricing.saving ? `, was ${formatPrice(pricing.original)}` : ""}`}>
+      <Link href={`/product/${product.slug}`} className="block" aria-label={`${product.name}, ${from ? "from " : ""}${formatPrice(pricing.price)}${pricing.saving ? `, was ${formatPrice(pricing.original)}` : ""}`}>
         <div className="relative aspect-[4/5] overflow-hidden rounded-md bg-cream shadow-[0_10px_30px_rgba(70,50,40,0.07)]">
           <ViewTransition name={`product-${product.slug}`} share="morph" default="none">
             <Image
@@ -90,7 +92,7 @@ export default function ProductCard({ product, priority = false }: { product: Ad
           <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
             <h3 className="display-font text-[18px] font-semibold leading-tight text-ink">{product.name}</h3>
             <p className="shrink-0 text-sm text-muted">
-              from <PriceTag pricing={pricing} size="sm" showSave={false} />
+              {from && "from "}<PriceTag pricing={pricing} size="sm" showSave={false} />
             </p>
           </div>
           <p className="mt-1 text-xs text-subtle">{product.tagline}</p>
