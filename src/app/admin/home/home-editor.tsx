@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { TextItem } from "@/lib/site-content";
-import { EditorHeader, HeadingFields, ImagePicker, ListEditor, NumberInput, Section, TextArea, TextInput, useSiteDraft } from "../editor-kit";
+import { EditorHeader, HeadingFields, ListEditor, NumberInput, Section, TextArea, TextInput, useSiteDraft } from "../editor-kit";
 
 const textItem = (): TextItem => ({ title: "", text: "" });
 
@@ -38,15 +38,12 @@ export default function HomeEditor() {
           <HeadingFields value={draft.occasions} onChange={(value) => set("occasions", value)} />
         </Section>
 
-        <Section title="Best sellers" text="The 4 products with the best best-seller rank are shown.">
-          <HeadingFields value={draft.bestSellers} onChange={(value) => set("bestSellers", value)} />
+        <Section title="All flowers" text="Shown instead of the occasion tiles when every occasion is switched off: every flower in stock, in best-seller order.">
+          <HeadingFields value={draft.allFlowers} onChange={(value) => set("allFlowers", value)} />
         </Section>
 
-        <Section title="Celebration flowers panel" text="The green panel. Lists the 3 most popular birthday, anniversary and congratulations bouquets that aren't already best sellers.">
-          <HeadingFields value={draft.celebration} onChange={(value) => set("celebration", { ...draft.celebration, ...value })} titleLabel="Heading (first part)" />
-          <TextInput label="Heading (pink italic part)" value={draft.celebration.highlight} max={40} onChange={(highlight) => set("celebration", { ...draft.celebration, highlight })} />
-          <TextArea label="Text" value={draft.celebration.text} max={300} onChange={(text) => set("celebration", { ...draft.celebration, text })} />
-          <ImagePicker label="Photo" value={draft.celebration.image} onChange={(image) => set("celebration", { ...draft.celebration, image })} />
+        <Section title="Best sellers" text="The 4 products with the best best-seller rank are shown.">
+          <HeadingFields value={draft.bestSellers} onChange={(value) => set("bestSellers", value)} />
         </Section>
 
         <Section title="Same-day picks">

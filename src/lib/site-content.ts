@@ -17,6 +17,9 @@ export type SiteContent = {
     promises: TextItem[];
     occasions: Heading;
     bestSellers: Heading;
+    /** Shown in place of the occasion tiles when every occasion is switched off. */
+    allFlowers: Heading;
+    /** No longer shown on the home page; kept so older saved content still validates. */
     celebration: Heading & { highlight: string; text: string; image: string };
     sameDay: Heading;
     plants: Heading;
@@ -59,6 +62,7 @@ export const defaultSiteContent: SiteContent = {
     ],
     occasions: { eyebrow: "Shop by occasion", title: "What are we celebrating?" },
     bestSellers: { eyebrow: "Best sellers", title: "Dhaka's favourites" },
+    allFlowers: { eyebrow: "Fresh today", title: "All our flowers" },
     celebration: {
       eyebrow: "Celebration flowers",
       title: "Make it a",

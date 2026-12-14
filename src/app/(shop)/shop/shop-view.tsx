@@ -88,7 +88,7 @@ function FilterPanel({ filters, toggle, set, data, lockedOccasion }: { filters: 
           ))}
         </div>
       </fieldset>
-      {!lockedOccasion && (
+      {!lockedOccasion && enabledOccasions(data).length > 0 && (
       <fieldset>
         <legend className="text-[10px] font-bold uppercase tracking-[0.18em] text-rose-ink">Occasion</legend>
         <div className="mt-3 flex flex-wrap gap-2">
