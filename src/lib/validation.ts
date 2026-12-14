@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { colours, occasions, productTypes } from "@/lib/catalog";
+import { normalizeBdPhone } from "@/lib/delivery";
 import { MAX_SAVED_ADDRESSES } from "@/lib/order-model";
 import { defaultShopData } from "@/lib/shop-model";
 
@@ -53,6 +54,8 @@ export const orderInputSchema = z.object({
   sender: z.object({ name: text(80), phone: text(20), email: text(120), anonymous: z.boolean().default(false) }),
   recipient,
   payment: paymentEnum,
+  /** bKash / Nagad paid by hand: the number the customer sent from and the transaction id from their SMS. */
+  wallet: z.object({ from: text(20), trxId: text(30) }).nullable().optional(),
   couponCode: text(30).optional().nullable(),
   saveAddress: z.object({ label: text(40) }).nullable().optional(),
   turnstileToken: text(2048).optional(),
@@ -250,11 +253,19 @@ const shaped = (template: unknown, name: string) =>
     if (problem) ctx.addIssue({ code: "custom", message: problem });
   });
 
+const walletAccountSchema = z
+  .object({
+    number: text(20).refine((value) => value.trim() === "" || normalizeBdPhone(value) !== null, "Enter a Bangladeshi mobile number, e.g. 01886500542."),
+    kind: z.enum(["personal", "agent", "merchant"]),
+  })
+  .strict();
+
 export const shopPatchSchema = z
   .object({
     sections: z.object({ plants: z.boolean() }).strict(),
     occasions: z.partialRecord(occasionEnum, z.boolean()),
     payments: z.partialRecord(paymentEnum, z.boolean()),
+    paymentAccounts: z.object({ bkash: walletAccountSchema, nagad: walletAccountSchema }).strict(),
     products: z.array(product).max(300),
     addons: z.array(addon).max(50),
     delivery,

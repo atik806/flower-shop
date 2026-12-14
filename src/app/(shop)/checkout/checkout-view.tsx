@@ -12,6 +12,7 @@ import { deliveryFee, formatDate, getSlot, normalizeBdPhone, relativeDayLabel, z
 import { signInWithGoogle, useAuth, type SavedAddress } from "@/lib/auth";
 import { apiFetch } from "@/lib/firebase/fetch";
 import { findAddon, findProduct, useShopData } from "@/lib/shop-data";
+import { formatWalletNumber, walletAccount, walletAction, walletKindLabel, walletLabel, type WalletMethod } from "@/lib/shop-model";
 import {
   cartAllSameDay,
   cartStore,
@@ -152,7 +153,10 @@ export default function CheckoutView({ onlinePayments }: { onlinePayments: boole
   const [shownErrors, setErrors] = useState<Errors>({});
   const [recipient, setRecipient] = useState<Recipient>({ name: "", phone: "", area: "", address: "", landmark: "" });
   const [sender, setSender] = useState<Sender>({ name: "", phone: "", email: "", anonymous: false });
-  const [paymentChoice, setPayment] = useState<Order["payment"]>(onlinePayments ? "bkash" : "cod");
+  const [paymentChoice, setPayment] = useState<Order["payment"]>("bkash");
+  const [walletFrom, setWalletFrom] = useState("");
+  const [trxId, setTrxId] = useState("");
+  const [copied, setCopied] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
   const [turnstileReset, setTurnstileReset] = useState(0);
   const [placing, setPlacing] = useState(false);
@@ -199,9 +203,17 @@ export default function CheckoutView({ onlinePayments }: { onlinePayments: boole
 
   const data = useShopData();
   const cfg = data.delivery;
-  // Online methods only once a payment gateway is connected; until then cash on delivery only.
-  const methods = paymentMethods.filter((method) => data.payments[method.id] && (method.id === "cod" || onlinePayments));
+  // Card needs the payment gateway. bKash / Nagad go through the gateway when it's connected;
+  // until then the customer sends money to the shop's own number and types the TrxID.
+  const methods = paymentMethods
+    .filter((method) => data.payments[method.id] && (method.id === "cod" || onlinePayments || walletAccount(method.id, data)))
+    .map((method) => {
+      const account = onlinePayments ? null : walletAccount(method.id, data);
+      return account ? { ...method, note: `${walletAction[account.kind]} to our ${method.label} number, then enter the transaction ID.` } : method;
+    });
   const payment = methods.some((method) => method.id === paymentChoice) ? paymentChoice : (methods[0]?.id ?? paymentChoice);
+  const wallet = onlinePayments ? null : walletAccount(payment, data);
+  const walletName = wallet ? walletLabel[payment as WalletMethod] : "";
   const subtotal = cartSubtotal(lines, data);
   const savings = cartSavings(lines, data);
   const deliverTo: Recipient = forSomeoneElse ? recipient : { ...recipient, name: sender.name, phone: sender.phone };
@@ -257,8 +269,12 @@ export default function CheckoutView({ onlinePayments }: { onlinePayments: boole
     }
     if (index === 1) {
       if (methods.length === 0) e.payment = "Online ordering is paused. Please call us to order.";
-      else if (payment === "cod" && zone && !zone.cod && !onlinePayments) e.payment = `Cash on delivery isn't available in ${zone.label}, and online payment isn't set up yet. Please call us to order.`;
-      else if (payment === "cod" && zone && !zone.cod) e.payment = `Cash on delivery isn't available in ${zone.label}.`;
+      else if (payment === "cod" && zone && !zone.cod && methods.every((method) => method.id === "cod")) e.payment = `Cash on delivery isn't available in ${zone.label}, and online payment isn't set up yet. Please call us to order.`;
+      else if (payment === "cod" && zone && !zone.cod) e.payment = `Cash on delivery isn't available in ${zone.label}. Please choose another way to pay.`;
+      if (wallet) {
+        if (!normalizeBdPhone(walletFrom)) e.walletFrom = `Enter the ${walletName} number you sent from, e.g. 01712 345678.`;
+        if (!/^[A-Z0-9]{6,20}$/.test(trxId.replace(/[\s-]/g, "").toUpperCase())) e.trxId = `Enter the TrxID from your ${walletName} message, e.g. BHK4R7XYZ1.`;
+      }
     }
     return e;
   };
@@ -316,6 +332,7 @@ export default function CheckoutView({ onlinePayments }: { onlinePayments: boole
         sender: from,
         recipient: deliverTo,
         payment,
+        wallet: wallet ? { from: walletFrom, trxId } : null,
         couponCode: coupon?.code,
         saveAddress: signedIn && saveAddress ? { label: addressLabel.trim() || deliverTo.name.trim() } : null,
         turnstileToken: turnstileToken || undefined,
@@ -534,6 +551,40 @@ export default function CheckoutView({ onlinePayments }: { onlinePayments: boole
                   })}
                 </div>
                 {errors.payment && <p className="mt-3 text-xs font-semibold text-rose-ink">{errors.payment}</p>}
+                {wallet && (
+                  <div className="animate-drop mt-3 rounded-md border border-line bg-surface p-4">
+                    <ol className="space-y-2 text-sm leading-6 text-muted">
+                      <li><span className="font-semibold text-ink">1.</span> Open {walletName} and choose <span className="font-semibold text-ink">{walletAction[wallet.kind]}</span>.</li>
+                      <li className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span><span className="font-semibold text-ink">2.</span> Send <span className="font-bold text-ink">{formatPrice(total)}</span> to</span>
+                        <span className="rounded bg-blush-soft px-2 py-0.5 font-mono text-base font-bold tracking-wide text-ink">{formatWalletNumber(wallet.number)}</span>
+                        <span className="text-xs text-subtle">({walletName} {walletKindLabel[wallet.kind]})</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            void navigator.clipboard?.writeText(wallet.number).then(() => {
+                              setCopied(true);
+                              window.setTimeout(() => setCopied(false), 1800);
+                            });
+                          }}
+                          className="tap text-xs font-semibold text-rose-ink underline-offset-4 hover:underline"
+                        >
+                          {copied ? "Copied" : "Copy number"}
+                        </button>
+                      </li>
+                      <li><span className="font-semibold text-ink">3.</span> Enter the number you paid from and the TrxID from your {walletName} message.</li>
+                    </ol>
+                    <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <Field label={`Your ${walletName} number`} error={errors.walletFrom}>
+                        <input value={walletFrom} onChange={(e) => setWalletFrom(e.target.value)} inputMode="tel" autoComplete="tel" placeholder="01712 345678" maxLength={20} className={inputClass(errors.walletFrom)} />
+                      </Field>
+                      <Field label="Transaction ID (TrxID)" error={errors.trxId}>
+                        <input value={trxId} onChange={(e) => setTrxId(e.target.value.toUpperCase())} autoCapitalize="characters" autoComplete="off" spellCheck={false} placeholder="e.g. BHK4R7XYZ1" maxLength={30} className={`${inputClass(errors.trxId)} font-mono uppercase`} />
+                      </Field>
+                    </div>
+                    <p className="mt-3 text-[11px] leading-5 text-subtle">We check every payment by hand and start arranging your flowers once it&apos;s confirmed.</p>
+                  </div>
+                )}
               </section>
               <section className="rounded-md border border-line bg-surface px-4 py-3">
                 <div className="flex items-center justify-between">

@@ -3,13 +3,33 @@
 
 import { addons as seedAddons, type Addon } from "@/lib/addons";
 import { matchesQuery, occasions, products as seedProducts, productTypes, type OccasionSlug, type Product, type ProductType } from "@/lib/catalog";
-import { defaultDelivery, type DeliveryConfig } from "@/lib/delivery";
+import { defaultDelivery, normalizeBdPhone, type DeliveryConfig } from "@/lib/delivery";
 import { defaultOffers, fromPricing, priceSize, type Offer } from "@/lib/offers";
 import { reviews as seedReviews, type Review } from "@/lib/reviews";
 import { defaultSiteContent, mergeContent, type SiteContent } from "@/lib/site-content";
 
 export type SectionKey = "plants";
 export type PaymentMethod = "bkash" | "nagad" | "card" | "cod";
+
+/** Mobile wallets a customer can pay by sending money to the shop's own number. */
+export type WalletMethod = "bkash" | "nagad";
+export type WalletKind = "personal" | "agent" | "merchant";
+export type WalletAccount = { number: string; kind: WalletKind };
+export const walletMethods: WalletMethod[] = ["bkash", "nagad"];
+export const walletLabel: Record<WalletMethod, string> = { bkash: "bKash", nagad: "Nagad" };
+/** What the customer picks in their wallet app for each kind of receiving number. */
+export const walletAction: Record<WalletKind, string> = { personal: "Send Money", agent: "Cash Out", merchant: "Payment" };
+export const walletKindLabel: Record<WalletKind, string> = { personal: "Personal", agent: "Agent", merchant: "Merchant" };
+export const isWallet = (method: string): method is WalletMethod => method === "bkash" || method === "nagad";
+/** The shop's number for this wallet, if one is set up (null: the wallet can't be paid by hand). */
+export function walletAccount(method: string, data: Pick<ShopData, "paymentAccounts">): WalletAccount | null {
+  if (!isWallet(method)) return null;
+  const account = data.paymentAccounts[method];
+  const number = normalizeBdPhone(account?.number ?? "");
+  return number ? { number, kind: account.kind } : null;
+}
+/** 01886500542 → "01886-500542" */
+export const formatWalletNumber = (number: string) => (/^01\d{9}$/.test(number) ? `${number.slice(0, 5)}-${number.slice(5)}` : number);
 
 export type AdminProduct = Product & { hidden?: boolean; soldOut?: boolean; custom?: boolean };
 export type ShopAddon = Addon & { enabled: boolean; section?: SectionKey };
@@ -25,6 +45,8 @@ export type ShopData = {
   sections: Record<SectionKey, boolean>;
   occasions: Record<OccasionSlug, boolean>;
   payments: Record<PaymentMethod, boolean>;
+  /** The shop's bKash / Nagad numbers that customers send money to (admin: Sections & payments). */
+  paymentAccounts: Record<WalletMethod, WalletAccount>;
   products: AdminProduct[];
   addons: ShopAddon[];
   delivery: DeliveryConfig;
@@ -66,6 +88,7 @@ export const defaultShopData: ShopData = {
   sections: { plants: true },
   occasions: Object.fromEntries(occasions.map((o) => [o.slug, true])) as Record<OccasionSlug, boolean>,
   payments: { bkash: true, nagad: true, card: true, cod: true },
+  paymentAccounts: { bkash: { number: "01886500542", kind: "personal" }, nagad: { number: "", kind: "personal" } },
   products: seedProducts,
   addons: seedAddons.map((addon) => ({ ...addon, enabled: true })),
   delivery: defaultDelivery,
@@ -102,6 +125,10 @@ export function normalize(raw: Partial<ShopData>): ShopData {
     sections: { plants: raw.sections?.plants ?? d.sections.plants },
     occasions: { ...d.occasions, ...raw.occasions },
     payments: { ...d.payments, ...raw.payments },
+    paymentAccounts: {
+      bkash: { ...d.paymentAccounts.bkash, ...raw.paymentAccounts?.bkash },
+      nagad: { ...d.paymentAccounts.nagad, ...raw.paymentAccounts?.nagad },
+    },
     products: (raw.products ?? d.products).filter((product) => !isRemovedProduct(product)),
     // `section` was "cakesGifts" for gift extras; that switch is gone, so they follow their own toggle.
     addons: (raw.addons ?? d.addons).filter((addon) => !removedAddons.has(addon.id)).map(({ section, ...addon }) => (section === "plants" ? { ...addon, section } : addon)),

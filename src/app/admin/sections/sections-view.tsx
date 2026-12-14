@@ -1,9 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import { occasions } from "@/lib/catalog";
+import { normalizeBdPhone } from "@/lib/delivery";
 import { saveShopData, sectionInfo, useShopData, type PaymentMethod, type SectionKey } from "@/lib/shop-data";
+import { walletAction, walletKindLabel, walletLabel, walletMethods, type ShopData, type WalletKind } from "@/lib/shop-model";
 import { toast } from "@/lib/shop-state";
-import { Card, PageHeader, Switch } from "../ui";
+import { Button, Card, Field, inputClass, PageHeader, Switch } from "../ui";
 
 const paymentInfo: { id: PaymentMethod; label: string; note: string }[] = [
   { id: "bkash", label: "bKash", note: "Mobile wallet" },
@@ -11,6 +14,81 @@ const paymentInfo: { id: PaymentMethod; label: string; note: string }[] = [
   { id: "card", label: "Visa / Mastercard / Amex", note: "Bangladeshi and international cards" },
   { id: "cod", label: "Cash on delivery", note: "Only offered in zones that allow it (see Delivery)" },
 ];
+
+/** The shop's bKash / Nagad numbers that customers send money to at checkout. */
+function WalletNumbers({ data }: { data: ShopData }) {
+  const saved = data.paymentAccounts;
+  const [draft, setDraft] = useState(saved);
+  const [error, setError] = useState<Partial<Record<keyof ShopData["paymentAccounts"], string>>>({});
+  const changed = JSON.stringify(draft) !== JSON.stringify(saved);
+
+  const save = () => {
+    const problems = Object.fromEntries(
+      walletMethods.filter((m) => draft[m].number.trim() && !normalizeBdPhone(draft[m].number)).map((m) => [m, "Enter an 11-digit mobile number, e.g. 01886500542."]),
+    );
+    setError(problems);
+    if (Object.keys(problems).length) return;
+    const clean = Object.fromEntries(walletMethods.map((m) => [m, { ...draft[m], number: normalizeBdPhone(draft[m].number) ?? "" }])) as ShopData["paymentAccounts"];
+    setDraft(clean);
+    saveShopData({ paymentAccounts: clean });
+    toast("Payment numbers saved", "Checkout shows the new numbers straight away.");
+  };
+
+  return (
+    <Card
+      title="bKash & Nagad numbers"
+      text="Customers send the order total to these numbers and type the transaction ID at checkout. Leave a number empty to hide that wallet. Check each payment in your app, then mark the order as paid."
+      className="lg:col-span-2"
+    >
+      <div className="grid gap-5 sm:grid-cols-2">
+        {walletMethods.map((method) => {
+          const account = draft[method];
+          const on = data.payments[method];
+          return (
+            <div key={method} className="rounded-md border border-line p-4">
+              <p className="text-sm font-bold text-ink">
+                {walletLabel[method]}{" "}
+                <span className={`ml-1 text-[11px] font-semibold ${on && normalizeBdPhone(saved[method].number) ? "text-sage-ink" : "text-subtle"}`}>
+                  {!on ? "· switched off below" : normalizeBdPhone(saved[method].number) ? "· showing at checkout" : "· hidden (no number)"}
+                </span>
+              </p>
+              <div className="mt-3 grid grid-cols-[1fr_auto] gap-3">
+                <Field label="Number" error={error[method]}>
+                  <input
+                    value={account.number}
+                    onChange={(e) => setDraft({ ...draft, [method]: { ...account, number: e.target.value } })}
+                    inputMode="tel"
+                    placeholder="01XXXXXXXXX"
+                    maxLength={20}
+                    aria-label={`${walletLabel[method]} number`}
+                    className={`${inputClass} font-mono`}
+                  />
+                </Field>
+                <Field label="Account type">
+                  <select
+                    value={account.kind}
+                    onChange={(e) => setDraft({ ...draft, [method]: { ...account, kind: e.target.value as WalletKind } })}
+                    aria-label={`${walletLabel[method]} account type`}
+                    className={inputClass}
+                  >
+                    {(Object.keys(walletKindLabel) as WalletKind[]).map((kind) => (
+                      <option key={kind} value={kind}>{walletKindLabel[kind]}</option>
+                    ))}
+                  </select>
+                </Field>
+              </div>
+              <p className="mt-2 text-[11px] text-subtle">Customers are told to use “{walletAction[account.kind]}”.</p>
+            </div>
+          );
+        })}
+      </div>
+      <div className="mt-4 flex justify-end gap-2">
+        {changed && <Button variant="ghost" onClick={() => { setDraft(saved); setError({}); }}>Discard</Button>}
+        <Button onClick={save} disabled={!changed}>Save numbers</Button>
+      </div>
+    </Card>
+  );
+}
 
 export default function SectionsView() {
   const data = useShopData();
@@ -71,7 +149,9 @@ export default function SectionsView() {
           </ul>
         </Card>
 
-        <Card title="Payment methods" text="At least one method must stay on.">
+        <WalletNumbers key={JSON.stringify(data.paymentAccounts)} data={data} />
+
+        <Card title="Payment methods" text="At least one method must stay on. Card payments need the online payment gateway; bKash and Nagad also work by hand with the numbers above.">
           <ul className="divide-y divide-line">
             {paymentInfo.map((method) => {
               const on = data.payments[method.id];
