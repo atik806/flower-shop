@@ -254,8 +254,8 @@ export default function HomeView() {
             <Rating value={home.reviews.rating} count={home.reviews.count} size={16} />
           </Reveal>
         </div>
-        <div className="hide-scrollbar mt-10 motion-reduce:overflow-x-auto motion-reduce:px-5">
-        <div className="flex w-max gap-5 hover:[animation-play-state:paused] motion-safe:animate-marquee">
+        <div className="reviews-marquee-wrap hide-scrollbar mt-10">
+        <div className="reviews-marquee flex w-max gap-5 pr-5">
           {[...reviews, ...reviews].map((review, index) => (
             <figure key={`${review.id}-${index}`} aria-hidden={index >= reviews.length} className="w-[320px] shrink-0 rounded-lg bg-surface p-6 shadow-[0_6px_20px_rgba(70,50,40,0.06)]">
               <Rating value={review.rating} />
