@@ -14,6 +14,24 @@ export type CartLine = {
   qty: number;
 };
 
+/**
+ * A line on a placed order. The server copies the product's name, size and photo onto it when the
+ * order is placed, so the order still reads properly after the product is edited or deleted.
+ * Orders placed before this have only the slug.
+ */
+export type OrderLine = CartLine & { name?: string; sizeLabel?: string; image?: string };
+
+/** Name, size and photo for an order line: the live product first, then the copy saved on the order. */
+export function orderLineInfo(line: OrderLine, data: ShopData) {
+  const product = findProduct(line.slug, data);
+  return {
+    product,
+    name: product?.name ?? line.name ?? "Deleted product",
+    size: product?.sizes.find((s) => s.id === line.sizeId)?.label ?? line.sizeLabel ?? line.sizeId,
+    image: product?.images[0] ?? line.image,
+  };
+}
+
 export type Recipient = {
   name: string;
   phone: string;
@@ -65,7 +83,7 @@ export function publicOrderView(order: Order): Order {
 export type Order = {
   id: string;
   placedAt: string;
-  lines: CartLine[];
+  lines: OrderLine[];
   delivery: { date: string; slot: string };
   sender: { name: string; phone: string; email: string; anonymous: boolean };
   recipient: Recipient;

@@ -2,10 +2,10 @@
 
 import Image from "next/image";
 import { useRef, useState } from "react";
-import { CloseIcon, PlusIcon } from "@/components/icons";
+import { CloseIcon, PlusIcon, TrashIcon } from "@/components/icons";
 import ProductCard from "@/components/product-card";
 import { colours, occasions, productTypes, type Product, type ProductType, type Size } from "@/lib/catalog";
-import { deleteProduct, saveProduct, slugify, useShopData, type AdminProduct } from "@/lib/shop-data";
+import { saveProduct, slugify, useShopData, type AdminProduct } from "@/lib/shop-data";
 import { toast } from "@/lib/shop-state";
 import { knownShops, phoneForShop } from "@/lib/sourcing";
 import { saveProductSource, useSourcing } from "../admin-data";
@@ -57,7 +57,7 @@ function Chips<T extends string>({ options, value, onChange, label }: { options:
   );
 }
 
-export default function ProductForm({ product, onClose }: { product?: AdminProduct; onClose: () => void }) {
+export default function ProductForm({ product, onClose, onDelete }: { product?: AdminProduct; onClose: () => void; onDelete: (product: AdminProduct) => void }) {
   const data = useShopData();
   const isNew = !product;
   const [draft, setDraft] = useState<AdminProduct>(() => product ?? blank());
@@ -359,20 +359,12 @@ export default function ProductForm({ product, onClose }: { product?: AdminProdu
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-paper px-6 py-4">
-        {!isNew && product.custom ? (
-          <Button
-            variant="danger"
-            onClick={() => {
-              deleteProduct(product.slug);
-              if (savedSource) saveProductSource(product.slug, null).catch(() => {});
-              toast(`${product.name} deleted`);
-              onClose();
-            }}
-          >
-            Delete
-          </Button>
+        {isNew ? (
+          <span className="text-[11px] text-subtle">New products go live as soon as you save.</span>
         ) : (
-          <span className="text-[11px] text-subtle">{isNew ? "New products go live as soon as you save." : "Catalogue products can be hidden, not deleted."}</span>
+          <Button variant="danger" onClick={() => onDelete(product)}>
+            <TrashIcon size={15} /> Delete product
+          </Button>
         )}
         <div className="flex gap-2">
           <Button variant="ghost" onClick={onClose}>

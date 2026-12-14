@@ -3,12 +3,12 @@
 import Image from "next/image";
 import { useMemo, useState } from "react";
 import { Dialog } from "@/components/dialog";
-import { PlusIcon, SearchIcon } from "@/components/icons";
+import { PlusIcon, SearchIcon, TrashIcon } from "@/components/icons";
 import { matchesQuery, productTypes, typeLabel } from "@/lib/catalog";
-import { fromPricingOf, isTypeEnabled, sectionForType, sectionInfo, setProductFlags, useShopData, type AdminProduct } from "@/lib/shop-data";
+import { deleteProduct, fromPricingOf, isTypeEnabled, sectionForType, sectionInfo, setProductFlags, useShopData, type AdminProduct } from "@/lib/shop-data";
 import { toast } from "@/lib/shop-state";
 import { knownShops } from "@/lib/sourcing";
-import { useSourcing } from "../admin-data";
+import { saveProductSource, useSourcing } from "../admin-data";
 import { Button, Card, inputClass, money, PageHeader, Switch } from "../ui";
 import ProductForm from "./product-form";
 
@@ -23,6 +23,15 @@ export default function ProductsView() {
   const shops = knownShops(sourcing);
   const [shop, setShop] = useState("all");
   const [editing, setEditing] = useState<AdminProduct | "new" | null>(null);
+  const [deleting, setDeleting] = useState<AdminProduct | null>(null);
+  const deletingOffers = deleting ? data.offers.filter((offer) => offer.products.includes(deleting.slug)).length : 0;
+
+  const remove = (product: AdminProduct) => {
+    deleteProduct(product.slug);
+    if (sourcing.products[product.slug]) saveProductSource(product.slug, null).catch(() => {});
+    toast(`${product.name} deleted`, "It's gone from the shop. Past orders still show it.");
+    setDeleting(null);
+  };
 
   const list = useMemo(
     () =>
@@ -52,7 +61,7 @@ export default function ProductsView() {
     <>
       <PageHeader
         title="Products"
-        text="Edit prices, photos and details. Hide a product to take it off the shop, or mark it sold out to keep it visible but not buyable."
+        text="Edit prices, photos and details. Hide a product to take it off the shop for now, mark it sold out to keep it visible but not buyable, or delete it for good."
         actions={
           <Button onClick={() => setEditing("new")}>
             <PlusIcon size={15} /> Add product
@@ -132,6 +141,9 @@ export default function ProductsView() {
                   <Button variant="ghost" onClick={() => setEditing(product)} className="!px-3 !py-2">
                     Edit
                   </Button>
+                  <button type="button" onClick={() => setDeleting(product)} aria-label={`Delete ${product.name}`} title="Delete" className="tap rounded p-2 text-rose-ink hover:bg-blush">
+                    <TrashIcon size={16} />
+                  </button>
                 </div>
               </li>
             );
@@ -140,7 +152,33 @@ export default function ProductsView() {
         {list.length === 0 && <p className="p-10 text-center text-sm text-subtle">No products match.</p>}
       </Card>
       <Dialog open={editing !== null} onClose={() => setEditing(null)} label={editing === "new" ? "Add product" : "Edit product"} variant="right" className="flex flex-col sm:!w-[640px] sm:!max-w-[92vw]">
-        {editing !== null && <ProductForm key={editing === "new" ? "new" : editing.slug} product={editing === "new" ? undefined : editing} onClose={() => setEditing(null)} />}
+        {editing !== null && (
+          <ProductForm
+            key={editing === "new" ? "new" : editing.slug}
+            product={editing === "new" ? undefined : editing}
+            onClose={() => setEditing(null)}
+            onDelete={(product) => {
+              setEditing(null);
+              setDeleting(product);
+            }}
+          />
+        )}
+      </Dialog>
+      <Dialog open={!!deleting} onClose={() => setDeleting(null)} label="Delete product" variant="top" className="rounded-lg p-6">
+        <h2 className="display-font text-2xl font-bold text-ink">Delete {deleting?.name}?</h2>
+        <p className="mt-3 text-sm text-muted">
+          It disappears from the shop, search and baskets straight away. Orders already placed keep its name and photo.
+          {deletingOffers > 0 && ` It is also taken out of ${deletingOffers === 1 ? "1 offer" : `${deletingOffers} offers`}.`}
+        </p>
+        <p className="mt-2 text-xs text-subtle">To take it off the shop for a while instead, switch off &ldquo;Visible&rdquo;.</p>
+        <div className="mt-6 flex justify-end gap-2">
+          <Button variant="ghost" onClick={() => setDeleting(null)}>
+            Cancel
+          </Button>
+          <Button variant="danger" onClick={() => deleting && remove(deleting)}>
+            Delete product
+          </Button>
+        </div>
       </Dialog>
     </>
   );

@@ -24,7 +24,8 @@ export default function ProductShell({ slug, children }: { slug: string; childre
   if (!product || !isListed(product, data)) {
     const section = product ? sectionForType(product.type) : undefined;
     const sectionOff = product && section && !data.sections[section];
-    const suggestions = relatedFrom(product ?? data.products[0], data, 4);
+    const base = product ?? data.products[0];
+    const suggestions = base ? relatedFrom(base, data, 4) : [];
     return (
       <div className="pb-10 pt-10 text-center">
         <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-rose-ink">{product ? "Not available" : "Not found"}</p>

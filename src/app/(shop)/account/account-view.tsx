@@ -15,7 +15,7 @@ import { db } from "@/lib/firebase/client";
 import { apiFetch } from "@/lib/firebase/fetch";
 import { addToCart, cartOpenStore, orderProgress, orderSteps, ordersStore, remindersStore, toast, wishlistStore, type Order } from "@/lib/shop-state";
 import { useHydrated } from "@/lib/store";
-import { MAX_SAVED_ADDRESSES } from "@/lib/order-model";
+import { MAX_SAVED_ADDRESSES, orderLineInfo } from "@/lib/order-model";
 
 const reminderOccasion: Record<string, OccasionSlug> = {
   Birthday: "birthday",
@@ -289,8 +289,14 @@ export default function AccountView() {
   }
 
   const reorder = (index: number) => {
-    orders[index].lines.forEach(({ slug, sizeId, addons, message, qty }) => addToCart({ slug, sizeId, addons, message }, qty));
-    toast("Added to your basket", "Choose a new delivery date at checkout.");
+    // Products deleted since the order was placed can't be bought again.
+    const lines = orders[index].lines.filter((line) => findProduct(line.slug, data));
+    if (lines.length === 0) {
+      toast("These flowers are no longer sold", "Have a look at what's in the shop now.");
+      return;
+    }
+    lines.forEach(({ slug, sizeId, addons, message, qty }) => addToCart({ slug, sizeId, addons, message }, qty));
+    toast("Added to your basket", lines.length < orders[index].lines.length ? "Some items are no longer sold and were left out." : "Choose a new delivery date at checkout.");
     cartOpenStore.set(true);
   };
 
@@ -321,15 +327,15 @@ export default function AccountView() {
           ) : (
             <ul className="space-y-4">
               {orders.map((order, index) => {
-                const first = findProduct(order.lines[0]?.slug, data);
+                const first = order.lines[0] ? orderLineInfo(order.lines[0], data) : undefined;
                 const status = orderSteps[orderProgress(order)];
                 return (
                   <li key={order.id} className="flex flex-col gap-4 rounded-lg border border-line bg-surface p-5 sm:flex-row sm:items-center">
-                    {first && <Image src={first.images[0]} alt="" width={64} height={72} className="h-[72px] w-16 rounded object-cover" />}
+                    {first?.image && <Image src={first.image} alt="" width={64} height={72} className="h-[72px] w-16 rounded object-cover" />}
                     <div className="flex-1 text-sm">
                       <p className="font-bold text-ink">{order.id} <span className={`ml-2 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${status === "Delivered" ? "bg-sage text-sage-ink" : "bg-blush text-rose-ink"}`}>{status}</span></p>
                       <p className="mt-1 text-xs text-subtle">
-                        {order.lines.map((l) => `${l.qty} × ${findProduct(l.slug, data)?.name}`).join(", ")} · to {order.recipient.name}
+                        {order.lines.map((l) => `${l.qty} × ${orderLineInfo(l, data).name}`).join(", ")} · to {order.recipient.name}
                       </p>
                       <p className="text-xs text-subtle">{formatDate(order.delivery.date, "long")} · {getSlot(order.delivery.slot, data.delivery)?.label} · {formatPrice(order.total)}</p>
                     </div>

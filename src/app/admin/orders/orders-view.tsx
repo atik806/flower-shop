@@ -6,9 +6,9 @@ import { useMemo, useState } from "react";
 import { Dialog } from "@/components/dialog";
 import { CheckIcon, CloseIcon, SearchIcon } from "@/components/icons";
 import { addDays, dhakaNow, formatDate, getSlot } from "@/lib/delivery";
-import { findAddon, findProduct, useShopData } from "@/lib/shop-data";
+import { findAddon, useShopData } from "@/lib/shop-data";
 import { orderProgress, toast, type Order, type OrderStatus } from "@/lib/shop-state";
-import { paymentStatusLabel } from "@/lib/order-model";
+import { orderLineInfo, paymentStatusLabel } from "@/lib/order-model";
 import { groupByShop, NO_SHOP, type OrderLineSource, type OrderSources, type Sourcing } from "@/lib/sourcing";
 import { updatePaymentStatus, updateOrderStatus, useAllOrders, useOrderSources, useSourcing } from "../admin-data";
 import { Card, inputClass, money, PageHeader, statusLabels, StatusPill } from "../ui";
@@ -21,13 +21,13 @@ function lineSources(order: Order, saved: OrderSources | undefined, sourcing: So
   return order.lines.map((line) => {
     const fromOrder = saved?.lines.find((l) => l.lineId === line.id);
     if (fromOrder?.shop) return { ...fromOrder, current: false };
-    const product = findProduct(line.slug, data);
+    const info = orderLineInfo(line, data);
     const now = sourcing.products[line.slug];
     return {
       lineId: line.id,
       slug: line.slug,
-      name: fromOrder?.name ?? product?.name ?? line.slug,
-      size: fromOrder?.size ?? product?.sizes.find((s) => s.id === line.sizeId)?.label ?? line.sizeId,
+      name: fromOrder?.name ?? info.name,
+      size: fromOrder?.size ?? info.size,
       qty: line.qty,
       shop: now?.shop ?? "",
       phone: now?.phone,
@@ -144,17 +144,16 @@ function OrderDetail({ order, now, onClose }: { order: Order; now: number; onClo
           <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Items</h3>
           <ul className="mt-3 space-y-4">
             {order.lines.map((line) => {
-              const product = findProduct(line.slug, data);
-              const size = product?.sizes.find((s) => s.id === line.sizeId);
+              const info = orderLineInfo(line, data);
               return (
                 <li key={line.id} className="flex gap-3">
-                  {product ? <Image src={product.images[0]} alt="" width={56} height={68} className="h-[68px] w-14 rounded object-cover" /> : <span className="h-[68px] w-14 rounded bg-cream" />}
+                  {info.image ? <Image src={info.image} alt="" width={56} height={68} className="h-[68px] w-14 rounded object-cover" /> : <span className="h-[68px] w-14 shrink-0 rounded bg-cream" />}
                   <div className="min-w-0 flex-1 text-sm">
                     <p className="font-semibold text-ink">
-                      {line.qty} × {product?.name ?? line.slug}
+                      {line.qty} × {info.name}
                     </p>
                     <p className="text-xs text-subtle">
-                      {size?.label ?? line.sizeId}
+                      {info.size}
                       {line.addons.length > 0 && ` + ${line.addons.map((id) => findAddon(id, data)?.name ?? id).join(", ")}`}
                     </p>
                     {line.message && <p className="mt-1.5 rounded bg-blush-soft px-2.5 py-1.5 text-xs italic text-muted">Card: “{line.message}”</p>}
@@ -298,7 +297,7 @@ export default function OrdersView() {
         ) : (
           <ul className="divide-y divide-line">
             {filtered.map((order) => {
-              const product = findProduct(order.lines[0]?.slug ?? "", data);
+              const first = order.lines[0] ? orderLineInfo(order.lines[0], data) : undefined;
               const items = order.lines.reduce((sum, line) => sum + line.qty, 0);
               const shops = shopsOf(order);
               return (
@@ -309,7 +308,7 @@ export default function OrdersView() {
                       {order.demo && <span className="ml-1.5 align-middle text-[9px] font-bold uppercase tracking-wider text-subtle">sample</span>}
                     </span>
                     <span className="hidden min-w-0 md:block">
-                      <span className="block truncate text-sm text-ink">{product?.name ?? "Removed product"}{items > 1 && ` +${items - 1}`}</span>
+                      <span className="block truncate text-sm text-ink">{first?.name ?? "No items"}{items > 1 && ` +${items - 1}`}</span>
                       <span className="block truncate text-xs text-subtle">from {order.sender.name}</span>
                       <span className={`block truncate text-xs ${shops.length ? "text-sage-ink" : "text-rose-ink"}`}>{shops.length ? `Buy: ${shops.join(", ")}` : NO_SHOP}</span>
                     </span>
