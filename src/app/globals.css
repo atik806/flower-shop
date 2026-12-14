@@ -26,6 +26,11 @@
   --hero-b: rgba(232, 199, 193, 0.45);
   --hero-base: #f6ebe1;
   --grain: rgba(80, 55, 45, 0.07);
+  /* Text on the dark footer / top bar (bg-bark) */
+  --on-bark: #fbf6ea;
+  --on-bark-muted: #d5dcc6;
+  --on-bark-subtle: #a7b292;
+  --on-bark-accent: #f4b6c2;
   color-scheme: light;
 }
 
@@ -58,7 +63,59 @@ html.dark {
   color-scheme: dark;
 }
 
+/* ---------- Colour themes (admin → Theme & season) ----------
+   Set on <html> and on the shop wrapper as data-palette. "classic" uses the tokens above. */
+[data-palette="blush"] {
+  --paper: #fff6f7; --canvas: #fbf1f3; --surface: #ffffff; --cream: #fdeaee; --blush: #fbdce4; --blush-soft: #fff0f3;
+  --ink: #35232b; --muted: #6f5560; --subtle: #7d6470; --line: #f1dce2; --line-strong: #d9bcc6;
+  --rose: #c43d68; --rose-dark: #a12e53; --rose-ink: #b3355e; --bark: #5b1f3b; --sale: #c62f2f;
+  --sage: #f7e3ea; --sage-ink: #8a2f57; --sage-muted: #7a5465; --sage-line: #d59ab0;
+  --hero-base: #fbe8ec; --grain: rgba(110, 40, 70, 0.06);
+  --on-bark: #fff1f5; --on-bark-muted: #f1cfdb; --on-bark-subtle: #d9a5ba; --on-bark-accent: #ffb3c9;
+}
+.dark [data-palette="blush"], .dark[data-palette="blush"] {
+  --paper: #1c1418; --canvas: #150f12; --surface: #271c21; --cream: #23181d; --blush: #3e2430; --blush-soft: #2a1d23;
+  --ink: #f8ecf0; --muted: #d4bfc8; --subtle: #ad97a1; --line: #3b2b32; --line-strong: #5e4651;
+  --rose: #c8426f; --rose-dark: #ab365e; --rose-ink: #f59ab8; --bark: #12080d; --sale: #ff7a6e;
+  --sage: #2d1b24; --sage-ink: #f0b3c9; --sage-muted: #c9a3b3; --sage-line: #8a5068;
+  --hero-a: rgba(200, 80, 120, 0.16); --hero-b: rgba(120, 50, 80, 0.28); --hero-base: #241920; --grain: rgba(255, 225, 235, 0.05);
+}
+[data-palette="peony"] {
+  --paper: #fff5f9; --canvas: #fdeef4; --surface: #ffffff; --cream: #ffe6f0; --blush: #ffd9e8; --blush-soft: #fff0f6;
+  --ink: #34202b; --muted: #6e5162; --subtle: #7c5f6f; --line: #f6d9e5; --line-strong: #e0b6c8;
+  --rose: #cc2f72; --rose-dark: #a8225c; --rose-ink: #b52a6b; --bark: #4a1838; --sale: #c62f2f;
+  --sage: #ffe3ee; --sage-ink: #96215c; --sage-muted: #7d4d64; --sage-line: #e08db2;
+  --hero-base: #ffe6ef; --grain: rgba(130, 30, 80, 0.06);
+  --on-bark: #fff0f7; --on-bark-muted: #f3c8dc; --on-bark-subtle: #dc9fbd; --on-bark-accent: #ff9cc8;
+}
+.dark [data-palette="peony"], .dark[data-palette="peony"] {
+  --paper: #1d1219; --canvas: #160d13; --surface: #291a24; --cream: #24161f; --blush: #452238; --blush-soft: #2c1b26;
+  --ink: #fbedf4; --muted: #d8bdcb; --subtle: #b096a3; --line: #3e2935; --line-strong: #634556;
+  --rose: #d83f80; --rose-dark: #b8326b; --rose-ink: #ff94c2; --bark: #13070e; --sale: #ff7a6e;
+  --sage: #321a28; --sage-ink: #ffadd1; --sage-muted: #d0a0b8; --sage-line: #934f72;
+  --hero-a: rgba(220, 70, 140, 0.16); --hero-b: rgba(130, 40, 90, 0.28); --hero-base: #26171f; --grain: rgba(255, 225, 240, 0.05);
+}
+[data-palette="frost"] {
+  --paper: #fbf8fc; --canvas: #f5f1f8; --surface: #ffffff; --cream: #f0eaf5; --blush: #f6e1ec; --blush-soft: #fbf2f7;
+  --ink: #2b2838; --muted: #615c72; --subtle: #6f6a80; --line: #e6e0ee; --line-strong: #c9c1d6;
+  --rose: #b4477c; --rose-dark: #933865; --rose-ink: #a63f71; --bark: #2d2f4a; --sale: #c62f2f;
+  --sage: #e9edf7; --sage-ink: #3e4a78; --sage-muted: #5b6386; --sage-line: #9aa6cc;
+  --hero-base: #f1ecf6; --grain: rgba(60, 60, 110, 0.06);
+  --on-bark: #f5f3fb; --on-bark-muted: #cfd2e8; --on-bark-subtle: #a9adcc; --on-bark-accent: #f6b6d2;
+}
+.dark [data-palette="frost"], .dark[data-palette="frost"] {
+  --paper: #15161f; --canvas: #101118; --surface: #1f2130; --cream: #1b1d2a; --blush: #3a2636; --blush-soft: #222433;
+  --ink: #f1eff8; --muted: #c7c4d6; --subtle: #a19eb3; --line: #2f3142; --line-strong: #4d5068;
+  --rose: #c4568c; --rose-dark: #a84677; --rose-ink: #f3a2c8; --bark: #0b0c14; --sale: #ff7a6e;
+  --sage: #1f2536; --sage-ink: #b5c1ec; --sage-muted: #9aa3c4; --sage-line: #56628f;
+  --hero-a: rgba(180, 90, 150, 0.14); --hero-b: rgba(70, 80, 130, 0.28); --hero-base: #1b1c28; --grain: rgba(230, 230, 255, 0.05);
+}
+
 @theme inline {
+  --color-on-bark: var(--on-bark);
+  --color-on-bark-muted: var(--on-bark-muted);
+  --color-on-bark-subtle: var(--on-bark-subtle);
+  --color-on-bark-accent: var(--on-bark-accent);
   --color-paper: var(--paper);
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
@@ -407,3 +464,74 @@ html.dark .logo-dark {
 /* A bigger touch area (about 26px+) for small text links and buttons, without changing how they look. */
 .tap { position: relative; }
 .tap::after { content: ""; position: absolute; inset: -5px -6px; }
+
+/* ---------- Winter look (admin → Theme & season) ---------- */
+.snowfall {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  overflow: hidden;
+  pointer-events: none;
+}
+.snowflake {
+  position: absolute;
+  top: -12px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 0 4px rgba(150, 80, 115, 0.35);
+  animation: snow-fall linear infinite, snow-sway ease-in-out infinite alternate;
+  will-change: transform;
+}
+.snowflake-glyph {
+  position: absolute;
+  top: -24px;
+  color: rgba(255, 255, 255, 0.95);
+  text-shadow: 0 0 4px rgba(150, 80, 115, 0.45);
+  line-height: 1;
+  animation: snow-fall linear infinite;
+  will-change: transform;
+}
+@keyframes snow-fall {
+  to { translate: 0 calc(100vh + 40px); }
+}
+@keyframes snow-sway {
+  from { transform: translateX(-14px); }
+  to { transform: translateX(14px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snowfall { display: none; }
+}
+
+/* Frosted edge on the home hero photo */
+.hero-frost::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgba(235, 240, 255, 0.18), transparent 60%),
+    linear-gradient(to bottom, transparent 70%, color-mix(in srgb, var(--paper) 55%, transparent));
+  box-shadow: inset 0 0 90px rgba(255, 255, 255, 0.28);
+}
+.hero-frost::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.7) 1px, transparent 1.5px),
+    radial-gradient(rgba(255, 255, 255, 0.45) 1px, transparent 1.5px);
+  background-size: 90px 90px, 140px 140px;
+  background-position: 0 0, 45px 60px;
+  mask-image: linear-gradient(to bottom, black, transparent 85%);
+}
+
+/* A light dusting of snow on the tinted sections */
+[data-season="winter"] .bg-cream,
+[data-season="winter"] .bg-blush-soft {
+  background-image:
+    radial-gradient(color-mix(in srgb, var(--surface) 90%, transparent) 1.2px, transparent 1.6px),
+    radial-gradient(color-mix(in srgb, var(--surface) 70%, transparent) 1px, transparent 1.4px);
+  background-size: 46px 46px, 73px 73px;
+  background-position: 0 0, 23px 31px;
+}

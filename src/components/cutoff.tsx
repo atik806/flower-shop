@@ -51,7 +51,7 @@ export function CutoffNotice({ compact = false }: { compact?: boolean }) {
   return (
     <span>
       Order within{" "}
-      <span key={minutes} className="animate-tick inline-block font-bold text-[#f6c9d1]">
+      <span key={minutes} className="animate-tick inline-block font-bold text-on-bark-accent">
         {formatCountdown(minutes)}
       </span>{" "}
       for same-day delivery

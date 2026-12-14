@@ -1,6 +1,7 @@
 // The shop's data model: types, defaults, normalising saved data and derived helpers.
 // Plain module (no "use client") so server routes can price orders with the same code as the browser.
 
+import { defaultTheme, normalizeTheme, type ThemeSettings } from "@/lib/theme";
 import { addons as seedAddons, type Addon } from "@/lib/addons";
 import { matchesQuery, occasions, products as seedProducts, productTypes, type OccasionSlug, type Product, type ProductType } from "@/lib/catalog";
 import { defaultDelivery, normalizeBdPhone, type DeliveryConfig } from "@/lib/delivery";
@@ -55,6 +56,8 @@ export type ShopData = {
   site: SiteContent;
   reviews: ShopReview[];
   offers: Offer[];
+  /** Colour theme and seasonal look (admin: Theme & season). */
+  theme: ThemeSettings;
 };
 
 export const sectionInfo: Record<SectionKey, { label: string; types: ProductType[]; description: string }> = {
@@ -113,6 +116,7 @@ export const defaultShopData: ShopData = {
   site: defaultSiteContent,
   reviews: seedReviews,
   offers: defaultOffers,
+  theme: defaultTheme,
 };
 
 // Saved data may be older than the current shape: fill gaps from the defaults.
@@ -142,6 +146,7 @@ export function normalize(raw: Partial<ShopData>): ShopData {
     site: mergeContent(d.site, dropRemovedImages(raw.site)),
     reviews: (raw.reviews ?? d.reviews).filter((review) => !removedProducts.has(review.product)),
     offers: raw.offers ?? d.offers,
+    theme: normalizeTheme(raw.theme),
   };
   normalized.set(raw, value);
   return value;

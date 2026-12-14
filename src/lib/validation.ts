@@ -1,6 +1,7 @@
 // Zod schemas for everything the API accepts. Plain module: shared by route handlers and tests.
 
 import { z } from "zod";
+import { paletteIds, snowAmounts } from "@/lib/theme";
 import { colours, occasions, productTypes } from "@/lib/catalog";
 import { normalizeBdPhone } from "@/lib/delivery";
 import { MAX_SAVED_ADDRESSES } from "@/lib/order-model";
@@ -273,6 +274,20 @@ export const shopPatchSchema = z
     site: shaped(defaultShopData.site, "site"),
     reviews: z.array(review).max(500),
     offers: z.array(offer).max(100),
+    theme: z
+      .object({
+        palette: z.enum(paletteIds),
+        winter: z
+          .object({
+            on: z.boolean(),
+            snow: z.boolean(),
+            snowAmount: z.enum(snowAmounts),
+            frost: z.boolean(),
+            banner: z.string().max(120),
+          })
+          .strict(),
+      })
+      .strict(),
   })
   .partial()
   .strict();

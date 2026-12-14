@@ -59,6 +59,7 @@ export default function HomeView() {
           className="animate-ken-burns object-cover object-[70%_center]"
         />
         <div className="absolute inset-0 bg-gradient-to-r from-[#21140f]/85 via-[#21140f]/55 to-transparent" />
+        {data.theme.winter.on && data.theme.winter.frost && <div className="hero-frost absolute inset-0" aria-hidden="true" />}
         <div className="relative mx-auto flex min-h-[380px] max-w-[1240px] items-center px-5 py-14 sm:min-h-[440px] lg:px-8">
           <div className="max-w-[480px] text-white">
             <p className="animate-rise mb-4 text-[11px] font-bold uppercase tracking-[0.22em] text-[#f3c9cf]">{hero.eyebrow}</p>
