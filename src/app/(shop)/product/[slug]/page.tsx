@@ -79,7 +79,8 @@ async function ProductContent({ params }: { params: PageProps<"/product/[slug]">
     description: product.description,
     image: linkableImages(product.images),
     brand: { "@type": "Brand", name: "Phool Ghor" },
-    aggregateRating: { "@type": "AggregateRating", ratingValue: product.rating, reviewCount: product.reviewCount },
+    // Google rejects an AggregateRating with no reviews, and a new product has none yet.
+    ...(product.reviewCount > 0 ? { aggregateRating: { "@type": "AggregateRating", ratingValue: product.rating, reviewCount: product.reviewCount } } : {}),
     offers: {
       "@type": "AggregateOffer",
       priceCurrency: "BDT",

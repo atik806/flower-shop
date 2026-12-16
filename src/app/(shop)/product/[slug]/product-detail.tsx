@@ -124,9 +124,11 @@ export default function ProductDetail({ slug }: { slug: string }) {
         <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-rose-ink">{typeLabel(product.type)}</p>
         <h1 className="display-font mt-2 text-4xl font-bold tracking-[-0.03em] text-ink sm:text-5xl">{product.name}</h1>
         <div className="mt-3 flex flex-wrap items-center gap-4">
-          <a href="#reviews" className="hover:opacity-80">
-            <Rating value={product.rating} count={product.reviewCount} />
-          </a>
+          {product.reviewCount > 0 && (
+            <a href="#reviews" className="hover:opacity-80">
+              <Rating value={product.rating} count={product.reviewCount} />
+            </a>
+          )}
           {product.sameDay && (
             <span className="flex items-center gap-1.5 rounded-full bg-sage px-3 py-1 text-[11px] font-semibold text-sage-ink">
               <TruckIcon size={14} /> Same-day available
@@ -147,7 +149,7 @@ export default function ProductDetail({ slug }: { slug: string }) {
             {soldOut ? "Sold out" : "In stock"}
           </p>
         </div>
-        <p className="mt-5 text-[15px] leading-7 text-muted">{product.description}</p>
+        <p className="mt-5 whitespace-pre-line text-[15px] leading-7 text-muted">{product.description}</p>
 
         {!showSizes && size.detail.trim() && <p className="mt-3 text-sm font-semibold text-ink">{size.detail}</p>}
 

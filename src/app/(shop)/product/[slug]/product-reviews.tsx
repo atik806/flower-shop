@@ -18,10 +18,12 @@ export default function ProductReviews({ slug }: { slug: string }) {
           <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-rose-ink">Reviews</p>
           <h2 id="reviews-heading" className="display-font mt-2 text-3xl font-bold text-ink sm:text-4xl">{own.length > 0 ? "What customers say" : "Loved across Dhaka"}</h2>
         </div>
-        <div className="text-right">
-          <p className="display-font text-4xl font-bold text-ink">{product.rating.toFixed(1)}</p>
-          <Rating value={product.rating} count={product.reviewCount} />
-        </div>
+        {product.reviewCount > 0 && (
+          <div className="text-right">
+            <p className="display-font text-4xl font-bold text-ink">{product.rating.toFixed(1)}</p>
+            <Rating value={product.rating} count={product.reviewCount} />
+          </div>
+        )}
       </Reveal>
       <div className="mt-8 grid gap-5 md:grid-cols-2">
         {shown.map((review, index) => (
