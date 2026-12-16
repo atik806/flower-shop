@@ -3,7 +3,7 @@
 
 import { defaultTheme, normalizeTheme, type ThemeSettings } from "@/lib/theme";
 import { addons as seedAddons, type Addon } from "@/lib/addons";
-import { matchesQuery, occasions, products as seedProducts, productTypes, type OccasionSlug, type Product, type ProductType } from "@/lib/catalog";
+import { colours, matchesQuery, occasions, products as seedProducts, productTypes, type OccasionSlug, type Product, type ProductType } from "@/lib/catalog";
 import { defaultDelivery, normalizeBdPhone, type DeliveryConfig } from "@/lib/delivery";
 import { defaultOffers, fromPricing, priceSize, type Offer } from "@/lib/offers";
 import { reviews as seedReviews, type Review } from "@/lib/reviews";
@@ -177,6 +177,20 @@ export const visibleProducts = (data: ShopData) => data.products.filter((product
 export const findProduct = (slug: string, data: ShopData) => data.products.find((product) => product.slug === slug);
 
 export const enabledTypes = (data: ShopData) => productTypes.filter((type) => isTypeEnabled(type.slug, data));
+
+/** Flower types the customer can actually find something in (switched on and with a listed product). */
+export const stockedTypes = (data: ShopData) => {
+  const listed = visibleProducts(data);
+  return enabledTypes(data).filter((type) => listed.some((product) => product.type === type.slug));
+};
+
+export const hasStockedType = (type: ProductType, data: ShopData) => stockedTypes(data).some((item) => item.slug === type);
+
+/** Colours that at least one listed product comes in. */
+export const stockedColours = (data: ShopData) => {
+  const listed = visibleProducts(data);
+  return colours.filter((colour) => listed.some((product) => product.colours.includes(colour.slug)));
+};
 
 /** An occasion with the admin's label, intro and photo. */
 export const occasionFor = (slug: OccasionSlug, data: ShopData) => {

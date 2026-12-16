@@ -8,7 +8,7 @@ import ProductCard from "@/components/product-card";
 import { fromPricing, type Offer } from "@/lib/offers";
 import { colours, matchesQuery, productTypes, type OccasionSlug, type Product } from "@/lib/catalog";
 import { formatClock } from "@/lib/delivery";
-import { enabledOccasions, enabledTypes, forSale, isTypeEnabled, sectionForType, sectionInfo, useShopData, visibleProducts, allOccasions, type ShopData } from "@/lib/shop-data";
+import { enabledOccasions, forSale, stockedColours, stockedTypes, isTypeEnabled, sectionForType, sectionInfo, useShopData, visibleProducts, allOccasions, type ShopData } from "@/lib/shop-data";
 
 const sorts = [
   { id: "popular", label: "Most popular" },
@@ -78,16 +78,18 @@ function FilterPanel({ filters, toggle, set, data, lockedOccasion }: { filters: 
         </span>
         <input type="checkbox" checked={filters.sameDay} onChange={(e) => set({ sameDay: e.target.checked })} className="h-5 w-5 accent-[var(--sage-ink)]" />
       </label>
+      {stockedTypes(data).length > 0 && (
       <fieldset>
         <legend className="text-[10px] font-bold uppercase tracking-[0.18em] text-rose-ink">Flower type</legend>
         <div className="mt-3 flex flex-wrap gap-2">
-          {enabledTypes(data).map((t) => (
+          {stockedTypes(data).map((t) => (
             <Chip key={t.slug} active={filters.type.includes(t.slug)} onClick={() => toggle("type", t.slug)}>
               {t.label}
             </Chip>
           ))}
         </div>
       </fieldset>
+      )}
       {!lockedOccasion && enabledOccasions(data).length > 0 && (
       <fieldset>
         <legend className="text-[10px] font-bold uppercase tracking-[0.18em] text-rose-ink">Occasion</legend>
@@ -100,10 +102,11 @@ function FilterPanel({ filters, toggle, set, data, lockedOccasion }: { filters: 
         </div>
       </fieldset>
       )}
+      {stockedColours(data).length > 0 && (
       <fieldset>
         <legend className="text-[10px] font-bold uppercase tracking-[0.18em] text-rose-ink">Colour</legend>
         <div className="mt-3 flex flex-wrap gap-2">
-          {colours.map((c) => (
+          {stockedColours(data).map((c) => (
             <Chip key={c.slug} active={filters.colour.includes(c.slug)} onClick={() => toggle("colour", c.slug)}>
               <span className="h-3.5 w-3.5 rounded-full ring-1 ring-black/10" style={{ background: c.swatch }} />
               {c.label}
@@ -111,6 +114,7 @@ function FilterPanel({ filters, toggle, set, data, lockedOccasion }: { filters: 
           ))}
         </div>
       </fieldset>
+      )}
       <fieldset>
         <legend className="text-[10px] font-bold uppercase tracking-[0.18em] text-rose-ink">Price</legend>
         <div className="mt-3 flex flex-wrap gap-2">

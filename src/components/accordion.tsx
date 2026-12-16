@@ -14,7 +14,7 @@ export function AccordionItem({ title, children, defaultOpen = false }: { title:
           <ChevronDownIcon size={18} className={`shrink-0 transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
         </button>
       </h3>
-      <div id={id} className="collapse" data-open={open}>
+      <div id={id} className="accordion-panel" data-open={open}>
         <div>
           <div className="pb-5 text-sm leading-7 text-muted">{children}</div>
         </div>
