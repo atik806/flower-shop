@@ -33,10 +33,12 @@ export default function OrderTimeline({ order }: { order: Order }) {
         <div className="w-full bg-rose transition-[height] duration-[1200ms] ease-out" style={{ height: `${(current / (orderSteps.length - 1)) * 100}%` }} />
       </div>
       {orderSteps.map((label, index) => {
-        const done = index < current;
-        const active = index === current;
+        // The last step ("Delivered") is finished once reached, so it gets a tick, not the pulsing dot.
+        const finished = current === orderSteps.length - 1;
+        const done = index < current || (finished && index === current);
+        const active = index === current && !finished;
         return (
-          <li key={label} className="relative flex gap-5" aria-current={active ? "step" : undefined}>
+          <li key={label} className="relative flex gap-5" aria-current={index === current ? "step" : undefined}>
             <span
               className={`relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 transition-colors duration-700 ${done ? "border-rose bg-rose text-white" : active ? "border-rose bg-paper text-rose-ink" : "border-line bg-paper text-subtle"}`}
             >
