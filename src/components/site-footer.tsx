@@ -4,7 +4,7 @@ import Link from "next/link";
 import BrandLogo from "@/components/brand-logo";
 import { ChatIcon, MailIcon, PhoneIcon, PinIcon } from "@/components/icons";
 import NewsletterForm from "@/components/newsletter-form";
-import { enabledOccasions, useShopData, type ShopData } from "@/lib/shop-data";
+import { enabledOccasions, hasStockedType, useShopData, type ShopData } from "@/lib/shop-data";
 
 const buildColumns = (data: ShopData) => [
   {
@@ -12,8 +12,8 @@ const buildColumns = (data: ShopData) => [
     links: [
       ["All flowers", "/shop"],
       ["Same-day delivery", "/shop?sameDay=1"],
-      ["Roses", "/shop?type=roses"],
-      ...(data.sections.plants ? [["Plants", "/shop?type=plants"]] : []),
+      ...(hasStockedType("roses", data) ? [["Roses", "/shop?type=roses"]] : []),
+      ...(hasStockedType("plants", data) ? [["Plants", "/shop?type=plants"]] : []),
     ],
   },
   ...(enabledOccasions(data).length > 0 ? [{ title: "Occasions", links: enabledOccasions(data).slice(0, 6).map((o) => [o.label, `/occasions/${o.slug}`]) }] : []),

@@ -12,7 +12,7 @@ import { BagIcon, ChevronDownIcon, CloseIcon, HeartIcon, MenuIcon, SearchIcon, U
 import ThemeToggle from "@/components/theme-toggle";
 import { formatPrice } from "@/lib/addons";
 import { formatClock } from "@/lib/delivery";
-import { enabledOccasions, enabledTypes, fromPricingOf, searchProducts, useShopData, type ShopData } from "@/lib/shop-data";
+import { enabledOccasions, fromPricingOf, hasStockedType, stockedColours, stockedTypes, visibleProducts, searchProducts, useShopData, type ShopData } from "@/lib/shop-data";
 import { cartCount, cartOpenStore, cartStore, wishlistStore } from "@/lib/shop-state";
 
 type Menu = {
@@ -24,6 +24,8 @@ type Menu = {
 
 function buildMenus(data: ShopData): Menu[] {
   const cutoff = formatClock(data.delivery.cutoffMinutes);
+  // A photo of something the shop really sells (the old stock photo is only a fallback).
+  const featureImage = visibleProducts(data).find((product) => product.sameDay)?.images[0] ?? "/products/crimson-promise.jpg";
   const occasionLinks = enabledOccasions(data).map((o) => ({ label: o.label, href: `/occasions/${o.slug}` }));
   const menus: Menu[] = [
     {
@@ -38,15 +40,15 @@ function buildMenus(data: ShopData): Menu[] {
       label: "Flowers",
       href: "/shop",
       columns: [
-        { title: "By flower", links: enabledTypes(data).filter((t) => t.slug !== "plants").map((t) => ({ label: t.label, href: `/shop?type=${t.slug}` })) },
-        { title: "By colour", links: ["red", "pink", "white", "yellow"].map((c) => ({ label: `${c[0].toUpperCase()}${c.slice(1)} flowers`, href: `/shop?colour=${c}` })) },
-      ],
-      feature: { title: "Same-day picks", text: `Order by ${cutoff} and it arrives today.`, href: "/shop?sameDay=1", image: "/products/crimson-promise.jpg" },
+        { title: "By flower", links: stockedTypes(data).filter((t) => t.slug !== "plants").map((t) => ({ label: t.label, href: `/shop?type=${t.slug}` })) },
+        { title: "By colour", links: stockedColours(data).filter((c) => ["red", "pink", "white", "yellow"].includes(c.slug)).map((c) => ({ label: `${c.label} flowers`, href: `/shop?colour=${c.slug}` })) },
+      ].filter((column) => column.links.length > 0),
+      feature: { title: "Same-day picks", text: `Order by ${cutoff} and it arrives today.`, href: "/shop?sameDay=1", image: featureImage },
     },
   ];
   // Every occasion switched off: an "Occasions" menu would open onto an empty column.
   if (occasionLinks.length === 0) menus.shift();
-  if (data.sections.plants) menus.push({ label: "Plants", href: "/shop?type=plants" });
+  if (hasStockedType("plants", data)) menus.push({ label: "Plants", href: "/shop?type=plants" });
   menus.push({ label: "Track order", href: "/track" });
   return menus;
 }
@@ -153,7 +155,7 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
   const shopLinks = [
     ["All flowers", "/shop"],
     ["Same-day delivery", "/shop?sameDay=1"],
-    ...(data.sections.plants ? [["Plants", "/shop?type=plants"]] : []),
+    ...(hasStockedType("plants", data) ? [["Plants", "/shop?type=plants"]] : []),
   ];
   return (
     <Dialog open={open} onClose={onClose} label="Menu" variant="left" className="p-6">
