@@ -29,3 +29,7 @@ All product photos are CC0 / public domain, found through Openverse (WordPress P
 ## Home page hero
 
 - `public/images/hero-bouquet.jpg` — "A close-up of a vibrant bouquet with pink and purple roses, red and orange blooms, white flowers, and lush green foliage." by mdburnette (CC0) — https://wordpress.org/photos/photo/34868ffcec/
+
+## Phool Ghor own photos (2026-12)
+
+The `*-bouquet-1/2/3.jpg` files for the eight bouquets added in December 2026 are Phool Ghor's own product photos (shop photo plus styled shots made from it). Not CC0; do not reuse.

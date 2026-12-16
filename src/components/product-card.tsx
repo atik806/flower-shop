@@ -97,7 +97,7 @@ export default function ProductCard({ product, priority = false }: { product: Ad
           </div>
           <p className="mt-1 text-xs text-subtle">{product.tagline}</p>
           <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-            <Rating value={product.rating} count={product.reviewCount} size={12} />
+            {product.reviewCount > 0 ? <Rating value={product.rating} count={product.reviewCount} size={12} /> : <span />}
             {product.sameDay ? (
               <span className="flex items-center gap-1 text-[11px] font-semibold text-sage-ink">
                 <TruckIcon size={14} /> Same day
