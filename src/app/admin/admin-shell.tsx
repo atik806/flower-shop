@@ -6,7 +6,7 @@ import { getMultiFactorResolver, multiFactor, sendPasswordResetEmail, signInWith
 import { useEffect, useState } from "react";
 import BrandLogo from "@/components/brand-logo";
 import { Dialog } from "@/components/dialog";
-import { ArrowRightIcon, BagIcon, ClockIcon, GiftIcon, HomeIcon, MenuIcon, PageIcon, PercentIcon, SearchIcon, StarIcon, TagIcon, TicketIcon, TruckIcon, CloseIcon, ShieldIcon, SnowflakeIcon } from "@/components/icons";
+import { ArrowRightIcon, BagIcon, ClockIcon, GiftIcon, HomeIcon, MenuIcon, PageIcon, PercentIcon, SearchIcon, StarIcon, TagIcon, TicketIcon, TruckIcon, CloseIcon, ShieldIcon, SnowflakeIcon, MailIcon } from "@/components/icons";
 import { Toaster } from "@/components/overlays";
 import ThemeToggle from "@/components/theme-toggle";
 import { signOut, useAuth } from "@/lib/auth";
@@ -22,6 +22,7 @@ const nav = [
   { href: "/admin/products", label: "Products", icon: SearchIcon },
   { href: "/admin/offers", label: "Offers", icon: PercentIcon },
   { href: "/admin/coupons", label: "Coupons", icon: TicketIcon },
+  { href: "/admin/messages", label: "Messages", icon: MailIcon },
   { href: "/admin/sections", label: "Sections & payments", icon: GiftIcon },
   { href: "/admin/delivery", label: "Delivery & add-ons", icon: TruckIcon },
   { href: "/admin/content", label: "Store content", icon: MenuIcon },
