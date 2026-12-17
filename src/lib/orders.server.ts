@@ -5,7 +5,7 @@ import { couponDiscount, normalizeCode, normalizeCoupon, type Coupon } from "@/l
 import { addDays, availableSlots, dhakaNow, normalizeBdPhone, zoneForArea } from "@/lib/delivery";
 import { adminDb } from "@/lib/firebase/admin";
 import { callerFrom, type Caller } from "@/lib/firebase/server-auth";
-import { cartAllSameDay, lineProblem, MAX_SAVED_ADDRESSES, orderCharges, type CartLine, type Order, type Recipient } from "@/lib/order-model";
+import { cartAllSameDay, lineProblem, MAX_SAVED_ADDRESSES, orderCharges, orderSteps, type CartLine, type Order, type OrderStatus, type PaymentStatus, type Recipient } from "@/lib/order-model";
 import { onlinePaymentsEnabled } from "@/lib/payments.server";
 import { findProduct, sizeFor, walletAccount, walletLabel, type PaymentMethod, type ShopData, type WalletMethod } from "@/lib/shop-model";
 import { normalizeSourcing, ORDER_SOURCES, SOURCING_DOC, type OrderSources } from "@/lib/sourcing";
@@ -267,6 +267,38 @@ export async function createOrder(input: OrderInput, data: ShopData, caller: Cal
       .catch((error) => console.error("[orders] save address", error));
   }
   return order;
+}
+
+/**
+ * Admin change to an order (admin panel or the Discord buttons): move its status and/or record its
+ * payment. Returns the order as it was before, or null when there is no such order.
+ * A cash-on-delivery order can only be marked paid (it has no online payment to fail or refund).
+ */
+export async function updateOrderAdmin(id: string, change: { status?: OrderStatus; paymentStatus?: Exclude<PaymentStatus, "cod"> }) {
+  const db = adminDb();
+  const ref = db.collection("orders").doc(id);
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) return null;
+    const order = snap.data() as Order;
+    const { status, paymentStatus } = change;
+    if (paymentStatus && order.payment === "cod" && paymentStatus !== "paid") return order;
+    tx.update(ref, {
+      ...(status !== undefined ? { status } : {}),
+      ...(paymentStatus ? { paymentStatus, ...(paymentStatus === "paid" ? { paidAt: new Date().toISOString() } : {}) } : {}),
+    });
+    return order;
+  });
+}
+
+/** "status → Delivered; payment pending → paid" for the audit log. */
+export function describeOrderChange(before: Order, change: { status?: OrderStatus; paymentStatus?: PaymentStatus }) {
+  return [
+    change.status !== undefined ? `status → ${orderSteps[change.status]}` : "",
+    change.paymentStatus ? `payment ${before.paymentStatus ?? "unset"} → ${change.paymentStatus}` : "",
+  ]
+    .filter(Boolean)
+    .join("; ");
 }
 
 export async function getOrder(rawId: string) {

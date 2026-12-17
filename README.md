@@ -112,6 +112,7 @@ off until its environment variables are set (see `.env.example`).
 | *Optional:* Firebase App Check (reCAPTCHA Enterprise) | `NEXT_PUBLIC_APP_CHECK_SITE_KEY`, then `FIREBASE_APP_CHECK_ENFORCE=true` |
 | *Optional:* online payments through SSLCommerz, confirmed server-side with its validation API | `SSLCOMMERZ_*`, `src/lib/payments.server.ts` |
 | *Optional:* Sentry error monitoring (no personal data sent) | `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN` |
+| *Optional:* Discord order alerts; button presses are Ed25519-signed by Discord and limited to listed user ids | `DISCORD_*`, `src/lib/discord/` |
 
 **Payments.** Without SSLCommerz keys the checkout offers cash on delivery only. With them, bKash,
 Nagad and card orders are saved as "Awaiting payment", the customer pays on SSLCommerz, and the order
@@ -137,6 +138,35 @@ check). Unpaid orders show "Pay now" on the order page, and a red "Not paid" not
 6. **Turnstile**: add a widget for `phoolghor.store` in Cloudflare and set its two keys.
 7. **Vercel env**: put `FIREBASE_SERVICE_ACCOUNT` and the payment keys in **Production** only. If the
    service-account key was ever shared or pasted anywhere, create a new key and delete the old one.
+
+## Discord order alerts (optional)
+
+Each new order is posted as a card in a private Discord channel, with buttons for the next step
+(**Start arranging → Out for delivery → Delivered**) and, for a bKash/Nagad order waiting to be
+checked, **Mark paid / Not received**. Pressing a button updates the order (the customer's tracking page
+follows) and is written to the admin activity log. Changes made in the admin panel, or by the payment
+gateway, redraw the same card. Off until the variables below are set; a Discord problem never stops an order.
+
+| Variable | What |
+|---|---|
+| `DISCORD_BOT_TOKEN` | Bot tab → Reset Token (secret) |
+| `DISCORD_PUBLIC_KEY` | General Information → Public Key |
+| `DISCORD_ORDERS_CHANNEL_ID` | Right-click the channel → Copy Channel ID (Developer Mode on) |
+| `DISCORD_ADMIN_USER_IDS` | Your Discord user id(s), comma-separated: only they can press the buttons |
+
+Setup:
+1. <https://discord.com/developers/applications> → **New Application** ("Phool Ghor Orders") → **Bot** →
+   Reset Token, copy it. Copy the **Public Key** from General Information.
+2. **OAuth2 → URL Generator**: scope `bot`; permissions View Channels, Send Messages, Embed Links,
+   Read Message History. Open the URL and add the bot to your server.
+3. Make a **private** `#orders` channel (it shows customers' phones and addresses) and add the bot to it.
+4. Put the four variables in `.env.local` and check with `node scripts/discord-test-post.mjs`.
+5. Add them on Vercel (Production + Preview, token as Sensitive), redeploy, then set **Interactions
+   Endpoint URL** (General Information) to `https://phoolghor.store/api/discord/interactions`. Discord
+   tests the URL when you save, so the deploy with `DISCORD_PUBLIC_KEY` must be live first.
+
+Code: `src/lib/discord/` (card, REST calls, signature check, notifier),
+`src/app/api/discord/interactions/route.ts`. Card message ids are kept in `discordMessages/{orderId}` (server only).
 
 ## Rules worth knowing
 

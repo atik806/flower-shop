@@ -55,7 +55,7 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // Everything else (rateLimits, welcomePhones, admins…) is server only.
+    // Everything else (rateLimits, welcomePhones, admins, discordMessages…) is server only.
     match /{document=**} {
       allow read, write: if false;
     }

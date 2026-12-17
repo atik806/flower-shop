@@ -1,8 +1,9 @@
+import { after } from "next/server";
 import { logAdmin } from "@/lib/audit.server";
-import { adminDb } from "@/lib/firebase/admin";
+import { refreshOrderCard } from "@/lib/discord/notify.server";
 import { json, requireAdmin } from "@/lib/firebase/server-auth";
-import { orderSteps, type Order } from "@/lib/order-model";
-import { isOrderId } from "@/lib/orders.server";
+import type { OrderStatus } from "@/lib/order-model";
+import { describeOrderChange, isOrderId, updateOrderAdmin } from "@/lib/orders.server";
 import { sameOrigin } from "@/lib/security/guard";
 import { orderAdminPatchSchema } from "@/lib/validation";
 
@@ -15,27 +16,13 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (!isOrderId(id)) return json({ error: "Order not found." }, 404);
   const parsed = orderAdminPatchSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return json({ error: "Nothing to change." }, 400);
-  const { status, paymentStatus } = parsed.data;
+  const change = { status: parsed.data.status as OrderStatus | undefined, paymentStatus: parsed.data.paymentStatus };
 
-  const db = adminDb();
-  const ref = db.collection("orders").doc(id);
-  const before = await db.runTransaction(async (tx) => {
-    const snap = await tx.get(ref);
-    if (!snap.exists) return null;
-    const order = snap.data() as Order;
-    if (paymentStatus && order.payment === "cod" && paymentStatus !== "paid") return order;
-    tx.update(ref, {
-      ...(status !== undefined ? { status } : {}),
-      ...(paymentStatus ? { paymentStatus, ...(paymentStatus === "paid" ? { paidAt: new Date().toISOString() } : {}) } : {}),
-    });
-    return order;
-  });
+  const before = await updateOrderAdmin(id, change);
   if (!before) return json({ error: "Order not found." }, 404);
 
-  const changes = [
-    status !== undefined ? `status → ${orderSteps[status]}` : "",
-    paymentStatus ? `payment ${before.paymentStatus ?? "unset"} → ${paymentStatus}` : "",
-  ].filter(Boolean);
-  await logAdmin(request, caller, "order.update", id, changes.join("; "));
+  await logAdmin(request, caller, "order.update", id, describeOrderChange(before, change));
+  // Keep the order's Discord card in step (after the response, so the admin isn't kept waiting).
+  after(() => refreshOrderCard(id));
   return json({ ok: true });
 }
