@@ -1,3 +1,5 @@
+import { after } from "next/server";
+import { notifyNewOrder } from "@/lib/discord/notify.server";
 import { callerFrom, json } from "@/lib/firebase/server-auth";
 import { createOrder, OrderError, type OrderInput } from "@/lib/orders.server";
 import { onlinePaymentsEnabled, startPayment } from "@/lib/payments.server";
@@ -22,6 +24,8 @@ export async function POST(request: Request) {
   const caller = await callerFrom(request);
   try {
     const order = await createOrder(parsed.data as OrderInput, await readShopData(), caller);
+    // Tell the shop on Discord, after the customer has their answer (off unless set up).
+    after(() => notifyNewOrder(order));
     let paymentUrl: string | null = null;
     if (order.payment !== "cod" && onlinePaymentsEnabled()) {
       try {

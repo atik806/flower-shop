@@ -8,7 +8,7 @@ import { clientIp } from "@/lib/security/rate-limit";
  * Record an admin change in auditLog/ (who, what, when, from where). Only the server writes it;
  * the admin can read it on the Activity page. Never throws: a failed log must not undo the change.
  */
-export async function logAdmin(request: Request, caller: Caller | null, action: string, target: string, summary: string) {
+export async function logAdmin(request: Request, caller: Pick<Caller, "uid" | "email"> | null, action: string, target: string, summary: string) {
   try {
     await adminDb()
       .collection("auditLog")
