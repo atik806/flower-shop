@@ -1,5 +1,5 @@
 import { after } from "next/server";
-import { refreshOrderCard } from "@/lib/discord/notify.server";
+import { refreshOrderMessage } from "@/lib/telegram/notify.server";
 import { confirmPayment, onlinePaymentsEnabled, orderIdFromTran } from "@/lib/payments.server";
 import { rateLimit, clientIp } from "@/lib/security/rate-limit";
 import { siteUrl } from "@/lib/site-url";
@@ -26,7 +26,7 @@ export async function POST(request: Request) {
         if (confirmed) {
           orderId = confirmed.orderId;
           outcome = confirmed.paid ? "paid" : "failed";
-          after(() => refreshOrderCard(confirmed.orderId));
+          after(() => refreshOrderMessage(confirmed.orderId));
         }
       } else if (result === "cancel") {
         outcome = "cancelled";

@@ -270,7 +270,7 @@ export async function createOrder(input: OrderInput, data: ShopData, caller: Cal
 }
 
 /**
- * Admin change to an order (admin panel or the Discord buttons): move its status and/or record its
+ * Admin change to an order (admin panel or the Telegram buttons): move its status and/or record its
  * payment. Returns the order as it was before, or null when there is no such order.
  * A cash-on-delivery order can only be marked paid (it has no online payment to fail or refund).
  */

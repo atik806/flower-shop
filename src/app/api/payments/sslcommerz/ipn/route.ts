@@ -1,5 +1,5 @@
 import { after } from "next/server";
-import { refreshOrderCard } from "@/lib/discord/notify.server";
+import { refreshOrderMessage } from "@/lib/telegram/notify.server";
 import { confirmPayment, onlinePaymentsEnabled } from "@/lib/payments.server";
 
 /**
@@ -13,7 +13,7 @@ export async function POST(request: Request) {
   if (!valId) return new Response("missing val_id", { status: 400 });
   try {
     const result = await confirmPayment(valId);
-    if (result) after(() => refreshOrderCard(result.orderId));
+    if (result) after(() => refreshOrderMessage(result.orderId));
     return new Response(result ? (result.paid ? "paid" : "not paid") : "unknown", { status: 200 });
   } catch (error) {
     console.error("[payments] ipn", error);

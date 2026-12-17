@@ -1,6 +1,6 @@
 import { after } from "next/server";
 import { logAdmin } from "@/lib/audit.server";
-import { refreshOrderCard } from "@/lib/discord/notify.server";
+import { refreshOrderMessage } from "@/lib/telegram/notify.server";
 import { json, requireAdmin } from "@/lib/firebase/server-auth";
 import type { OrderStatus } from "@/lib/order-model";
 import { describeOrderChange, isOrderId, updateOrderAdmin } from "@/lib/orders.server";
@@ -22,7 +22,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (!before) return json({ error: "Order not found." }, 404);
 
   await logAdmin(request, caller, "order.update", id, describeOrderChange(before, change));
-  // Keep the order's Discord card in step (after the response, so the admin isn't kept waiting).
-  after(() => refreshOrderCard(id));
+  // Keep the order's Telegram message in step (after the response, so the admin isn't kept waiting).
+  after(() => refreshOrderMessage(id));
   return json({ ok: true });
 }
