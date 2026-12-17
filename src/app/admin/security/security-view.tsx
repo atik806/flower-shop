@@ -19,6 +19,9 @@ const actionLabel: Record<string, string> = {
   "coupon.update": "Edited a coupon",
   "coupon.toggle": "Switched a coupon",
   "coupon.delete": "Deleted a coupon",
+  "message.update": "Updated a message",
+  "message.delete": "Deleted a message",
+  "subscriber.delete": "Removed a subscriber",
 };
 
 function TwoStep() {

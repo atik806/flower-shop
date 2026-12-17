@@ -6,6 +6,7 @@ import { colours, occasions, productTypes } from "@/lib/catalog";
 import { normalizeBdPhone } from "@/lib/delivery";
 import { MAX_SAVED_ADDRESSES } from "@/lib/order-model";
 import { defaultShopData } from "@/lib/shop-model";
+import { contactTopics } from "@/lib/messages";
 
 // ---------- Building blocks ----------
 
@@ -78,6 +79,27 @@ export const orderAdminPatchSchema = z
     paymentStatus: z.enum(["pending", "paid", "failed", "refunded"]).optional(),
   })
   .refine((v) => v.status !== undefined || v.paymentStatus !== undefined, "Nothing to change.");
+
+// ---------- Contact form and newsletter ----------
+
+const email = z.string().trim().toLowerCase().max(120).regex(/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/, "Enter a valid email address.");
+
+export const contactSchema = z.object({
+  name: z.string().trim().min(2, "Enter your name.").max(80),
+  email,
+  topic: z.enum(contactTopics),
+  order: z.string().trim().toUpperCase().max(20).regex(/^(PG-[A-Z0-9]{6,10})?$/, "Check the order number (e.g. PG-ABCD2345).").default(""),
+  message: z.string().trim().min(10, "Write a short message (10 characters or more).").max(2000),
+  /** Hidden field people never see: bots that fill it in are ignored. */
+  website: z.string().max(200).optional(),
+});
+
+export const newsletterSchema = z.object({
+  email,
+  website: z.string().max(200).optional(),
+});
+
+export const messagePatchSchema = z.object({ status: z.enum(["new", "done"]) }).strict();
 
 // ---------- Where products are bought (admin) ----------
 
