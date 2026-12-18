@@ -30,7 +30,8 @@ function localHit(key: string, { limit, windowSeconds }: Limit, now: number) {
 
 /**
  * Fixed-window rate limit shared by every server instance (counted in Firestore under
- * rateLimits/, which a TTL policy on `expiresAt` empties). `who` is hashed, so no IPs are stored.
+ * rateLimits/, emptied daily by /api/cron/cleanup, or by a TTL policy on `expiresAt` if one is
+ * set). `who` is hashed, so no IPs are stored.
  */
 export async function rateLimit(bucket: string, who: string, rule: Limit): Promise<{ ok: boolean; retryAfter: number }> {
   const now = Date.now();
