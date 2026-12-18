@@ -122,8 +122,9 @@ check). Unpaid orders show "Pay now" on the order page, and a red "Not paid" not
 
 ### One-time setup checklist
 
-1. `node scripts/deploy-firestore.mjs` publishes the rules and indexes, and sets the TTL policy that
-   clears old rate-limit counters.
+1. `node scripts/deploy-firestore.mjs` publishes the rules and indexes, and tries to set the TTL policy
+   that clears old rate-limit counters (it needs Firestore admin rights; if it can't, the daily
+   `/api/cron/cleanup` job does the same — set `CRON_SECRET` on Vercel, Production, any random 32+ characters).
 2. In the Firebase console, upgrade to **Authentication with Identity Platform** (Authentication →
    Settings), then run `node scripts/enable-admin-security.mjs` to switch on authenticator-app
    sign-in and email enumeration protection. Sign in to `/admin`, open **Security & activity**, set up
