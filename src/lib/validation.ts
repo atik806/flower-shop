@@ -7,6 +7,7 @@ import { normalizeBdPhone } from "@/lib/delivery";
 import { MAX_SAVED_ADDRESSES } from "@/lib/order-model";
 import { defaultShopData } from "@/lib/shop-model";
 import { contactTopics } from "@/lib/messages";
+import { memberRoles } from "@/lib/team";
 
 // ---------- Building blocks ----------
 
@@ -100,6 +101,18 @@ export const newsletterSchema = z.object({
 });
 
 export const messagePatchSchema = z.object({ status: z.enum(["new", "done"]) }).strict();
+
+// ---------- Team (owner) ----------
+
+const teamRole = z.enum(memberRoles);
+export const teamAddSchema = z
+  .object({
+    name: text(60).trim().min(1, "Enter their name."),
+    email: text(120).trim().toLowerCase().pipe(z.email("Enter a valid email.")),
+    role: teamRole,
+  })
+  .strict();
+export const teamRoleSchema = z.object({ role: teamRole }).strict();
 
 // ---------- Where products are bought (admin) ----------
 

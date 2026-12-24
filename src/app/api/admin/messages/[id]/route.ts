@@ -1,14 +1,14 @@
 import { logAdmin } from "@/lib/audit.server";
 import { adminDb } from "@/lib/firebase/admin";
-import { json, requireAdmin } from "@/lib/firebase/server-auth";
+import { json, requireAdmin, requireStaff } from "@/lib/firebase/server-auth";
 import { isDocId, MESSAGES } from "@/lib/messages";
 import { sameOrigin } from "@/lib/security/guard";
 import { messagePatchSchema } from "@/lib/validation";
 
-/** Admin: mark a contact message as done (or new again). */
+/** Staff: mark a contact message as done (or new again). */
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   if (!sameOrigin(request)) return json({ error: "Not allowed." }, 403);
-  const { caller, error } = await requireAdmin(request);
+  const { caller, error } = await requireStaff(request);
   if (error) return error;
   const id = (await params).id;
   if (!isDocId(id)) return json({ error: "Message not found." }, 404);

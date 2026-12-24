@@ -1,9 +1,12 @@
 import "server-only";
 import { createRemoteJWKSet, jwtVerify } from "jose";
+import { roleAtLeast, type TeamRole } from "@/lib/team";
+import { findMember } from "@/lib/team.server";
 
 export type Caller = {
   uid: string;
   email?: string;
+  /** The shop owner (`admin` custom claim). People the owner adds have a role in admins/{uid} instead. */
   admin: boolean;
   name?: string;
   /** Signed in with a second factor (authenticator app). */
@@ -52,21 +55,34 @@ export async function callerFrom(request: Request): Promise<Caller | null> {
 const ADMIN_SESSION_SECONDS = 7 * 24 * 60 * 60;
 const adminMfaRequired = () => process.env.ADMIN_REQUIRE_MFA === "true";
 
+type TeamCheck = { caller: Caller; role: TeamRole; error?: never } | { caller?: never; role?: never; error: Response };
+
 /**
- * The admin behind a request, or an error response. Checks the admin claim, the session age
- * and (with ADMIN_REQUIRE_MFA=true) that they signed in with their authenticator app.
+ * The team member behind a request, or an error response. Checks their role (read fresh from
+ * admins/{uid}, so removing someone works at once), the session age and (with
+ * ADMIN_REQUIRE_MFA=true) that they signed in with their authenticator app.
  */
-export async function requireAdmin(request: Request): Promise<{ caller: Caller; error?: never } | { caller?: never; error: Response }> {
+async function requireRole(request: Request, needed: TeamRole): Promise<TeamCheck> {
   const caller = await callerFrom(request);
-  if (!caller?.admin) return { error: json({ error: "Sign in as the admin to do this." }, 403) };
+  if (!caller) return { error: json({ error: "Sign in to the shop admin to do this." }, 403) };
+  const role: TeamRole | undefined = caller.admin ? "owner" : (await findMember(caller.uid))?.role;
+  if (!role) return { error: json({ error: "Sign in to the shop admin to do this." }, 403) };
+  if (!roleAtLeast(role, needed)) return { error: json({ error: "Your account isn't allowed to do this. Ask the shop owner." }, 403) };
   if (Date.now() / 1000 - caller.authTime > ADMIN_SESSION_SECONDS) {
     return { error: json({ error: "Your admin session has expired. Sign out and sign in again.", code: "reauth" }, 401) };
   }
   if (adminMfaRequired() && !caller.mfa) {
     return { error: json({ error: "Sign in with your authenticator app code to make admin changes.", code: "mfa" }, 403) };
   }
-  return { caller };
+  return { caller, role };
 }
+
+/** Anyone on the team: orders and customer messages. */
+export const requireStaff = (request: Request) => requireRole(request, "staff");
+/** Admins and the owner: everything in the shop. */
+export const requireAdmin = (request: Request) => requireRole(request, "admin");
+/** Only the owner: who is on the team. */
+export const requireOwner = (request: Request) => requireRole(request, "owner");
 
 export const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store", ...headers } });

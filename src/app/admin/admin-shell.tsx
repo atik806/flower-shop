@@ -1,38 +1,46 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { getMultiFactorResolver, multiFactor, sendPasswordResetEmail, signInWithEmailAndPassword, TotpMultiFactorGenerator, type MultiFactorError, type MultiFactorResolver } from "firebase/auth";
 import { useEffect, useState } from "react";
 import BrandLogo from "@/components/brand-logo";
 import { Dialog } from "@/components/dialog";
-import { ArrowRightIcon, BagIcon, ClockIcon, GiftIcon, HomeIcon, MenuIcon, PageIcon, PercentIcon, SearchIcon, StarIcon, TagIcon, TicketIcon, TruckIcon, CloseIcon, ShieldIcon, SnowflakeIcon, MailIcon } from "@/components/icons";
+import { ArrowRightIcon, BagIcon, ClockIcon, GiftIcon, HomeIcon, MenuIcon, PageIcon, PercentIcon, SearchIcon, StarIcon, TagIcon, TicketIcon, TruckIcon, CloseIcon, ShieldIcon, SnowflakeIcon, MailIcon, UserIcon } from "@/components/icons";
 import { Toaster } from "@/components/overlays";
 import ThemeToggle from "@/components/theme-toggle";
 import { signOut, useAuth } from "@/lib/auth";
 import { auth } from "@/lib/firebase/client";
 import { resetShopData, SAVE_ERROR_EVENT, sectionInfo, useShopData, type SectionKey } from "@/lib/shop-data";
 import { toast } from "@/lib/shop-state";
+import { roleAtLeast, roleInfo, type TeamRole } from "@/lib/team";
 import { useAdminLiveData, useAllOrders } from "./admin-data";
+import { RoleProvider, useCan, useRole, useTeamRole } from "./team-role";
 import { Button, inputClass } from "./ui";
 
-const nav = [
-  { href: "/admin", label: "Overview", icon: ClockIcon },
-  { href: "/admin/orders", label: "Orders", icon: BagIcon },
-  { href: "/admin/products", label: "Products", icon: SearchIcon },
-  { href: "/admin/offers", label: "Offers", icon: PercentIcon },
-  { href: "/admin/coupons", label: "Coupons", icon: TicketIcon },
-  { href: "/admin/messages", label: "Messages", icon: MailIcon },
-  { href: "/admin/sections", label: "Sections & payments", icon: GiftIcon },
-  { href: "/admin/delivery", label: "Delivery & add-ons", icon: TruckIcon },
-  { href: "/admin/content", label: "Store content", icon: MenuIcon },
-  { href: "/admin/theme", label: "Theme & season", icon: SnowflakeIcon },
-  { href: "/admin/home", label: "Home page", icon: HomeIcon },
-  { href: "/admin/product-page", label: "Product page", icon: TagIcon },
-  { href: "/admin/reviews", label: "Reviews", icon: StarIcon },
-  { href: "/admin/pages", label: "Info pages", icon: PageIcon },
-  { href: "/admin/security", label: "Security & activity", icon: ShieldIcon },
+/** `needs`: the lowest role that can open the page. */
+const nav: { href: string; label: string; icon: typeof ClockIcon; needs: TeamRole }[] = [
+  { href: "/admin", label: "Overview", icon: ClockIcon, needs: "admin" },
+  { href: "/admin/orders", label: "Orders", icon: BagIcon, needs: "staff" },
+  { href: "/admin/products", label: "Products", icon: SearchIcon, needs: "admin" },
+  { href: "/admin/offers", label: "Offers", icon: PercentIcon, needs: "admin" },
+  { href: "/admin/coupons", label: "Coupons", icon: TicketIcon, needs: "admin" },
+  { href: "/admin/messages", label: "Messages", icon: MailIcon, needs: "staff" },
+  { href: "/admin/sections", label: "Sections & payments", icon: GiftIcon, needs: "admin" },
+  { href: "/admin/delivery", label: "Delivery & add-ons", icon: TruckIcon, needs: "admin" },
+  { href: "/admin/content", label: "Store content", icon: MenuIcon, needs: "admin" },
+  { href: "/admin/theme", label: "Theme & season", icon: SnowflakeIcon, needs: "admin" },
+  { href: "/admin/home", label: "Home page", icon: HomeIcon, needs: "admin" },
+  { href: "/admin/product-page", label: "Product page", icon: TagIcon, needs: "admin" },
+  { href: "/admin/reviews", label: "Reviews", icon: StarIcon, needs: "admin" },
+  { href: "/admin/pages", label: "Info pages", icon: PageIcon, needs: "admin" },
+  { href: "/admin/team", label: "Team", icon: UserIcon, needs: "owner" },
+  { href: "/admin/security", label: "Security & activity", icon: ShieldIcon, needs: "staff" },
 ];
+
+/** The lowest role that can open this page (pages missing from the menu: admins). */
+const neededFor = (pathname: string) =>
+  nav.find(({ href }) => href !== "/admin" && (pathname === href || pathname.startsWith(`${href}/`)))?.needs ?? "admin";
 
 function SignInScreen() {
   const [email, setEmail] = useState("");
@@ -158,8 +166,8 @@ function NotAdmin({ email }: { email: string | null }) {
   return (
     <main className="flex min-h-screen items-center justify-center bg-canvas px-5">
       <div className="w-full max-w-[380px] rounded-lg border border-line bg-surface p-8 text-center">
-        <h1 className="display-font text-2xl font-bold text-ink">Not an admin account</h1>
-        <p className="mt-3 text-sm text-muted">{email ?? "This account"} can&apos;t open the shop admin. Sign out and sign in with the admin email.</p>
+        <h1 className="display-font text-2xl font-bold text-ink">No access to the admin</h1>
+        <p className="mt-3 text-sm text-muted">{email ?? "This account"} can&apos;t open the shop admin. Ask the shop owner to add you under Team, or sign in with a different email.</p>
         <Button className="mt-6 w-full" onClick={() => void signOut()}>
           Sign out
         </Button>
@@ -174,10 +182,11 @@ function NotAdmin({ email }: { email: string | null }) {
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   const orders = useAllOrders();
+  const role = useRole();
   const pending = orders.filter((order) => (order.status ?? 0) < 3).length;
   return (
     <ul className="space-y-1">
-      {nav.map(({ href, label, icon: Icon }) => {
+      {nav.filter((item) => roleAtLeast(role, item.needs)).map(({ href, label, icon: Icon }) => {
         const active = href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
         return (
           <li key={href}>
@@ -262,6 +271,7 @@ function MfaReminder({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 function Sidebar({ onNavigate, onReset }: { onNavigate?: () => void; onReset: () => void }) {
+  const isAdmin = useCan("admin");
   return (
     <div className="flex h-full flex-col gap-8">
       <div>
@@ -273,18 +283,22 @@ function Sidebar({ onNavigate, onReset }: { onNavigate?: () => void; onReset: ()
       <nav aria-label="Admin">
         <NavLinks onNavigate={onNavigate} />
       </nav>
-      <div>
-        <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-subtle">Sections</p>
-        <SectionStatus />
-      </div>
+      {isAdmin && (
+        <div>
+          <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-subtle">Sections</p>
+          <SectionStatus />
+        </div>
+      )}
       <div className="mt-auto space-y-3">
         <MfaReminder onNavigate={onNavigate} />
         <p className="rounded-md bg-blush-soft p-3 text-[11px] leading-5 text-subtle">
           <strong className="text-ink">Live shop.</strong> Changes you save show on the website for every customer.
         </p>
-        <button type="button" onClick={onReset} className="px-3 text-xs font-semibold text-subtle hover:text-rose-ink">
-          Reset shop settings…
-        </button>
+        {isAdmin && (
+          <button type="button" onClick={onReset} className="px-3 text-xs font-semibold text-subtle hover:text-rose-ink">
+            Reset shop settings…
+          </button>
+        )}
         <button type="button" onClick={() => void signOut()} className="block px-3 text-xs font-semibold text-subtle hover:text-rose-ink">
           Sign out
         </button>
@@ -293,11 +307,31 @@ function Sidebar({ onNavigate, onReset }: { onNavigate?: () => void; onReset: ()
   );
 }
 
+/** Someone opened a page their role doesn't include. The overview just sends staff to the orders. */
+function NoAccess() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const home = pathname === "/admin";
+  useEffect(() => {
+    if (home) router.replace("/admin/orders");
+  }, [home, router]);
+  if (home) return <div className="skeleton h-40 rounded-md" aria-busy="true" />;
+  return (
+    <div className="py-16 text-center">
+      <h1 className="display-font text-2xl font-bold text-ink">This page isn&apos;t part of your access</h1>
+      <p className="mt-3 text-sm text-muted">Ask the shop owner if you need it.</p>
+      <Link href="/admin/orders" className="tap mt-6 inline-block text-sm font-semibold text-rose-ink">Go to orders →</Link>
+    </div>
+  );
+}
+
 export default function AdminShell({ children }: { children: React.ReactNode }) {
-  const { user, isAdmin } = useAuth();
+  const { user } = useAuth();
+  const pathname = usePathname();
+  const role = useTeamRole(user);
   const [menuOpen, setMenuOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
-  useAdminLiveData(isAdmin);
+  useAdminLiveData(Boolean(role));
 
   useEffect(() => {
     const onError = (event: Event) => toast("Couldn't save", (event as CustomEvent<string>).detail);
@@ -307,9 +341,11 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
 
   if (user === undefined) return <main className="min-h-screen bg-canvas" aria-busy="true" />;
   if (!user) return <SignInScreen />;
-  if (!isAdmin) return <NotAdmin email={user.email} />;
+  if (role === undefined) return <main className="min-h-screen bg-canvas" aria-busy="true" />;
+  if (!role) return <NotAdmin email={user.email} />;
 
   return (
+    <RoleProvider value={role}>
     <div className="min-h-screen bg-canvas text-ink">
       <aside className="fixed inset-y-0 left-0 hidden w-[250px] overflow-y-auto border-r border-line bg-paper p-6 lg:block">
         <Sidebar onReset={() => setResetOpen(true)} />
@@ -320,7 +356,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
             <button type="button" onClick={() => setMenuOpen(true)} aria-label="Open admin menu" className="rounded-full p-2 hover:bg-blush lg:hidden">
               <MenuIcon />
             </button>
-            <span className="whitespace-nowrap rounded-full bg-sage px-3 py-1 text-[11px] font-bold text-sage-ink">Live<span className="hidden sm:inline"> · {user.email}</span></span>
+            <span className="whitespace-nowrap rounded-full bg-sage px-3 py-1 text-[11px] font-bold text-sage-ink">Live<span className="hidden sm:inline"> · {user.email} · {roleInfo[role].label}</span></span>
           </div>
           <div className="flex items-center gap-1">
             <ThemeToggle />
@@ -329,7 +365,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
             </Link>
           </div>
         </header>
-        <main className="mx-auto max-w-[1180px] px-4 py-8 sm:px-6 lg:py-10">{children}</main>
+        <main className="mx-auto max-w-[1180px] px-4 py-8 sm:px-6 lg:py-10">{roleAtLeast(role, neededFor(pathname)) ? children : <NoAccess />}</main>
       </div>
       <Dialog open={menuOpen} onClose={() => setMenuOpen(false)} label="Admin menu" variant="left" className="p-6">
         <button type="button" onClick={() => setMenuOpen(false)} aria-label="Close menu" className="absolute right-4 top-4 rounded-full p-2 hover:bg-blush">
@@ -346,5 +382,6 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
       <ResetDialog open={resetOpen} onClose={() => setResetOpen(false)} />
       <Toaster />
     </div>
+    </RoleProvider>
   );
 }

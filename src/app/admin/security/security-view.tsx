@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { db } from "@/lib/firebase/client";
 import { toast } from "@/lib/shop-state";
+import { useCan } from "../team-role";
 import { Button, Card, inputClass, PageHeader } from "../ui";
 
 type LogEntry = { id: string; atIso: string; email: string | null; action: string; target: string; summary: string; ip: string };
@@ -22,6 +23,11 @@ const actionLabel: Record<string, string> = {
   "message.update": "Updated a message",
   "message.delete": "Deleted a message",
   "subscriber.delete": "Removed a subscriber",
+  "sourcing.save": "Set where a product is bought",
+  "team.add": "Added a team member",
+  "team.role": "Changed a role",
+  "team.remove": "Removed a team member",
+  "team.link": "Made a password link",
 };
 
 function TwoStep() {
@@ -187,11 +193,12 @@ function ActivityLog() {
 }
 
 export default function SecurityView() {
+  const canSeeActivity = useCan("admin");
   return (
     <div className="space-y-6">
-      <PageHeader title="Security & activity" text="Protect the admin account and see every change made to the shop." />
+      <PageHeader title={canSeeActivity ? "Security & activity" : "Security"} text={canSeeActivity ? "Protect your account and see every change made to the shop." : "Protect your account."} />
       <TwoStep />
-      <ActivityLog />
+      {canSeeActivity && <ActivityLog />}
     </div>
   );
 }

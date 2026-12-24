@@ -1,6 +1,6 @@
 "use client";
 
-// Optional customer sign-in (Google) and the admin's email/password sign-in.
+// Optional customer sign-in (Google) and the team's email/password sign-in for /admin.
 // A signed-in customer's profile lives in users/{uid}: saved addresses, wishlist and reminders.
 
 import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut as firebaseSignOut, type User } from "firebase/auth";
@@ -28,11 +28,10 @@ export type Profile = {
 type AuthState = {
   /** undefined while Firebase is still finding out. */
   user: User | null | undefined;
-  isAdmin: boolean;
   profile: Profile | null;
 };
 
-const AuthContext = createContext<AuthState>({ user: undefined, isAdmin: false, profile: null });
+const AuthContext = createContext<AuthState>({ user: undefined, profile: null });
 
 export const useAuth = () => useContext(AuthContext);
 
@@ -67,15 +66,13 @@ function mergeReminders(remote: Reminder[], local: Reminder[]) {
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null | undefined>(undefined);
-  const [isAdmin, setAdmin] = useState(false);
   const [profile, setProfile] = useState<Profile | null>(null);
 
   useEffect(
     () =>
-      onAuthStateChanged(auth, async (next) => {
+      onAuthStateChanged(auth, (next) => {
         setUser(next);
         setProfile(null);
-        setAdmin(next ? (await next.getIdTokenResult()).claims.admin === true : false);
       }),
     [],
   );
@@ -145,7 +142,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [user]);
 
-  return <AuthContext.Provider value={{ user, isAdmin, profile }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, profile }}>{children}</AuthContext.Provider>;
 }
 
 type ProfilePatch = Partial<Pick<Profile, "name" | "phone" | "addresses" | "wishlist" | "reminders">>;
