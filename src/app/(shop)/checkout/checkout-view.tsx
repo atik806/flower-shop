@@ -13,7 +13,7 @@ import { signInWithGoogle, useAuth, type SavedAddress } from "@/lib/auth";
 import { apiFetch } from "@/lib/firebase/fetch";
 import { findAddon, findProduct, sizeFor, useShopData } from "@/lib/shop-data";
 import { lineDetail } from "@/lib/order-model";
-import { formatWalletNumber, walletAccount, walletAction, walletKindLabel, walletLabel, type WalletMethod } from "@/lib/shop-model";
+import { formatWalletNumber, isWallet, walletAccount, walletAction, walletKindLabel, walletLabel, type WalletMethod } from "@/lib/shop-model";
 import {
   cartAllSameDay,
   cartStore,
@@ -212,6 +212,7 @@ export default function CheckoutView({ onlinePayments }: { onlinePayments: boole
       const account = onlinePayments ? null : walletAccount(method.id, data);
       return account ? { ...method, note: `${walletAction[account.kind]} to our ${method.label} number, then enter the transaction ID.` } : method;
     });
+  const walletNames = methods.filter((method) => isWallet(method.id)).map((method) => method.label);
   const payment = methods.some((method) => method.id === paymentChoice) ? paymentChoice : (methods[0]?.id ?? paymentChoice);
   const wallet = onlinePayments ? null : walletAccount(payment, data);
   const walletName = wallet ? walletLabel[payment as WalletMethod] : "";
@@ -526,6 +527,7 @@ export default function CheckoutView({ onlinePayments }: { onlinePayments: boole
               <div className="space-y-6">
               <section>
                 <h2 className="text-sm font-bold text-ink">Payment</h2>
+                {walletNames.length > 0 && <p className="mt-1 text-xs leading-5 text-subtle">We accept mobile financial services (MFS): {walletNames.join(", ")}.</p>}
                 <div role="radiogroup" aria-label="Payment method" className="mt-2 space-y-2">
                   {methods.map((method) => {
                     const active = payment === method.id;

@@ -5,6 +5,7 @@ import BrandLogo from "@/components/brand-logo";
 import { ChatIcon, MailIcon, PhoneIcon, PinIcon } from "@/components/icons";
 import NewsletterForm from "@/components/newsletter-form";
 import { enabledOccasions, hasStockedType, useShopData, type ShopData } from "@/lib/shop-data";
+import { walletLabel, walletMethods } from "@/lib/shop-model";
 
 const buildColumns = (data: ShopData) => [
   {
@@ -27,19 +28,19 @@ export default function SiteFooter() {
   const { contact } = data.content;
   const brand = data.site.brand;
   const payments = [
-    ...(data.payments.bkash ? ["bKash"] : []),
-    ...(data.payments.nagad ? ["Nagad"] : []),
-    ...(data.payments.card ? ["Visa", "Mastercard"] : []),
-    ...(data.payments.cod ? ["Cash on delivery"] : []),
-  ];
+    { title: "Mobile financial services (MFS)", methods: walletMethods.filter((method) => data.payments[method]).map((method) => walletLabel[method]) },
+    { title: "Other ways to pay", methods: [...(data.payments.card ? ["Visa", "Mastercard"] : []), ...(data.payments.cod ? ["Cash on delivery"] : [])] },
+  ].filter((group) => group.methods.length > 0);
   return (
     <footer className="bg-bark text-on-bark">
       <div className="mx-auto max-w-[1240px] px-5 pb-10 pt-16 lg:px-8">
         <div className="grid gap-12 lg:grid-cols-[1.1fr_2fr]">
           <div>
             <Link href="/" aria-label="Phool Ghor home" className="inline-block">
-              <BrandLogo variant="full" tone="onDark" sizes="200px" className="h-[132px] sm:h-[150px]" />
+              <BrandLogo tone="onDark" sizes="200px" className="h-[120px] sm:h-[136px]" />
             </Link>
+            {/* The tagline as text: inside the logo picture it was too small to read. An uploaded logo has its own. */}
+            {!brand.logo && <p className="display-font mt-4 text-lg font-semibold tracking-wide text-on-bark sm:text-xl">Flowers • Happiness • Always</p>}
             <p className="mt-3 max-w-[300px] text-sm leading-6 text-on-bark-muted">{brand.footerText}</p>
             <ul className="mt-6 space-y-2.5 text-sm text-on-bark-muted">
               {contact.phone && <li className="flex items-center gap-3"><PhoneIcon size={16} className="text-on-bark-accent" /> {contact.phone}{contact.hours && ` (${contact.hours})`}</li>}
@@ -73,13 +74,18 @@ export default function SiteFooter() {
           </div>
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-on-bark-accent">We accept</p>
-            <ul className="mt-3 flex flex-wrap gap-2">
-              {payments.map((method) => (
-                <li key={method} className="rounded border border-white/20 px-3 py-1.5 text-[11px] font-semibold text-on-bark">
-                  {method}
-                </li>
-              ))}
-            </ul>
+            {payments.map((group) => (
+              <div key={group.title} className="mt-3">
+                <p className="text-sm text-on-bark-muted">{group.title}</p>
+                <ul className="mt-2 flex flex-wrap gap-2">
+                  {group.methods.map((method) => (
+                    <li key={method} className="rounded border border-white/20 px-3 py-1.5 text-xs font-semibold text-on-bark">
+                      {method}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </div>
         </div>
         <div className="mt-10 flex flex-col justify-between gap-3 border-t border-white/15 pt-6 text-xs text-on-bark-subtle sm:flex-row">
