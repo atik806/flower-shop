@@ -6,18 +6,28 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
+    // Set to true together with ADMIN_REQUIRE_MFA=true on Vercel (then publish the rules): the team
+    // must have signed in with their authenticator app to read anything, not only to change it.
+    function mfaRequired() { return false; }
+    // Same limits as requireRole() in server-auth.ts: signed in within 7 days, and the second factor.
+    function trustedSession() {
+      return request.time.toMillis() / 1000 - request.auth.token.auth_time < 7 * 24 * 60 * 60
+        && (!mfaRequired() || request.auth.token.firebase.get('sign_in_second_factor', '') != '');
+    }
+
     // The owner has the `admin` claim. People the owner adds have a role ("admin" or "staff") in
     // admins/{uid}, looked up on each read, so removing someone works at once.
-    function isShopOwner() { return signedIn() && request.auth.token.get('admin', false) == true; }
+    function isShopOwner() { return signedIn() && request.auth.token.get('admin', false) == true && trustedSession(); }
     function teamPath() { return /databases/$(database)/documents/admins/$(request.auth.uid); }
-    function hasRole(roles) { return signedIn() && exists(teamPath()) && get(teamPath()).data.get('role', '') in roles; }
+    function hasRole(roles) { return signedIn() && trustedSession() && exists(teamPath()) && get(teamPath()).data.get('role', '') in roles; }
     function isAdmin() { return isShopOwner() || hasRole(['admin']); }
     function isStaff() { return isShopOwner() || hasRole(['admin', 'staff']); }
     function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
 
-    // Products, offers, page content… Public; saved by the admin through /api/admin/shop.
+    // Products, offers, page content… Visitors get them from our server's cached pages, so only the
+    // admin panel reads this directly. (Public reads would let anyone use up the daily read quota.)
     match /shop/{doc} {
-      allow read: if true;
+      allow read: if isStaff();
       allow write: if false;
     }
 
@@ -32,7 +42,8 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // Where each product is bought (the shop resells them) and the shop copied onto each order.
+    // Where each product is bought (the shop resells them) and the shop copied onto each order,
+    // with the payment gateway's fraud warning, if any.
     // Team only, so customers never see the suppliers; saved through /api/admin/sourcing.
     match /private/sourcing {
       allow read: if isStaff();

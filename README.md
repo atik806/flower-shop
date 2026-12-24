@@ -104,7 +104,7 @@ Adding someone gives the owner a one-time link to send them; they choose their o
   check the role, the session age (7 days) and, with `ADMIN_REQUIRE_MFA=true`, the
   authenticator-app sign-in. Each change is written to `auditLog`, shown under Admin → Security & activity.
 - **Security rules** are in `firestore.rules`: browsers can't write anything; every write goes
-  through the server.
+  through the server. Nothing can be read without signing in, and the team's access ends 7 days after signing in.
 
 ## Security
 
@@ -115,10 +115,10 @@ off until its environment variables are set (see `.env.example`).
 |---|---|
 | Firebase ID tokens (JWT) verified on the server with `jose` (signature, issuer, audience) | `src/lib/firebase/server-auth.ts` |
 | Every API input checked with Zod schemas (orders, coupons, profile, admin shop data incl. photo sources) | `src/lib/validation.ts` |
-| Rate limits per IP (and per phone for order tracking), shared across servers via Firestore | `src/lib/security/rate-limit.ts`, `guard.ts` |
+| Rate limits per IP: sensitive routes share theirs across servers via Firestore; busy read routes count in memory, so they can't use up the daily database quota | `src/lib/security/rate-limit.ts`, `guard.ts` |
 | Cross-site POSTs refused (Origin check) | `src/lib/security/guard.ts` |
 | Order numbers are 8 random characters (`PG-AB12CD34`); `/track` answers with status only | `src/lib/orders.server.ts`, `publicOrderView` |
-| Welcome coupon: first order only, once per phone number (sender and recipient) | `couponCheck` in `src/lib/orders.server.ts` |
+| Coupons for signed-in customers need a Google account; welcome coupon: first order only, once per phone number (sender and recipient) | `couponCheck` in `src/lib/orders.server.ts` |
 | Security headers: CSP, HSTS, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy | `next.config.ts` |
 | Admin activity log | `auditLog`, Admin → Security & activity |
 | Admin 2-step sign-in (authenticator app) | Admin → Security & activity; enforce with `ADMIN_REQUIRE_MFA=true` |
@@ -142,7 +142,9 @@ check). Unpaid orders show "Pay now" on the order page, and a red "Not paid" not
 2. In the Firebase console, upgrade to **Authentication with Identity Platform** (Authentication →
    Settings), then run `node scripts/enable-admin-security.mjs` to switch on authenticator-app
    sign-in and email enumeration protection. Sign in to `/admin`, open **Security & activity**, set up
-   the authenticator app, then set `ADMIN_REQUIRE_MFA=true` on Vercel.
+   the authenticator app, then set `ADMIN_REQUIRE_MFA=true` on Vercel, change
+   `mfaRequired()` to `true` in `firestore.rules` and publish the rules (so reading orders needs it too).
+   Do this only once everyone on the team has set up their app.
 3. **Authentication → Settings → Authorized domains**: keep only `phoolghor.store`, `localhost` and the
    Firebase domains. Remove old preview domains.
 4. **Google Cloud console → APIs & Services → Credentials**: restrict the Browser API key to the

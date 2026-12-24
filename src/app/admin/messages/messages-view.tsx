@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { MailIcon, TrashIcon } from "@/components/icons";
 import { useAuth } from "@/lib/auth";
 import { apiError, apiFetch } from "@/lib/firebase/fetch";
-import type { ContactMessage, Subscriber } from "@/lib/messages";
+import { csvCell, type ContactMessage, type Subscriber } from "@/lib/messages";
 import { toast } from "@/lib/shop-state";
 import { useCan } from "../team-role";
 import { Button, Card, PageHeader } from "../ui";
@@ -64,7 +64,7 @@ function Subscribers({ list, onChange }: { list: Subscriber[]; onChange: () => v
     toast("Emails copied", `${list.length} address${list.length === 1 ? "" : "es"} on your clipboard.`);
   };
   const download = () => {
-    const csv = ["email,signed_up", ...list.map((s) => `"${s.email.replace(/"/g, '""')}",${s.atIso}`)].join("\n");
+    const csv = ["email,signed_up", ...list.map((s) => `${csvCell(s.email)},${csvCell(s.atIso)}`)].join("\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
     const link = Object.assign(document.createElement("a"), { href: url, download: "phool-ghor-newsletter.csv" });
     link.click();

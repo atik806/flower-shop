@@ -5,10 +5,14 @@ import { couponStatus, normalizeCoupon, type Coupon } from "@/lib/coupons";
 
 /** First sign-in: give the account the current welcome coupon (once). */
 export async function POST(request: Request) {
-  const blocked = await guard(request, "welcome", [{ limit: 10, windowSeconds: 60 }]);
+  const blocked = await guard(request, "welcome", [
+    { limit: 10, windowSeconds: 60, local: true },
+    { limit: 200, windowSeconds: 24 * 60 * 60, local: true },
+  ]);
   if (blocked) return blocked;
   const caller = await callerFrom(request);
-  if (!caller) return json({ error: "Sign in first." }, 401);
+  // Google accounts only: email/password ones can be made in bulk by a script.
+  if (!caller?.google) return json({ error: "Sign in with Google first." }, 401);
   const db = adminDb();
   const userRef = db.doc(`users/${caller.uid}`);
   const welcome = await db.collection("coupons").where("welcome", "==", true).limit(5).get();

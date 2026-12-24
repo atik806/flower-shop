@@ -1,6 +1,6 @@
 import "server-only";
 import { createRemoteJWKSet, jwtVerify } from "jose";
-import { roleAtLeast, type TeamRole } from "@/lib/team";
+import { ADMIN_SESSION_SECONDS, roleAtLeast, type TeamRole } from "@/lib/team";
 import { findMember } from "@/lib/team.server";
 
 export type Caller = {
@@ -9,6 +9,8 @@ export type Caller = {
   /** The shop owner (`admin` custom claim). People the owner adds have a role in admins/{uid} instead. */
   admin: boolean;
   name?: string;
+  /** Has a Google account linked. Anyone can make an email/password account, so coupons need this. */
+  google: boolean;
   /** Signed in with a second factor (authenticator app). */
   mfa: boolean;
   /** When the user last typed their password / picked their Google account (seconds). */
@@ -37,12 +39,13 @@ export async function callerFrom(request: Request): Promise<Caller | null> {
     const uid = typeof payload.sub === "string" ? payload.sub : "";
     const authTime = typeof payload.auth_time === "number" ? payload.auth_time : Infinity;
     if (!uid || uid.length > 128 || authTime > Date.now() / 1000 + 5) return null;
-    const firebase = (payload.firebase ?? {}) as { sign_in_second_factor?: unknown };
+    const firebase = (payload.firebase ?? {}) as { sign_in_second_factor?: unknown; identities?: Record<string, unknown> };
     return {
       uid,
       email: typeof payload.email === "string" ? payload.email : undefined,
       admin: payload.admin === true,
       name: typeof payload.name === "string" ? payload.name : undefined,
+      google: Boolean(firebase.identities?.["google.com"]),
       mfa: typeof firebase.sign_in_second_factor === "string",
       authTime,
     };
@@ -51,8 +54,6 @@ export async function callerFrom(request: Request): Promise<Caller | null> {
   }
 }
 
-// An admin session lasts at most this long after the password was typed, then they sign in again.
-const ADMIN_SESSION_SECONDS = 7 * 24 * 60 * 60;
 const adminMfaRequired = () => process.env.ADMIN_REQUIRE_MFA === "true";
 
 type TeamCheck = { caller: Caller; role: TeamRole; error?: never } | { caller?: never; role?: never; error: Response };

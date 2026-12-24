@@ -9,7 +9,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { auth, db, googleProvider } from "@/lib/firebase/client";
 import { apiError, apiFetch } from "@/lib/firebase/fetch";
 import type { Recipient } from "@/lib/order-model";
-import { remindersStore, toast, wishlistStore, type Reminder } from "@/lib/shop-state";
+import { ordersStore, remindersStore, toast, wishlistStore, type Reminder } from "@/lib/shop-state";
 
 export type SavedAddress = Recipient & { id: string; label: string };
 
@@ -50,7 +50,9 @@ export async function signInWithGoogle() {
 
 export async function signOut() {
   await firebaseSignOut(auth);
-  // Shared devices: the account's lists stay in the account, not in this browser.
+  // Shared devices: the account's lists and orders (names, phones, addresses) stay in the account,
+  // not in this browser. Orders placed as a guest can still be found on /track.
+  ordersStore.set([]);
   wishlistStore.set([]);
   remindersStore.set([]);
 }

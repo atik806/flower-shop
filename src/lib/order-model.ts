@@ -80,7 +80,6 @@ export function publicOrderView(order: Order): Order {
     paymentRef: undefined,
     paymentFrom: undefined,
     paymentTo: undefined,
-    paymentRisk: undefined,
     uid: undefined,
   };
 }
@@ -104,8 +103,6 @@ export type Order = {
   paymentFrom?: string;
   paymentTo?: string;
   paidAt?: string;
-  /** Admin only: SSLCommerz marked the payment as risky (risk_level 1). Check it before sending the order. */
-  paymentRisk?: string;
   subtotal: number;
   deliveryFee: number;
   surcharge: number;

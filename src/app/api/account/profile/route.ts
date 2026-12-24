@@ -9,7 +9,10 @@ import { profilePatchSchema } from "@/lib/validation";
  * Browsers can only read users/{uid}; every write comes through here and is checked field by field.
  */
 export async function PUT(request: Request) {
-  const blocked = await guard(request, "profile", [{ limit: 60, windowSeconds: 60 }]);
+  const blocked = await guard(request, "profile", [
+    { limit: 60, windowSeconds: 60, local: true },
+    { limit: 1000, windowSeconds: 24 * 60 * 60, local: true },
+  ]);
   if (blocked) return blocked;
   const caller = await callerFrom(request);
   if (!caller) return json({ error: "Sign in first." }, 401);

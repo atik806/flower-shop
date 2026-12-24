@@ -75,14 +75,16 @@ export async function guard(
   if (!(await appCheckOk(request))) return json({ error: "Please refresh the page and try again." }, 401);
   const ip = clientIp(request);
   const checks = [
-    ...rules.map((rule, i) => rateLimit(`${bucket}-ip${i}`, ip, rule)),
-    ...extra.flatMap(({ key, rules: keyRules }) => keyRules.map((rule, i) => rateLimit(`${bucket}-k${i}`, key, rule))),
-  ];
-  const results = await Promise.all(checks);
-  const blocked = results.filter((r) => !r.ok);
-  if (blocked.length) {
-    const retryAfter = Math.max(...blocked.map((r) => r.retryAfter), 1);
-    return json({ error: "Too many tries. Please wait a little and try again." }, 429, { "Retry-After": String(retryAfter) });
+    ...rules.map((rule, i) => ({ bucket: `${bucket}-ip${i}`, who: ip, rule })),
+    ...extra.flatMap(({ key, rules: keyRules }) => keyRules.map((rule, i) => ({ bucket: `${bucket}-k${i}`, who: key, rule }))),
+  ].sort((a, b) => b.rule.windowSeconds - a.rule.windowSeconds);
+  // Longest window first, stopping at the first limit reached: someone over their daily limit
+  // causes no more database writes for the short ones.
+  for (const check of checks) {
+    const result = await rateLimit(check.bucket, check.who, check.rule);
+    if (!result.ok) {
+      return json({ error: "Too many tries. Please wait a little and try again." }, 429, { "Retry-After": String(Math.max(result.retryAfter, 1)) });
+    }
   }
   return null;
 }

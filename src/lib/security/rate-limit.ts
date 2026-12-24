@@ -13,7 +13,8 @@ export function clientIp(request: Request) {
   return ip.split(",")[0].trim().slice(0, 64) || "unknown";
 }
 
-export type Limit = { limit: number; windowSeconds: number };
+/** `local`: counted in this server instance's memory only (see rateLimit). */
+export type Limit = { limit: number; windowSeconds: number; local?: boolean };
 
 // Quick first check inside one server instance, so floods are turned away without a database write.
 const local = new Map<string, { count: number; resetAt: number }>();
@@ -31,13 +32,14 @@ function localHit(key: string, { limit, windowSeconds }: Limit, now: number) {
 /**
  * Fixed-window rate limit shared by every server instance (counted in Firestore under
  * rateLimits/, emptied daily by /api/cron/cleanup, or by a TTL policy on `expiresAt` if one is
- * set). `who` is hashed, so no IPs are stored.
+ * set). `who` is hashed, so no IPs are stored. Busy, low-risk routes use `local` limits, which cost
+ * no database writes: otherwise one visitor could use up the database's daily quota.
  */
 export async function rateLimit(bucket: string, who: string, rule: Limit): Promise<{ ok: boolean; retryAfter: number }> {
   const now = Date.now();
   const id = createHash("sha256").update(`${bucket}|${who}`).digest("hex").slice(0, 40);
   const quick = localHit(id, rule, now);
-  if (!quick.ok) return quick;
+  if (!quick.ok || rule.local) return quick;
 
   const window = Math.floor(now / (rule.windowSeconds * 1000));
   const resetAt = (window + 1) * rule.windowSeconds * 1000;

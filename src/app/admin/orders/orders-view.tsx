@@ -19,7 +19,7 @@ import { Card, inputClass, money, PageHeader, statusLabels, StatusPill } from ".
  */
 function lineSources(order: Order, saved: OrderSources | undefined, sourcing: Sourcing, data: ReturnType<typeof useShopData>): (OrderLineSource & { current: boolean })[] {
   return order.lines.map((line) => {
-    const fromOrder = saved?.lines.find((l) => l.lineId === line.id);
+    const fromOrder = saved?.lines?.find((l) => l.lineId === line.id);
     if (fromOrder?.shop) return { ...fromOrder, current: false };
     const info = orderLineInfo(line, data);
     const now = sourcing.products[line.slug];
@@ -80,6 +80,7 @@ function OrderDetail({ order, now, onClose }: { order: Order; now: number; onClo
   const sourcing = useSourcing();
   const orderSources = useOrderSources();
   const sources = lineSources(order, orderSources[order.id], sourcing, data);
+  const paymentRisk = orderSources[order.id]?.paymentRisk;
   const status = orderProgress(order, now);
   const setStatus = (next: OrderStatus) => {
     updateOrderStatus(order.id, next).then(
@@ -196,8 +197,8 @@ function OrderDetail({ order, now, onClose }: { order: Order; now: number; onClo
             {order.coupon && <div className="flex justify-between font-semibold text-sale"><dt>Coupon {order.coupon.code}</dt><dd>−{money(order.coupon.discount)}</dd></div>}
             <div className="flex justify-between border-t border-line pt-2 font-bold"><dt className="text-ink">Total</dt><dd className="text-ink">{money(order.total)}</dd></div>
             <div className="flex justify-between pt-1"><dt className="text-muted">Payment</dt><dd className={unpaidOnline ? "font-semibold text-rose-ink" : "text-ink"}>{paymentLabel[order.payment]} ({paymentStatusLabel(order).toLowerCase()})</dd></div>
-            {order.paymentRisk && (
-              <p className="rounded-md bg-blush-soft px-3 py-2 text-xs font-semibold text-rose-ink">⚠ Risky payment: {order.paymentRisk}. Call the customer to confirm before sending.</p>
+            {paymentRisk && (
+              <p className="rounded-md bg-blush-soft px-3 py-2 text-xs font-semibold text-rose-ink">⚠ Risky payment: {paymentRisk}. Call the customer to confirm before sending.</p>
             )}
             {order.paymentRef && <div className="flex justify-between"><dt className="text-muted">{order.paymentFrom ? "TrxID" : "Payment ref"}</dt><dd className="font-mono text-xs font-semibold text-ink">{order.paymentRef}</dd></div>}
             {order.paymentFrom && <div className="flex justify-between"><dt className="text-muted">Sent from</dt><dd className="font-mono text-xs text-ink">{order.paymentFrom}</dd></div>}

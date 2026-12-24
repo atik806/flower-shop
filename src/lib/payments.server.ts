@@ -2,6 +2,7 @@ import "server-only";
 import { adminDb } from "@/lib/firebase/admin";
 import type { Order } from "@/lib/order-model";
 import { siteUrl } from "@/lib/site-url";
+import { ORDER_SOURCES } from "@/lib/sourcing";
 
 // Online payments through SSLCommerz (bKash, Nagad, Bangladeshi and international cards).
 // Off until SSLCOMMERZ_STORE_ID and SSLCOMMERZ_STORE_PASSWORD are set; until then only cash on
@@ -85,6 +86,8 @@ export async function confirmPayment(valId: string): Promise<{ orderId: string; 
     if (!snap.exists) return false;
     const order = snap.data() as Order;
     if (order.paymentStatus === "paid") return true;
+    // A repeated notice for a refunded payment must not bring it back to paid (or failed).
+    if (order.paymentStatus === "refunded") return false;
     const amountOk = Math.abs(Number(result.amount) - order.total) < 0.01 && result.currency === "BDT";
     if (!valid || !amountOk) {
       if (!valid) tx.update(ref, { paymentStatus: "failed" });
@@ -98,8 +101,12 @@ export async function confirmPayment(valId: string): Promise<{ orderId: string; 
       paymentStatus: "paid",
       paidAt: new Date().toISOString(),
       paymentRef: String(result.bank_tran_id ?? valId).slice(0, 80),
-      ...(risky ? { paymentRisk: String(result.risk_title || "Marked risky by SSLCommerz").slice(0, 120) } : {}),
     });
+    // Kept beside the order, not in it: customers can read their own orders.
+    if (risky) {
+      const paymentRisk = String(result.risk_title || "Marked risky by SSLCommerz").slice(0, 120);
+      tx.set(db.collection(ORDER_SOURCES).doc(orderId), { orderId, placedAt: order.placedAt, paymentRisk }, { merge: true });
+    }
     if (risky) console.warn("[payments] risky payment", orderId, result.risk_title);
     return true;
   });

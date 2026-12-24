@@ -5,10 +5,13 @@ import { guard } from "@/lib/security/guard";
 
 /** Signed-in customers: their welcome code plus member coupons the admin shows in wallets. */
 export async function GET(request: Request) {
-  const blocked = await guard(request, "wallet", [{ limit: 30, windowSeconds: 60 }]);
+  const blocked = await guard(request, "wallet", [
+    { limit: 30, windowSeconds: 60, local: true },
+    { limit: 1000, windowSeconds: 24 * 60 * 60, local: true },
+  ]);
   if (blocked) return blocked;
   const caller = await callerFrom(request);
-  if (!caller) return json({ error: "Sign in to see your coupons." }, 401);
+  if (!caller?.google) return json({ error: "Sign in with Google to see your coupons." }, 401);
   const db = adminDb();
   const [walletSnap, userSnap, usesSnap] = await Promise.all([
     db.collection("coupons").where("inWallet", "==", true).limit(30).get(),
