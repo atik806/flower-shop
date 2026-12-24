@@ -4,7 +4,7 @@ import { FieldValue, type Transaction } from "firebase-admin/firestore";
 import { couponDiscount, normalizeCode, normalizeCoupon, type Coupon } from "@/lib/coupons";
 import { addDays, availableSlots, dhakaNow, normalizeBdPhone, zoneForArea } from "@/lib/delivery";
 import { adminDb } from "@/lib/firebase/admin";
-import { callerFrom, type Caller } from "@/lib/firebase/server-auth";
+import { callerFrom, requireOwner, type Caller } from "@/lib/firebase/server-auth";
 import { cartAllSameDay, lineProblem, MAX_SAVED_ADDRESSES, orderCharges, orderSteps, type CartLine, type Order, type OrderStatus, type PaymentStatus, type Recipient } from "@/lib/order-model";
 import { onlinePaymentsEnabled } from "@/lib/payments.server";
 import { findProduct, sizeFor, walletAccount, walletLabel, type PaymentMethod, type ShopData, type WalletMethod } from "@/lib/shop-model";
@@ -115,7 +115,9 @@ export function validateOrder(input: OrderInput, data: ShopData) {
 const welcomePhoneRef = (phone: string) => adminDb().doc(`welcomePhones/${phone}`);
 
 /** Everything the coupon rules need about the customer, read inside a transaction. */
-async function couponCheck(tx: Transaction, code: string, lines: CartLine[], data: ShopData, caller: Caller | null, phones: string[] = []) {
+async function couponCheck(tx: Transaction, code: string, lines: CartLine[], data: ShopData, account: Caller | null, phones: string[] = []) {
+  // Only Google accounts count as signed in here: email/password ones can be made in bulk by a script.
+  const caller = account?.google ? account : null;
   const db = adminDb();
   const couponRef = db.collection("coupons").doc(code);
   const usesRef = caller ? db.doc(`users/${caller.uid}/couponUses/${code}`) : null;
@@ -309,15 +311,20 @@ export async function getOrder(rawId: string) {
 }
 
 const sameKey = (a: string, b: string | undefined) => {
-  if (!b || a.length !== b.length) return false;
-  return timingSafeEqual(Buffer.from(a), Buffer.from(b));
+  // Compare lengths in bytes: timingSafeEqual throws when they differ.
+  const x = Buffer.from(a);
+  const y = Buffer.from(b ?? "");
+  return y.length > 0 && x.length === y.length && timingSafeEqual(x, y);
 };
 
-/** Who may read this order: the browser that placed it (X-Order-Key: trackKey), its signed-in owner or the admin. */
+/** Who may read this order: the browser that placed it (X-Order-Key: trackKey), its signed-in customer or the shop owner. */
 export async function orderForRequest(request: Request, id: string): Promise<Order | null> {
   const key = request.headers.get("x-order-key") ?? "";
   const [order, caller] = await Promise.all([getOrder(id), callerFrom(request)]);
-  const allowed = order && ((key && sameKey(key, order.trackKey)) || (caller && (caller.admin || caller.uid === order.uid)));
-  return order && allowed ? order : null;
+  if (!order) return null;
+  if (key && sameKey(key, order.trackKey)) return order;
+  if (caller && caller.uid === order.uid) return order;
+  // The shop owner, with the same session and authenticator-app checks as the admin panel.
+  return caller?.admin && !(await requireOwner(request)).error ? order : null;
 }
 

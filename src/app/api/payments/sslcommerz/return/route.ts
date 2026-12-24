@@ -18,8 +18,8 @@ export async function POST(request: Request) {
   let orderId = orderIdFromTran(tranId);
   let outcome = "failed";
 
-  const limited = !(await rateLimit("pay-return", clientIp(request), { limit: 20, windowSeconds: 10 * 60 })).ok;
-  if (onlinePaymentsEnabled() && !limited) {
+  const allowed = onlinePaymentsEnabled() && (await rateLimit("pay-return", clientIp(request), { limit: 20, windowSeconds: 10 * 60 })).ok;
+  if (allowed) {
     try {
       if (result === "success" && valId) {
         const confirmed = await confirmPayment(valId);

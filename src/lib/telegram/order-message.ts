@@ -61,7 +61,7 @@ export function orderMessage(order: Order, sources: OrderSources | null, data: S
     `${esc(METHOD_LABEL[order.payment] ?? order.payment)} — <b>${esc(paymentStatusLabel(order))}</b>`,
     wallet && order.paymentRef ? `TrxID <code>${esc(order.paymentRef)}</code>` : "",
     wallet && order.paymentFrom ? `From <code>${esc(order.paymentFrom)}</code>${order.paymentTo ? ` → ${esc(order.paymentTo)}` : ""}` : "",
-    order.paymentRisk ? `⚠️ ${esc(order.paymentRisk)}` : "",
+    sources?.paymentRisk ? `⚠️ ${esc(sources.paymentRisk)}` : "",
   ];
 
   const money = [
@@ -72,7 +72,7 @@ export function orderMessage(order: Order, sources: OrderSources | null, data: S
     `<b>Total ${formatPrice(order.total)}</b>`,
   ];
 
-  const buyFrom = sources?.lines.length
+  const buyFrom = sources?.lines?.length
     ? groupByShop(sources.lines).map(([shop, lines]) => `<b>${esc(shop)}</b>${lines[0]?.phone ? ` <code>${esc(lines[0].phone)}</code>` : ""}: ${esc(lines.map((line) => `${line.name} × ${line.qty}`).join(", "))}`)
     : [];
 

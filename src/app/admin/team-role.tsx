@@ -4,7 +4,8 @@ import { doc, onSnapshot } from "firebase/firestore";
 import type { User } from "firebase/auth";
 import { createContext, useContext, useEffect, useState } from "react";
 import { db } from "@/lib/firebase/client";
-import { isMemberRole, roleAtLeast, TEAM, type TeamRole } from "@/lib/team";
+import { signOut } from "@/lib/auth";
+import { ADMIN_SESSION_SECONDS, isMemberRole, roleAtLeast, TEAM, type TeamRole } from "@/lib/team";
 
 const RoleContext = createContext<TeamRole>("staff");
 export const RoleProvider = RoleContext.Provider;
@@ -23,14 +24,17 @@ export function useTeamRole(user: User | null | undefined): TeamRole | null | un
     let stopped = false;
     let unsubscribe = () => {};
     void (async () => {
-      const owner = await user.getIdTokenResult().then((token) => token.claims.admin === true, () => false);
+      const token = await user.getIdTokenResult().catch(() => null);
       if (stopped) return;
-      if (owner) return setFound({ uid, role: "owner" });
+      // The server and the database refuse the team after a week: ask them to sign in again.
+      const expired = token ? Date.now() - new Date(token.authTime).getTime() > ADMIN_SESSION_SECONDS * 1000 : false;
+      const found = (role: TeamRole | null) => (role && expired ? void signOut() : setFound({ uid, role }));
+      if (token?.claims.admin === true) return found("owner");
       unsubscribe = onSnapshot(
         doc(db, TEAM, uid),
         (snap) => {
           const role = snap.data()?.role;
-          setFound({ uid, role: isMemberRole(role) ? role : null });
+          found(isMemberRole(role) ? role : null);
         },
         (error) => {
           console.error("[admin] role", error);

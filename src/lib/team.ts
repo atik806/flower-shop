@@ -6,6 +6,9 @@
 
 export const TEAM = "admins";
 
+/** An admin session lasts at most this long after signing in (also in firestore.rules). */
+export const ADMIN_SESSION_SECONDS = 7 * 24 * 60 * 60;
+
 export const memberRoles = ["admin", "staff"] as const;
 /** What the owner can give someone. */
 export type MemberRole = (typeof memberRoles)[number];

@@ -25,5 +25,11 @@ export type Subscriber = {
   atIso: string;
 };
 
+/**
+ * One CSV cell. Excel and Sheets run cells that start with = + - @ (or a tab / line break) as
+ * formulas, and anyone can type anything in a public form, so those get a leading apostrophe.
+ */
+export const csvCell = (value: string) => `"${(/^[=+\-@\t\r\n]/.test(value) ? `'${value}` : value).replace(/"/g, '""')}"`;
+
 /** Firestore document ids for messages and subscribers (random ids / email hashes). */
 export const isDocId = (id: string) => /^[A-Za-z0-9]{16,64}$/.test(id);

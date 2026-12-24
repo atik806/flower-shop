@@ -25,7 +25,14 @@ export type OrderLineSource = {
   note?: string;
 };
 
-export type OrderSources = { orderId: string; placedAt: string; lines: OrderLineSource[] };
+export type OrderSources = {
+  orderId: string;
+  placedAt: string;
+  /** Missing on orders placed before suppliers were recorded. */
+  lines?: OrderLineSource[];
+  /** SSLCommerz marked the payment as risky (risk_level 1). Check it before sending the order. */
+  paymentRisk?: string;
+};
 
 export const SOURCING_DOC = "private/sourcing";
 export const ORDER_SOURCES = "orderSources";
