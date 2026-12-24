@@ -4,6 +4,7 @@ import Link from "next/link";
 import BrandLogo from "@/components/brand-logo";
 import { ChatIcon, MailIcon, PhoneIcon, PinIcon } from "@/components/icons";
 import NewsletterForm from "@/components/newsletter-form";
+import { emailLink, phoneLink, whatsappLink } from "@/lib/contact-links";
 import { enabledOccasions, hasStockedType, useShopData, type ShopData } from "@/lib/shop-data";
 import { walletLabel, walletMethods } from "@/lib/shop-model";
 
@@ -43,9 +44,9 @@ export default function SiteFooter() {
             {!brand.logo && <p className="display-font mt-3 text-sm tracking-wide text-on-bark-muted">Flowers • Happiness • Always</p>}
             <p className="mt-3 max-w-[300px] text-sm leading-6 text-on-bark-muted">{brand.footerText}</p>
             <ul className="mt-6 space-y-2.5 text-sm text-on-bark-muted">
-              {contact.phone && <li className="flex items-center gap-3"><PhoneIcon size={16} className="text-on-bark-accent" /> {contact.phone}{contact.hours && ` (${contact.hours})`}</li>}
-              {contact.whatsapp && <li className="flex items-center gap-3"><ChatIcon size={16} className="text-on-bark-accent" /> WhatsApp {contact.whatsapp}</li>}
-              {contact.email && <li className="flex items-center gap-3"><MailIcon size={16} className="text-on-bark-accent" /> {contact.email}</li>}
+              {contact.phone && <li className="flex items-center gap-3"><PhoneIcon size={16} className="text-on-bark-accent" /> <span><a href={phoneLink(contact.phone)} className="tap underline-offset-4 hover:text-white hover:underline">{contact.phone}</a>{contact.hours && ` (${contact.hours})`}</span></li>}
+              {contact.whatsapp && <li className="flex items-center gap-3"><ChatIcon size={16} className="text-on-bark-accent" /> <a href={whatsappLink(contact.whatsapp)} target="_blank" rel="noopener noreferrer" className="tap underline-offset-4 hover:text-white hover:underline">WhatsApp {contact.whatsapp}</a></li>}
+              {contact.email && <li className="flex items-center gap-3"><MailIcon size={16} className="text-on-bark-accent" /> <a href={emailLink(contact.email)} className="tap underline-offset-4 hover:text-white hover:underline">{contact.email}</a></li>}
               {contact.address && <li className="flex items-center gap-3"><PinIcon size={16} className="text-on-bark-accent" /> Studio: {contact.address}</li>}
             </ul>
           </div>

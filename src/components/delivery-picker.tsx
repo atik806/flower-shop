@@ -3,7 +3,7 @@
 import { useEffect, useMemo } from "react";
 import { CalendarIcon, ClockIcon } from "@/components/icons";
 import { formatCountdown, useCutoffMinutes } from "@/components/cutoff";
-import { deliveryDates, formatDate, relativeDayLabel, getSlot } from "@/lib/delivery";
+import { deliveryDates, formatClock, formatDate, relativeDayLabel, getSlot } from "@/lib/delivery";
 import { deliveryStore } from "@/lib/shop-state";
 import { formatPrice } from "@/lib/addons";
 import { useShopData } from "@/lib/shop-data";
@@ -50,7 +50,7 @@ export default function DeliveryPicker({ allSameDay, error }: { allSameDay: bool
     <div>
       {allSameDay && minutes !== null && minutes > 0 && todayAvailable && (
         <p className="mb-3 flex items-center gap-2 text-xs font-semibold text-sage-ink">
-          <ClockIcon size={15} /> Order within {formatCountdown(minutes)} for delivery today
+          <ClockIcon size={15} /> Order by {formatClock(delivery.cutoffMinutes)} for delivery today · {formatCountdown(minutes)} left
         </p>
       )}
       {!allSameDay && <p className="mb-3 text-xs text-subtle">This arrangement is made to order, so the earliest delivery is tomorrow.</p>}
