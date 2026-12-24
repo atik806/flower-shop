@@ -32,4 +32,4 @@ All product photos are CC0 / public domain, found through Openverse (WordPress P
 
 ## Phool Ghor own photos (2026-12)
 
-The `*-bouquet-1/2/3.jpg` files for the eight bouquets added in December 2026 are Phool Ghor's own product photos (shop photo plus styled shots made from it). Not CC0; do not reuse.
+The `*-bouquet-1/2/3/4.jpg` files for the fifteen bouquets added in December 2026 are Phool Ghor's own product photos (shop photo plus styled shots made from it). Not CC0; do not reuse.
