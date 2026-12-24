@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { TruckIcon } from "@/components/icons";
 import OrderTimeline from "@/components/order-timeline";
+import { phoneLink, whatsappLink } from "@/lib/contact-links";
 import { formatDate, getSlot, normalizeBdPhone } from "@/lib/delivery";
 import { useShopData } from "@/lib/shop-data";
 import { apiFetch } from "@/lib/firebase/fetch";
@@ -75,7 +76,7 @@ export default function TrackView() {
         </section>
       )}
       <p className="mt-12 text-sm text-muted">
-        Need help? Call <strong className="text-ink">{contact.phone}</strong> or message us on WhatsApp {contact.whatsapp}, {contact.hours}.
+        Need help? Call <a href={phoneLink(contact.phone)} className="tap font-bold text-ink underline underline-offset-4 hover:text-rose-ink">{contact.phone}</a> or message us on WhatsApp <a href={whatsappLink(contact.whatsapp)} target="_blank" rel="noopener noreferrer" className="tap font-bold text-ink underline underline-offset-4 hover:text-rose-ink">{contact.whatsapp}</a>, {contact.hours}.
       </p>
     </div>
   );
