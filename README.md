@@ -60,6 +60,7 @@ and writes the generated password to `admin-credentials.local.txt` (gitignored).
 | Home page | Every home-page heading and text block: promise strip, section headings, the celebration flowers panel (text and photo), how it works steps, reviews heading and rating, delivery text and reminder banner |
 | Product page | Text shown on every product page: the size tag, message placeholder and quick message ideas, trust badges, seasonal note, flower and plant care, and extra delivery text. Fees in the delivery section are written from the delivery settings |
 | Reviews | Add, edit, hide or delete customer reviews. They appear on product pages and in the home-page reviews strip |
+| Team | Owner only. Add people with their own sign-in as **Admin** (the whole shop) or **Staff** (orders and customer messages), change their role, make a new password link, or remove them |
 | Info pages | Our story (text, photo, numbers), Help & FAQ (question groups) and the Care guide (tips and plant cards) |
 
 **Reselling: where products are bought.** The shop name for each product is kept in Firestore
@@ -69,6 +70,19 @@ the admin and written only through `/api/admin/sourcing` and the order API, so c
 them: they are not in the public `shop/data` document or the order document.
 
 "Reset shop settings…" in the sidebar puts every setting back to the original values (orders and coupons are kept).
+
+### Team roles
+
+| Role | Can do | Where it is stored |
+|---|---|---|
+| Owner | Everything, including the team | `admin` custom claim (`scripts/seed.mjs`) |
+| Admin | Everything except the team | `admins/{uid}.role = "admin"` |
+| Staff | Orders (status, payment, where to buy) and customer messages | `admins/{uid}.role = "staff"` |
+
+Adding someone gives the owner a one-time link to send them; they choose their own password with it.
+`requireStaff` / `requireAdmin` / `requireOwner` in `src/lib/firebase/server-auth.ts` and
+`firestore.rules` read the role on every request, so removing someone works at once. After changing
+`firestore.rules`, publish them with `node scripts/deploy-firestore.mjs`.
 
 ## How the data flows
 
@@ -87,7 +101,7 @@ them: they are not in the public `shop/data` document or the order document.
 - **Customer profiles** are saved through `PUT /api/account/profile` (checked with Zod); browsers can
   only read `users/{uid}`.
 - **Admin changes** (shop data, order status and payment, coupons) all go through `/api/admin/*`, which
-  check the admin claim, the session age (7 days) and, with `ADMIN_REQUIRE_MFA=true`, the
+  check the role, the session age (7 days) and, with `ADMIN_REQUIRE_MFA=true`, the
   authenticator-app sign-in. Each change is written to `auditLog`, shown under Admin → Security & activity.
 - **Security rules** are in `firestore.rules`: browsers can't write anything; every write goes
   through the server.

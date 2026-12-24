@@ -2,11 +2,17 @@ rules_version = '2';
 
 // Phool Ghor. Every write goes through the Next.js server (Admin SDK, which skips these rules),
 // where it is validated, rate limited and, for the admin, recorded in auditLog. Browsers may only
-// read: the public shop data, their own profile and orders, and (the admin) coupons, orders and the log.
+// read: the public shop data, their own profile and orders, and (the shop team, by role) orders, coupons and the log.
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
-    function isAdmin() { return signedIn() && request.auth.token.admin == true; }
+    // The owner has the `admin` claim. People the owner adds have a role ("admin" or "staff") in
+    // admins/{uid}, looked up on each read, so removing someone works at once.
+    function isShopOwner() { return signedIn() && request.auth.token.get('admin', false) == true; }
+    function teamPath() { return /databases/$(database)/documents/admins/$(request.auth.uid); }
+    function hasRole(roles) { return signedIn() && exists(teamPath()) && get(teamPath()).data.get('role', '') in roles; }
+    function isAdmin() { return isShopOwner() || hasRole(['admin']); }
+    function isStaff() { return isShopOwner() || hasRole(['admin', 'staff']); }
     function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
 
     // Products, offers, page content… Public; saved by the admin through /api/admin/shop.
@@ -22,18 +28,18 @@ service cloud.firestore {
     }
 
     match /orders/{id} {
-      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow read: if (signedIn() && resource.data.uid == request.auth.uid) || isStaff();
       allow write: if false;
     }
 
     // Where each product is bought (the shop resells them) and the shop copied onto each order.
-    // Admin only, so customers never see the suppliers; saved through /api/admin/sourcing.
+    // Team only, so customers never see the suppliers; saved through /api/admin/sourcing.
     match /private/sourcing {
-      allow read: if isAdmin();
+      allow read: if isStaff();
       allow write: if false;
     }
     match /orderSources/{id} {
-      allow read: if isAdmin();
+      allow read: if isStaff();
       allow write: if false;
     }
 
@@ -55,7 +61,13 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // Everything else (rateLimits, welcomePhones, admins, telegramMessages…) is server only.
+    // The shop team: the owner sees everyone, each person their own role (saved through /api/admin/team).
+    match /admins/{uid} {
+      allow read: if isOwner(uid) || isShopOwner();
+      allow write: if false;
+    }
+
+    // Everything else (rateLimits, welcomePhones, telegramMessages…) is server only.
     match /{document=**} {
       allow read, write: if false;
     }

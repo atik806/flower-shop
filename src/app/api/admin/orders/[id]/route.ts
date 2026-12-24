@@ -1,16 +1,16 @@
 import { after } from "next/server";
 import { logAdmin } from "@/lib/audit.server";
 import { refreshOrderMessage } from "@/lib/telegram/notify.server";
-import { json, requireAdmin } from "@/lib/firebase/server-auth";
+import { json, requireStaff } from "@/lib/firebase/server-auth";
 import type { OrderStatus } from "@/lib/order-model";
 import { describeOrderChange, isOrderId, updateOrderAdmin } from "@/lib/orders.server";
 import { sameOrigin } from "@/lib/security/guard";
 import { orderAdminPatchSchema } from "@/lib/validation";
 
-/** Admin: move an order along, or record its payment (e.g. a bKash transfer checked by hand). */
+/** Staff: move an order along, or record its payment (e.g. a bKash transfer checked by hand). */
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   if (!sameOrigin(request)) return json({ error: "Not allowed." }, 403);
-  const { caller, error } = await requireAdmin(request);
+  const { caller, error } = await requireStaff(request);
   if (error) return error;
   const id = (await params).id.toUpperCase();
   if (!isOrderId(id)) return json({ error: "Order not found." }, 404);

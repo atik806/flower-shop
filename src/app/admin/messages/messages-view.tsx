@@ -6,11 +6,13 @@ import { useAuth } from "@/lib/auth";
 import { apiError, apiFetch } from "@/lib/firebase/fetch";
 import type { ContactMessage, Subscriber } from "@/lib/messages";
 import { toast } from "@/lib/shop-state";
+import { useCan } from "../team-role";
 import { Button, Card, PageHeader } from "../ui";
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" });
 
 function MessageItem({ message, onChange }: { message: ContactMessage; onChange: () => void }) {
+  const canDelete = useCan("admin");
   const [busy, setBusy] = useState(false);
   const act = async (method: "PATCH" | "DELETE", body?: unknown) => {
     setBusy(true);
@@ -46,9 +48,11 @@ function MessageItem({ message, onChange }: { message: ContactMessage; onChange:
         <Button variant="ghost" disabled={busy} onClick={() => void act("PATCH", { status: done ? "new" : "done" })}>
           {done ? "Mark as new" : "Mark done"}
         </Button>
-        <Button variant="danger" disabled={busy} onClick={() => void act("DELETE")}>
-          <TrashIcon size={14} /> Delete
-        </Button>
+        {canDelete && (
+          <Button variant="danger" disabled={busy} onClick={() => void act("DELETE")}>
+            <TrashIcon size={14} /> Delete
+          </Button>
+        )}
       </div>
     </li>
   );
@@ -108,6 +112,7 @@ function Subscribers({ list, onChange }: { list: Subscriber[]; onChange: () => v
 
 export default function MessagesView() {
   const { user } = useAuth();
+  const canSeeSubscribers = useCan("admin");
   const [data, setData] = useState<{ messages: ContactMessage[]; subscribers: Subscriber[] } | null>(null);
   const [error, setError] = useState("");
   const [showDone, setShowDone] = useState(false);
@@ -131,7 +136,7 @@ export default function MessagesView() {
     <div className="space-y-6">
       <PageHeader
         title="Messages"
-        text="What customers sent from the Contact page, and who signed up for the newsletter."
+        text={canSeeSubscribers ? "What customers sent from the Contact page, and who signed up for the newsletter." : "What customers sent from the Contact page."}
         actions={<Button variant="ghost" onClick={() => void load()}>Refresh</Button>}
       />
       {error && <p role="alert" className="rounded-md border border-rose/40 bg-blush p-4 text-sm text-rose-ink">{error}</p>}
@@ -156,7 +161,7 @@ export default function MessagesView() {
           </ul>
         )}
       </Card>
-      {data && <Subscribers list={data.subscribers} onChange={() => void load()} />}
+      {data && canSeeSubscribers && <Subscribers list={data.subscribers} onChange={() => void load()} />}
     </div>
   );
 }

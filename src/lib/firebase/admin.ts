@@ -11,6 +11,13 @@ function app(): App {
   return initializeApp({ credential: cert(account), projectId: account.project_id });
 }
 
+/** An access token for Google's REST APIs, as the service account. */
+export async function adminAccessToken() {
+  const { credential, projectId } = app().options;
+  if (!credential || !projectId) throw new Error("Firebase has no service account");
+  return { token: (await credential.getAccessToken()).access_token, projectId };
+}
+
 export const hasAdminCredentials = () => Boolean(process.env.FIREBASE_SERVICE_ACCOUNT);
 // Route handlers and pages are bundled separately but share one Firebase app, so the
 // Firestore settings are applied once per process (tracked on globalThis).
