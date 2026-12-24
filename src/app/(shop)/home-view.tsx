@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { promiseForTomorrow, useCutoffMinutes } from "@/components/cutoff";
 import { ArrowRightIcon, CameraIcon, GiftIcon, LeafIcon, PinIcon, ShieldIcon, TruckIcon } from "@/components/icons";
 import { Reveal } from "@/components/motion";
 import ProductCard, { Rating } from "@/components/product-card";
@@ -37,6 +38,8 @@ export default function HomeView() {
   const showAllFlowers = allFlowers.length > 0;
   const plants = listed.filter((p) => p.type === "plants").slice(0, 4);
   const { hero } = data.content;
+  const closedForToday = useCutoffMinutes() === 0;
+  const dayText = (text: string) => (closedForToday ? promiseForTomorrow(text) : text);
   const cutoff = formatClock(data.delivery.cutoffMinutes);
   const home = data.site.home;
   const reviews = visibleReviews(data);
@@ -63,20 +66,20 @@ export default function HomeView() {
         <div className="absolute inset-0 bg-gradient-to-r from-[#21140f]/85 via-[#21140f]/55 to-transparent" />
         {data.theme.winter.on && data.theme.winter.frost && <div className="hero-frost absolute inset-0" aria-hidden="true" />}
         <div className="relative mx-auto flex min-h-[380px] max-w-[1240px] items-center px-5 py-14 sm:min-h-[440px] lg:px-8">
-          <div className="max-w-[480px] text-white">
+          <div className="max-w-[540px] text-white">
             <p className="animate-rise mb-4 text-[11px] font-bold uppercase tracking-[0.22em] text-[#f3c9cf]">{hero.eyebrow}</p>
             <h1 className="animate-rise display-font text-[40px] font-bold leading-[1.02] tracking-[-0.03em] sm:text-[56px]" style={{ animationDelay: "100ms" }}>
-              {hero.title}
+              {dayText(hero.title)}
             </h1>
             <p className="animate-rise mt-4 text-[16px] leading-7 text-white/85" style={{ animationDelay: "200ms" }}>
-              {hero.text}
+              {dayText(hero.text)}
             </p>
             <div className="animate-rise mt-8 flex flex-wrap items-center gap-5" style={{ animationDelay: "300ms" }}>
               <Link href="/shop" className="press group flex items-center gap-2 bg-rose px-7 py-4 text-xs font-bold uppercase tracking-[0.14em] text-white shadow-[0_12px_30px_rgba(0,0,0,0.25)] hover:bg-rose-dark">
                 {hero.primaryButton || "Shop flowers"} <ArrowRightIcon size={16} className="transition-transform group-hover:translate-x-1" />
               </Link>
               <Link href="/shop?sameDay=1" className="tap link-grow pb-1 text-xs font-bold uppercase tracking-[0.14em] text-white">
-                {hero.secondaryButton || "Send today"}
+                {dayText(hero.secondaryButton || "Send today")}
               </Link>
             </div>
           </div>
@@ -179,7 +182,7 @@ export default function HomeView() {
         <Reveal className="flex items-end justify-between gap-4">
           <div>
             <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-sage-ink">
-              <TruckIcon size={14} /> {home.sameDay.eyebrow}
+              <TruckIcon size={14} /> {dayText(home.sameDay.eyebrow)}
             </p>
             <h2 className="display-font mt-2 text-3xl font-bold tracking-[-0.03em] text-ink sm:text-4xl">{home.sameDay.title}</h2>
           </div>
