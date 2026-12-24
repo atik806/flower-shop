@@ -323,11 +323,6 @@ select option {
 .animate-toast { animation: toast-in 360ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
 .animate-tick { animation: tick 320ms ease-out both; }
 .animate-marquee { animation: marquee 38s linear infinite; }
-/* Reviews strip: scrolls right-to-left forever; the list is rendered twice and
-   the track has trailing padding equal to the gap, so -50% lands seamlessly. */
-.reviews-marquee { animation: marquee 45s linear infinite; will-change: transform; }
-.reviews-marquee-wrap:hover .reviews-marquee,
-.reviews-marquee-wrap:focus-within .reviews-marquee { animation-play-state: paused; }
 .animate-pulse-dot { animation: pulse-dot 1.6s ease-in-out infinite; }
 
 .skeleton {
@@ -336,18 +331,21 @@ select option {
   animation: shimmer 1.4s linear infinite;
 }
 
-/* Scroll reveal: <Reveal> toggles data-shown when the element enters the viewport */
+/* Scroll reveal: <Reveal> toggles data-shown as the element enters and leaves the viewport */
 .reveal {
   opacity: 0;
   transform: translateY(26px);
-  transition:
-    opacity 800ms cubic-bezier(0.2, 0.7, 0.2, 1),
-    transform 800ms cubic-bezier(0.2, 0.7, 0.2, 1);
-  transition-delay: var(--delay, 0ms);
+}
+.reveal[data-from="above"] {
+  transform: translateY(-26px);
 }
 .reveal[data-shown="true"] {
   opacity: 1;
   transform: none;
+  transition:
+    opacity 800ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 800ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: var(--delay, 0ms);
 }
 
 .petal {
@@ -432,14 +430,8 @@ html.dark .petal { background: linear-gradient(135deg, #b9707f, #7e3b4a); }
   .burst-petal {
     display: none;
   }
-  .reviews-marquee {
-    animation: none !important;
-  }
-  .reviews-marquee-wrap {
-    overflow-x: auto;
-    padding-inline: 1.25rem;
-  }
-  .reveal {
+  .reveal,
+  .reveal[data-from="above"] {
     opacity: 1;
     transform: none;
   }

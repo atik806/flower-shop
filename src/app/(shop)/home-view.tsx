@@ -5,15 +5,17 @@ import Link from "next/link";
 import { ArrowRightIcon, CameraIcon, GiftIcon, LeafIcon, PinIcon, ShieldIcon, TruckIcon } from "@/components/icons";
 import { Reveal } from "@/components/motion";
 import ProductCard, { Rating } from "@/components/product-card";
+import ReviewsCarousel from "@/components/reviews-carousel";
 import { formatPrice } from "@/lib/addons";
 import { formatClock } from "@/lib/delivery";
 import { enabledOccasions, useShopData, visibleProducts, visibleReviews, type ShopData } from "@/lib/shop-data";
+import { walletLabel, walletMethods } from "@/lib/shop-model";
 import { fillTokens } from "@/lib/site-content";
 
 function payText(data: ShopData) {
+  const wallets = walletMethods.filter((method) => data.payments[method]).map((method) => walletLabel[method]);
   const names = [
-    data.payments.bkash && "bKash",
-    data.payments.nagad && "Nagad",
+    wallets.length > 0 && `Mobile financial services (${wallets.join(", ")})`,
     data.payments.card && "card",
     data.payments.cod && "cash on delivery",
   ].filter(Boolean) as string[];
@@ -250,22 +252,7 @@ export default function HomeView() {
             </div>
             <Rating value={home.reviews.rating} count={home.reviews.count} size={16} />
           </Reveal>
-        </div>
-        <div className="reviews-marquee-wrap hide-scrollbar mt-10">
-        <div className="reviews-marquee flex w-max gap-5 pr-5">
-          {[...reviews, ...reviews].map((review, index) => (
-            <figure key={`${review.id}-${index}`} aria-hidden={index >= reviews.length} className="w-[320px] shrink-0 rounded-lg bg-surface p-6 shadow-[0_6px_20px_rgba(70,50,40,0.06)]">
-              <Rating value={review.rating} />
-              <blockquote className="mt-4">
-                <p className="display-font text-lg font-semibold text-ink">“{review.title}”</p>
-                <p className="mt-2 line-clamp-3 text-sm leading-6 text-muted">{review.body}</p>
-              </blockquote>
-              <figcaption className="mt-4 text-xs text-subtle">
-                <span className="font-semibold text-ink">{review.name}</span> · {review.area}
-              </figcaption>
-            </figure>
-          ))}
-        </div>
+          <ReviewsCarousel reviews={reviews} />
         </div>
       </section>
       )}

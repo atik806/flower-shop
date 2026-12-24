@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type CSSProperties, type ElementType, type ReactNode } from "react";
 
-/** Fades/slides its children in the first time they scroll into view. */
+/** Fades/slides its children in each time they scroll into view, from whichever side they enter. */
 export function Reveal({
   children,
   delay = 0,
@@ -22,12 +22,15 @@ export function Reveal({
     if (!node) return;
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) {
+        if (entry.intersectionRatio >= 0.12) {
           node.dataset.shown = "true";
-          observer.disconnect();
+        } else if (!entry.isIntersecting) {
+          // Fully off screen: reset, shifted away from the screen so the shift can't bring it back into view.
+          node.dataset.from = entry.boundingClientRect.top < 0 ? "above" : "below";
+          delete node.dataset.shown;
         }
       },
-      { rootMargin: "0px 0px -8% 0px", threshold: 0.12 },
+      { threshold: [0, 0.12] },
     );
     observer.observe(node);
     return () => observer.disconnect();

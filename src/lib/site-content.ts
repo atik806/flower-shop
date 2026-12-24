@@ -96,7 +96,7 @@ export const defaultSiteContent: SiteContent = {
     popularLabel: "Popular",
     messagePlaceholder: "Write your message. We hand-write it on a Phool Ghor card.",
     messageIdeas: ["Happy birthday! Wishing you the most beautiful year.", "Happy anniversary, my love. Here's to forever.", "Thinking of you and sending love.", "Congratulations! So proud of you."],
-    trustBadges: ["7-day freshness promise", "Photo before delivery", "Secure bKash & card"],
+    trustBadges: ["7-day freshness promise", "Photo before delivery", "Secure mobile & card payment"],
     flowerCare: "Trim 2 cm off each stem at an angle, place in fresh water with the flower food sachet and change the water every two days. Keep away from direct sun, fruit and the AC. Most arrangements last 5–8 days.",
     plantCare: "Keep in bright, indirect light and away from AC vents. Water when the top 2 cm of soil is dry, roughly once a week, and never leave the pot standing in water.",
     deliveryExtra: "We call the recipient before arriving and send you a photo of the arrangement before it leaves our studio.",
@@ -134,7 +134,7 @@ export const defaultSiteContent: SiteContent = {
       {
         title: "Payment",
         items: [
-          { q: "Which payment methods do you accept?", a: "bKash, Nagad, Visa, Mastercard and Amex (including international cards), and cash on delivery in Dhaka city." },
+          { q: "Which payment methods do you accept?", a: "Mobile financial services (bKash, Nagad), Visa, Mastercard and Amex (including international cards), and cash on delivery in Dhaka city." },
           { q: "I live abroad. Can I order?", a: "Yes, many of our customers do. Pay by international card, and we'll keep you updated on WhatsApp with a photo before delivery." },
           { q: "Are prices inclusive of VAT?", a: "Yes. The price you see includes VAT. Delivery is added at checkout." },
         ],
