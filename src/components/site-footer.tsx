@@ -40,7 +40,7 @@ export default function SiteFooter() {
               <BrandLogo tone="onDark" sizes="200px" className="h-[120px] sm:h-[136px]" />
             </Link>
             {/* The tagline as text: inside the logo picture it was too small to read. An uploaded logo has its own. */}
-            {!brand.logo && <p className="display-font mt-4 text-lg font-semibold tracking-wide text-on-bark sm:text-xl">Flowers • Happiness • Always</p>}
+            {!brand.logo && <p className="display-font mt-3 text-sm tracking-wide text-on-bark-muted">Flowers • Happiness • Always</p>}
             <p className="mt-3 max-w-[300px] text-sm leading-6 text-on-bark-muted">{brand.footerText}</p>
             <ul className="mt-6 space-y-2.5 text-sm text-on-bark-muted">
               {contact.phone && <li className="flex items-center gap-3"><PhoneIcon size={16} className="text-on-bark-accent" /> {contact.phone}{contact.hours && ` (${contact.hours})`}</li>}
