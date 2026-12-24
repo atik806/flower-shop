@@ -1,13 +1,23 @@
 import type { Metadata } from "next";
+import { formatPrice } from "@/lib/addons";
+import { cutoffWords, pageMeta } from "@/lib/seo";
+import { getShopDataRaw } from "@/lib/shop-data.server";
+import { normalize } from "@/lib/shop-model";
 import Link from "next/link";
 import { Reveal } from "@/components/motion";
 import PageIntro from "@/components/page-intro";
 import DeliveryDetails, { CutoffClock } from "./delivery-details";
 
-export const metadata: Metadata = {
-  title: "Delivery information",
-  description: "Same-day flower delivery across Dhaka when you order by 2 pm. Delivery areas, fees, time slots and midnight delivery.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const data = normalize(await getShopDataRaw());
+  const fees = data.delivery.zones.map((zone) => `${zone.label} ${formatPrice(zone.fee)}`).join(", ");
+  const midnight = data.delivery.slots.some((slot) => slot.id === "midnight" && slot.enabled);
+  return pageMeta({
+    title: `Same-Day${midnight ? " & Midnight" : ""} Flower Delivery in Dhaka`,
+    description: `Order by ${cutoffWords(data)} for same-day flower delivery. Fees: ${fees}. See the areas we cover and today's time slots.`,
+    path: "/delivery",
+  });
+}
 
 export default function DeliveryPage() {
   return (

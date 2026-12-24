@@ -1,22 +1,20 @@
 import type { Metadata } from "next";
-import { defaultSiteContent } from "@/lib/site-content";
+import JsonLd from "@/components/json-ld";
+import { faqLd, pageMeta } from "@/lib/seo";
+import { getShopDataRaw } from "@/lib/shop-data.server";
+import { normalize } from "@/lib/shop-model";
 import FaqView from "./faq-view";
 
-export const metadata: Metadata = {
-  title: "Help & FAQ",
-  description: "Answers about same-day delivery, payment with bKash and Nagad, message cards, substitutions, refunds and sending flowers to Dhaka from abroad.",
-};
+export const metadata: Metadata = pageMeta({
+  title: "Flower Delivery Questions & Answers",
+  description: "Same-day cut-off, midnight delivery, payment, message cards, substitutions, refunds and sending flowers to Dhaka from abroad: your questions answered.",
+  path: "/faq",
+});
 
-export default function FaqPage() {
-  // Search engines see the default answers; visitors see the admin's current ones.
-  const faqLd = {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    mainEntity: defaultSiteContent.faq.groups.flatMap((group) => group.items.map(({ q, a }) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } }))),
-  };
+export default async function FaqPage() {
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd).replace(/</g, "\\u003c") }} />
+      <JsonLd graph={[faqLd(normalize(await getShopDataRaw()))]} />
       <FaqView />
     </>
   );

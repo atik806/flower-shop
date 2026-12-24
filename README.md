@@ -189,6 +189,17 @@ Setup:
 Code: `src/lib/telegram/` (message, Bot API calls, notifier), `src/app/api/telegram/webhook/route.ts`.
 Message ids are kept in `telegramMessages/{orderId}` (server only).
 
+## Search engines (SEO)
+
+- `src/lib/seo.ts` writes every page's title, description, canonical link and structured data from the live
+  shop data, so prices, payment methods and flower types in search results follow the admin.
+- `/shop` and the occasion pages put the full, unfiltered catalogue in their HTML; filters apply in the browser.
+  Filtered addresses (`?type=…`) name `/shop` as the canonical page.
+- An occasion switched off in the admin is `noindex` and left out of the sitemap; switching it on puts it back.
+- Star ratings go into structured data only for products with ratings. Enter real ones only: Google penalises made-up ratings.
+- `public/images/share-cover.jpg` (1200×630) is the picture for shared links; product links use the product's photo.
+- Google Search Console: set `GOOGLE_SITE_VERIFICATION` on Vercel (Production), redeploy, verify, then submit `/sitemap.xml`.
+
 ## Rules worth knowing
 
 - **Same-day cut-off** defaults to 2 pm Dhaka time, and slots need 3 hours' notice. Both can be changed in the admin; the defaults are in `defaultDelivery` in `src/lib/delivery.ts`.

@@ -1,14 +1,14 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { Suspense, useMemo, useState, useTransition } from "react";
 import { Dialog } from "@/components/dialog";
 import { CloseIcon, FilterIcon, SearchIcon } from "@/components/icons";
 import ProductCard from "@/components/product-card";
 import { fromPricing, type Offer } from "@/lib/offers";
 import { colours, matchesQuery, productTypes, type OccasionSlug, type Product } from "@/lib/catalog";
 import { formatClock } from "@/lib/delivery";
-import { enabledOccasions, forSale, stockedColours, stockedTypes, isTypeEnabled, sectionForType, sectionInfo, useShopData, visibleProducts, allOccasions, type ShopData } from "@/lib/shop-data";
+import { enabledOccasions, forSale, hasStockedType, stockedColours, stockedTypes, isTypeEnabled, sectionForType, sectionInfo, useShopData, visibleProducts, allOccasions, type ShopData } from "@/lib/shop-data";
 
 const sorts = [
   { id: "popular", label: "Most popular" },
@@ -129,13 +129,35 @@ function FilterPanel({ filters, toggle, set, data, lockedOccasion }: { filters: 
   );
 }
 
-export default function ShopView({ title, intro, lockedOccasion }: { title?: string; intro?: string; lockedOccasion?: string }) {
-  const params = useSearchParams();
+type ShopViewProps = { title?: string; intro?: string; lockedOccasion?: string };
+
+/**
+ * The catalogue. Filters come from the address, which isn't known when the page is pre-rendered, so
+ * the unfiltered catalogue is what goes into the HTML: search engines (and slow phones) get the
+ * heading and every product straight away instead of an empty skeleton.
+ */
+export default function ShopView(props: ShopViewProps) {
+  return (
+    <Suspense fallback={<Catalogue {...props} query="" />}>
+      <FilteredCatalogue {...props} />
+    </Suspense>
+  );
+}
+
+function FilteredCatalogue(props: ShopViewProps) {
+  return <Catalogue {...props} query={useSearchParams().toString()} />;
+}
+
+function Catalogue({ title, intro, lockedOccasion, query: search }: ShopViewProps & { query: string }) {
+  // The first set of products is already on screen from the HTML, so only later changes animate in.
+  const [firstSearch] = useState(search);
+  const [moved, setMoved] = useState(false);
+  if (!moved && search !== firstSearch) setMoved(true);
   const router = useRouter();
   const pathname = usePathname();
   const [, startTransition] = useTransition();
   const [sheetOpen, setSheetOpen] = useState(false);
-  const filters = useMemo(() => readFilters(new URLSearchParams(params.toString())), [params]);
+  const filters = useMemo(() => readFilters(new URLSearchParams(search)), [search]);
   const [query, setQuery] = useState(filters.q);
   const [lastQ, setLastQ] = useState(filters.q);
   if (filters.q !== lastQ) {
@@ -190,10 +212,10 @@ export default function ShopView({ title, intro, lockedOccasion }: { title?: str
   return (
     <div className="mx-auto max-w-[1240px] px-5 pb-20 pt-10 lg:px-8">
       <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
-        <div className="animate-rise" style={{ animationDuration: "700ms" }}>
+        <div>
           <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-rose-ink">{lockedOccasion ? "Occasion" : "The collection"}</p>
           <h1 className="display-font mt-2 text-4xl font-bold tracking-[-0.03em] text-ink sm:text-5xl">{title ?? typeHeading?.label ?? (filters.q ? `Results for “${filters.q}”` : "All flowers")}</h1>
-          <p className="mt-3 max-w-[520px] text-sm leading-6 text-muted">{intro ?? typeHeading?.blurb ?? "Hand-tied bouquets and plants, delivered across Dhaka."}</p>
+          <p className="mt-3 max-w-[520px] text-sm leading-6 text-muted">{intro ?? typeHeading?.blurb ?? `Fresh hand-tied bouquets${hasStockedType("plants", data) ? " and plants" : ""}, delivered the same day across Dhaka.`}</p>
         </div>
         <form
           role="search"
@@ -254,9 +276,9 @@ export default function ShopView({ title, intro, lockedOccasion }: { title?: str
           )}
 
           {results.length > 0 ? (
-            <div key={params.toString()} className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 xl:grid-cols-3">
+            <div key={search} className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 xl:grid-cols-3">
               {results.map((product, index) => (
-                <div key={product.slug} className="animate-rise" style={{ animationDelay: `${Math.min(index, 8) * 55}ms`, animationDuration: "650ms" }}>
+                <div key={product.slug} className={moved ? "animate-rise" : undefined} style={moved ? { animationDelay: `${Math.min(index, 8) * 55}ms`, animationDuration: "650ms" } : undefined}>
                   <ProductCard product={product} priority={index < 3} />
                 </div>
               ))}

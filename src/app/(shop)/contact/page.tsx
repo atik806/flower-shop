@@ -1,12 +1,19 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
+import { getShopDataRaw } from "@/lib/shop-data.server";
+import { normalize } from "@/lib/shop-model";
 import PageIntro from "@/components/page-intro";
 import ContactChannels from "./contact-channels";
 import ContactForm from "./contact-form";
 
-export const metadata: Metadata = {
-  title: "Contact us",
-  description: "Call, WhatsApp or email Phool Ghor. Open 9 am to 10 pm every day. Studio in Banani, Dhaka.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { phone, address, hours } = normalize(await getShopDataRaw()).content.contact;
+  return pageMeta({
+    title: "Contact Our Flower Shop in Dhaka",
+    description: `Call or WhatsApp Phool Ghor about an order or a custom bouquet.${phone ? ` Phone ${phone}.` : ""}${hours ? ` Open ${hours}.` : ""}${address ? ` Studio: ${address}.` : ""}`,
+    path: "/contact",
+  });
+}
 
 export default function ContactPage() {
   return (

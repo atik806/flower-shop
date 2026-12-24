@@ -6,11 +6,18 @@ import "./globals.css";
 const display = Playfair_Display({ subsets: ["latin"], variable: "--font-display", display: "swap" });
 const body = DM_Sans({ subsets: ["latin"], variable: "--font-body", display: "swap" });
 
+// Every page that can be indexed writes its own title, description and canonical link (src/lib/seo.ts);
+// these are the fallbacks for the rest (basket, checkout, not found…).
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: { default: "Phool Ghor | Same-day flower delivery in Dhaka", template: "%s | Phool Ghor" },
-  description: "Hand-tied bouquets, roses, orchids and plants, delivered the same day across Dhaka. Order by 2 pm. Pay with bKash, Nagad, card or cash on delivery.",
-  openGraph: { type: "website", siteName: "Phool Ghor", images: ["/images/hero-bouquet.jpg"] },
+  description: "Hand-tied bouquets, delivered the same day across Dhaka.",
+  applicationName: "Phool Ghor",
+  openGraph: { type: "website", siteName: "Phool Ghor", locale: "en_BD", images: [{ url: "/images/share-cover.jpg", width: 1200, height: 630, alt: "Phool Ghor: same-day flower delivery in Dhaka" }] },
+  // Phone numbers are already links; stops iPhones restyling other numbers (order ids, prices).
+  formatDetection: { telephone: false },
+  // Google Search Console ownership code (Settings → Ownership verification → HTML tag).
+  ...(process.env.GOOGLE_SITE_VERIFICATION ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } } : {}),
 };
 
 export const viewport: Viewport = {
