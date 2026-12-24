@@ -154,6 +154,12 @@ check). Unpaid orders show "Pay now" on the order page, and a red "Not paid" not
 7. **Vercel env**: put `FIREBASE_SERVICE_ACCOUNT` and the payment keys in **Production** only. If the
    service-account key was ever shared or pasted anywhere, create a new key and delete the old one.
 
+## Deploying
+
+Merging to `master` deploys to phoolghor.store: the Vercel project `phool-ghor` is linked to this repo,
+and every other branch gets a preview. After changing `firestore.rules`, publish them separately with
+`node scripts/deploy-firestore.mjs`.
+
 ## Telegram order alerts (optional)
 
 Each new order is sent to you on Telegram by the bot **@phoolghor_orders_bot**, with buttons for the
