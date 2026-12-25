@@ -23,7 +23,14 @@ export async function POST(request: Request) {
 
   const caller = await callerFrom(request);
   try {
-    const order = await createOrder(parsed.data as OrderInput, await readShopData(), caller);
+    const shop = await readShopData();
+    // Read fresh, so a page left open since before the shop closed can't place an order.
+    if (shop.closure.on) {
+      const { phone, whatsapp } = shop.content.contact;
+      const reach = phone || whatsapp;
+      return json({ error: `The shop is closed right now, so this order wasn't placed. If you already sent the payment, contact us${reach ? ` on ${reach}` : ""} and we'll sort it out.` }, 503);
+    }
+    const order = await createOrder(parsed.data as OrderInput, shop, caller);
     // Tell the shop on Telegram, after the customer has their answer (off unless set up).
     after(() => notifyNewOrder(order));
     let paymentUrl: string | null = null;

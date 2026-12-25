@@ -50,6 +50,7 @@ and writes the generated password to `admin-credentials.local.txt` (gitignored).
 | Page | What you can do |
 |---|---|
 | Overview | Today's orders and sales, open orders, orders by status, best sellers, sold-out and hidden products |
+| Open / close shop | Close the whole website to customers with one switch, and write what they read while it's closed (heading, message, when you open again). See "Closing the shop" below |
 | Orders | Search and filter orders, open one to see the items, card message and address, and move it through Placed → Arranging → Out for delivery → Delivered. The customer's `/order` and `/track` pages follow along. Each order shows a private **Buy from** list (items grouped by the shop you buy them from, with the shop's phone), and you can search orders by shop |
 | Products | Add, edit, hide or mark sold out. You can change names, sizes and prices, photos (from the library or uploaded), occasions, colours, badges, star rating, number of ratings and best-seller rank. Products you added can be deleted. Each product has a private **Bought from** box (shop name, phone, note); it's required for new products, and the list can be filtered by shop or "Shop not set" |
 | Coupons | Codes customers type at checkout: percent (with optional cap) or taka off, whole basket / product types / chosen products, minimum spend, start and end dates, uses per account and in total, "signed-in customers only", "show in My coupons", and one "welcome gift" coupon every new account gets once |
@@ -69,7 +70,21 @@ is placed (so later changes to a product's shop don't rewrite old orders). Both 
 the admin and written only through `/api/admin/sourcing` and the order API, so customers never see
 them: they are not in the public `shop/data` document or the order document.
 
-"Reset shop settings…" in the sidebar puts every setting back to the original values (orders and coupons are kept).
+"Reset shop settings…" in the sidebar puts every setting back to the original values (orders and coupons are kept, and a closed shop stays closed).
+
+### Closing the shop
+
+Admin → **Open / close shop** (admins and the owner). While the shop is closed:
+
+- every customer page, including basket, checkout, order and tracking pages, shows the closed page with the
+  shop's contact details from Store content; `/admin` keeps working;
+- `POST /api/orders` refuses new orders, so a page left open can't order either. Open pages also check
+  `/api/shop/status` (a cached file, no database reads) when the visitor changes page or comes back to
+  the tab, and switch over by themselves. The checkout is left alone, so nobody loses a half-typed payment;
+- signed-in team members still see the shop, with a "closed" bar on top, but can't place orders.
+
+The setting is `closure` in `shop/data`; the gate is `src/components/shop-gate.tsx`. "Opens again" is only
+text: open the shop with the switch.
 
 ### Team roles
 
