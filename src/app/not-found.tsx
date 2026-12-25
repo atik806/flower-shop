@@ -1,9 +1,23 @@
 import Link from "next/link";
+import ClosedPage from "@/components/closed-page";
 import Overlays from "@/components/overlays";
 import SiteFooter from "@/components/site-footer";
 import SiteHeader from "@/components/site-header";
+import ThemeScope from "@/components/theme-scope";
+import { ShopDataProvider } from "@/lib/shop-data";
+import { getShopDataRaw } from "@/lib/shop-data.server";
 
-export default function NotFound() {
+export default async function NotFound() {
+  const shopData = await getShopDataRaw();
+  if (shopData.closure?.on) {
+    return (
+      <ShopDataProvider initial={shopData}>
+        <ThemeScope>
+          <ClosedPage />
+        </ThemeScope>
+      </ShopDataProvider>
+    );
+  }
   return (
     <div className="flex min-h-screen flex-col bg-paper">
       <SiteHeader />

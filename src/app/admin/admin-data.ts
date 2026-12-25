@@ -41,7 +41,12 @@ export function useAdminLiveData(enabled: boolean) {
     );
     const offShop = onSnapshot(
       doc(db, "shop", "data"),
-      (snap) => setShopDataRaw((snap.data() as Partial<ShopData> | undefined) ?? {}),
+      (snap) => {
+        // Offline, Firestore reports a document it hasn't loaded yet as missing. Taking that as "no saved
+        // data" would show the defaults (and a closed shop as open), and the next save would store them.
+        if (!snap.exists() && snap.metadata.fromCache) return;
+        setShopDataRaw((snap.data() as Partial<ShopData> | undefined) ?? {});
+      },
       (error) => console.error("[admin] shop data", error),
     );
     const offSourcing = onSnapshot(

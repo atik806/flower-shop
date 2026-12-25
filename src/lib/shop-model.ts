@@ -42,7 +42,18 @@ export type ShopContent = {
   contact: { phone: string; whatsapp: string; email: string; address: string; hours: string };
 };
 
+/** The "shop is closed" switch and what visitors read while it's on (admin: Open / close shop). */
+export type ShopClosure = {
+  on: boolean;
+  title: string;
+  message: string;
+  /** When the shop opens again, in the admin's own words. Empty hides the line. It doesn't open the shop by itself. */
+  reopens: string;
+};
+
 export type ShopData = {
+  /** While on, visitors only see the closed page and no orders are taken. The team can still look around. */
+  closure: ShopClosure;
   sections: Record<SectionKey, boolean>;
   /**
    * Off: every product is sold at one price (its first size) and the size picker is hidden.
@@ -93,6 +104,12 @@ function dropRemovedImages(value: unknown): unknown {
 }
 
 export const defaultShopData: ShopData = {
+  closure: {
+    on: false,
+    title: "We're closed for now",
+    message: "Our florists are taking a short break. Please check back soon.",
+    reopens: "",
+  },
   sections: { plants: true },
   sizeChoice: false,
   occasions: Object.fromEntries(occasions.map((o) => [o.slug, true])) as Record<OccasionSlug, boolean>,
@@ -134,6 +151,7 @@ export function normalize(raw: Partial<ShopData>): ShopData {
   if (hit) return hit;
   const d = defaultShopData;
   const value: ShopData = {
+    closure: { ...d.closure, ...raw.closure },
     sections: { plants: raw.sections?.plants ?? d.sections.plants },
     sizeChoice: raw.sizeChoice ?? d.sizeChoice,
     occasions: { ...d.occasions, ...raw.occasions },

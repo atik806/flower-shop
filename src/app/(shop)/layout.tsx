@@ -1,5 +1,6 @@
 import { ViewTransition } from "react";
 import Overlays from "@/components/overlays";
+import ShopGate from "@/components/shop-gate";
 import SiteFooter from "@/components/site-footer";
 import SiteHeader from "@/components/site-header";
 import ThemeScope from "@/components/theme-scope";
@@ -13,6 +14,7 @@ export default async function ShopLayout({ children }: Readonly<{ children: Reac
     <ShopDataProvider initial={shopData}>
     <AuthProvider>
     <ThemeScope className="flex min-h-screen flex-col bg-paper">
+      <ShopGate>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[80] focus:rounded focus:bg-rose focus:px-4 focus:py-2 focus:text-white">
         Skip to content
       </a>
@@ -24,6 +26,7 @@ export default async function ShopLayout({ children }: Readonly<{ children: Reac
       </ViewTransition>
       <SiteFooter />
       <Overlays />
+      </ShopGate>
     </ThemeScope>
     </AuthProvider>
     </ShopDataProvider>

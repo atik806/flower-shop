@@ -6,7 +6,7 @@ import { getMultiFactorResolver, multiFactor, sendPasswordResetEmail, signInWith
 import { useEffect, useState } from "react";
 import BrandLogo from "@/components/brand-logo";
 import { Dialog } from "@/components/dialog";
-import { ArrowRightIcon, BagIcon, ClockIcon, GiftIcon, HomeIcon, MenuIcon, PageIcon, PercentIcon, SearchIcon, StarIcon, TagIcon, TicketIcon, TruckIcon, CloseIcon, ShieldIcon, SnowflakeIcon, MailIcon, UserIcon } from "@/components/icons";
+import { ArrowRightIcon, BagIcon, ClockIcon, GiftIcon, HomeIcon, MenuIcon, PageIcon, PercentIcon, SearchIcon, StarIcon, TagIcon, TicketIcon, TruckIcon, CloseIcon, ShieldIcon, SnowflakeIcon, StoreIcon, MailIcon, UserIcon } from "@/components/icons";
 import { Toaster } from "@/components/overlays";
 import ThemeToggle from "@/components/theme-toggle";
 import { signOut, useAuth } from "@/lib/auth";
@@ -21,6 +21,7 @@ import { Button, inputClass } from "./ui";
 /** `needs`: the lowest role that can open the page. */
 const nav: { href: string; label: string; icon: typeof ClockIcon; needs: TeamRole }[] = [
   { href: "/admin", label: "Overview", icon: ClockIcon, needs: "admin" },
+  { href: "/admin/open-close", label: "Open / close shop", icon: StoreIcon, needs: "admin" },
   { href: "/admin/orders", label: "Orders", icon: BagIcon, needs: "staff" },
   { href: "/admin/products", label: "Products", icon: SearchIcon, needs: "admin" },
   { href: "/admin/offers", label: "Offers", icon: PercentIcon, needs: "admin" },
@@ -230,7 +231,7 @@ function ResetDialog({ open, onClose }: { open: boolean; onClose: () => void }) 
     <Dialog open={open} onClose={onClose} label="Reset shop settings" variant="top" className="rounded-lg p-6">
       <h2 className="display-font text-2xl font-bold text-ink">Reset shop settings?</h2>
       <p className="mt-3 text-sm leading-6 text-muted">
-        Products, offers, sections, delivery, add-ons, reviews and all page content go back to the original values on the live shop. Orders and coupons are kept. This can&apos;t be undone.
+        Products, offers, sections, delivery, add-ons, reviews and all page content go back to the original values on the live shop. Orders and coupons are kept, and a closed shop stays closed. This can&apos;t be undone.
       </p>
       <div className="mt-6 flex justify-end gap-2">
         <Button variant="ghost" onClick={onClose}>
@@ -272,6 +273,7 @@ function MfaReminder({ onNavigate }: { onNavigate?: () => void }) {
 
 function Sidebar({ onNavigate, onReset }: { onNavigate?: () => void; onReset: () => void }) {
   const isAdmin = useCan("admin");
+  const closed = useShopData().closure.on;
   return (
     <div className="flex h-full flex-col gap-8">
       <div>
@@ -292,7 +294,11 @@ function Sidebar({ onNavigate, onReset }: { onNavigate?: () => void; onReset: ()
       <div className="mt-auto space-y-3">
         <MfaReminder onNavigate={onNavigate} />
         <p className="rounded-md bg-blush-soft p-3 text-[11px] leading-5 text-subtle">
-          <strong className="text-ink">Live shop.</strong> Changes you save show on the website for every customer.
+          {closed ? (
+            <><strong className="text-ink">Shop closed.</strong> Customers see the closed page. Changes you save show when you open again.</>
+          ) : (
+            <><strong className="text-ink">Live shop.</strong> Changes you save show on the website for every customer.</>
+          )}
         </p>
         {isAdmin && (
           <button type="button" onClick={onReset} className="px-3 text-xs font-semibold text-subtle hover:text-rose-ink">
@@ -329,6 +335,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   const { user } = useAuth();
   const pathname = usePathname();
   const role = useTeamRole(user);
+  const closed = useShopData().closure.on;
   const [menuOpen, setMenuOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   useAdminLiveData(Boolean(role));
@@ -356,7 +363,12 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
             <button type="button" onClick={() => setMenuOpen(true)} aria-label="Open admin menu" className="rounded-full p-2 hover:bg-blush lg:hidden">
               <MenuIcon />
             </button>
-            <span className="whitespace-nowrap rounded-full bg-sage px-3 py-1 text-[11px] font-bold text-sage-ink">Live<span className="hidden sm:inline"> · {user.email} · {roleInfo[role].label}</span></span>
+            {closed && (
+              <Link href={roleAtLeast(role, "admin") ? "/admin/open-close" : "/admin/orders"} className="whitespace-nowrap rounded-full bg-rose px-3 py-1 text-[11px] font-bold text-white">
+                Shop closed
+              </Link>
+            )}
+            <span className={`${closed ? "hidden md:inline" : ""} whitespace-nowrap rounded-full bg-sage px-3 py-1 text-[11px] font-bold text-sage-ink`}>{closed ? "Team" : "Live"}<span className="hidden sm:inline"> · {user.email} · {roleInfo[role].label}</span></span>
           </div>
           <div className="flex items-center gap-1">
             <ThemeToggle />

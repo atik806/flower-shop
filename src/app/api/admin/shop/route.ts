@@ -1,9 +1,8 @@
-import { revalidateTag } from "next/cache";
 import { logAdmin } from "@/lib/audit.server";
 import { adminDb } from "@/lib/firebase/admin";
 import { json, requireAdmin } from "@/lib/firebase/server-auth";
 import { sameOrigin } from "@/lib/security/guard";
-import { SHOP_DOC, SHOP_TAG } from "@/lib/shop-data.server";
+import { refreshShopPages, SHOP_DOC } from "@/lib/shop-data.server";
 import { firstIssue, shopPatchSchema } from "@/lib/validation";
 
 // Firestore documents are capped at 1 MiB.
@@ -27,18 +26,22 @@ export async function PUT(request: Request) {
   if (Buffer.byteLength(JSON.stringify(next)) > MAX_BYTES) return json({ error: "The shop data is too large to save. Remove some photos or text." }, 413);
 
   await ref.set(Object.fromEntries(keys.map((key) => [key, patch[key]])), { mergeFields: keys });
-  revalidateTag(SHOP_TAG, { expire: 0 });
-  await logAdmin(request, caller, "shop.save", keys.join(", "), `Saved ${keys.join(", ")}`);
+  refreshShopPages();
+  const closed = parsed.data.closure?.on;
+  const switched = closed !== undefined && closed !== Boolean(current.closure?.on);
+  await logAdmin(request, caller, "shop.save", keys.join(", "), switched ? (closed ? "Closed the shop" : "Opened the shop") : `Saved ${keys.join(", ")}`);
   return json({ ok: true });
 }
 
-/** Admin: reset every setting to the original values. */
+/** Admin: reset every setting to the original values. A closed shop stays closed: a reset must not open it. */
 export async function DELETE(request: Request) {
   if (!sameOrigin(request)) return json({ error: "Not allowed." }, 403);
   const { caller, error } = await requireAdmin(request);
   if (error) return error;
-  await adminDb().doc(SHOP_DOC).set({});
-  revalidateTag(SHOP_TAG, { expire: 0 });
+  const ref = adminDb().doc(SHOP_DOC);
+  const closure = (await ref.get()).data()?.closure;
+  await ref.set(closure?.on ? { closure } : {});
+  refreshShopPages();
   await logAdmin(request, caller, "shop.reset", "shop", "Reset every shop setting to the defaults");
   return json({ ok: true });
 }

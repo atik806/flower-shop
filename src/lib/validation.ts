@@ -299,6 +299,14 @@ const walletAccountSchema = z
 
 export const shopPatchSchema = z
   .object({
+    closure: z
+      .object({
+        on: z.boolean(),
+        title: text(80).trim().min(1, "Write a heading for the closed page."),
+        message: text(500).trim(),
+        reopens: text(80).trim(),
+      })
+      .strict(),
     sections: z.object({ plants: z.boolean() }).strict(),
     sizeChoice: z.boolean(),
     occasions: z.partialRecord(occasionEnum, z.boolean()),

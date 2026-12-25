@@ -116,7 +116,8 @@ export function saveShopData(patch: Partial<ShopData>) {
 export async function resetShopData() {
   const { ok, data } = await apiFetch("/api/admin/shop", { method: "DELETE" });
   if (!ok) throw new Error((data as { error?: string }).error ?? "Reset failed");
-  setShopDataRaw({});
+  // The server keeps a closed shop closed.
+  setShopDataRaw(raw.closure?.on ? { closure: raw.closure } : {});
 }
 
 /** Memoised selector helper for components. */

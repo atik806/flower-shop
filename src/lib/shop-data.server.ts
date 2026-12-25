@@ -1,5 +1,6 @@
 import "server-only";
-import { cacheLife, cacheTag } from "next/cache";
+import { cacheLife, cacheTag, revalidateTag } from "next/cache";
+import { after } from "next/server";
 import { adminDb, hasAdminCredentials } from "@/lib/firebase/admin";
 import { priceSize, type Pricing } from "@/lib/offers";
 import { findProduct, isListed, normalize, saleSizes, visibleProducts, type AdminProduct, type ShopData } from "@/lib/shop-model";
@@ -30,6 +31,22 @@ async function tryRead(): Promise<{ ok: boolean; data: Partial<ShopData> }> {
     console.error("[shop-data] read failed", error);
     return { ok: false, data: {} };
   }
+}
+
+/** Longer than any page takes to rebuild. */
+const SETTLE_MS = 4000;
+
+/**
+ * Call after saving the shop data: every page is rebuilt on its next visit. A page that was being
+ * rebuilt during the save is stored afterwards with the old data and would keep it (a closed shop
+ * would stay open there), so the pages are refreshed once more when those rebuilds are done.
+ */
+export function refreshShopPages() {
+  revalidateTag(SHOP_TAG, { expire: 0 });
+  after(async () => {
+    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+    revalidateTag(SHOP_TAG, { expire: 0 });
+  });
 }
 
 /** Uncached read, for pricing orders. */
