@@ -78,16 +78,16 @@ export const defaultSiteContent: SiteContent = {
       highlight: "No guesswork.",
       text: "Every Phool Ghor order is made by a florist, checked by a second pair of eyes and photographed before it leaves the studio.",
       steps: [
-        { title: "Choose and personalise", text: "Pick a bouquet, a size and extras like a vase or chocolates. Write your message and we hand-write it on our card." },
+        { title: "Choose and personalise", text: "Pick a bouquet and add extras like a vase or chocolates. Write your message and we hand-write it on our card." },
         { title: "We arrange it fresh", text: "A florist hand-ties your order that morning with stems from our studio cold room. We send you a photo before it leaves." },
         { title: "Delivered with care", text: "Our own riders call ahead, carry flowers upright in cooled boxes and hand them over in your chosen slot." },
       ],
     },
-    reviews: { eyebrow: "Kind words", title: "Rated 4.9 by Dhaka", rating: 4.9, count: 2417 },
+    reviews: { eyebrow: "Kind words", title: "What our customers say", rating: 0, count: 0 },
     areas: {
       eyebrow: "Where we deliver",
       title: "All across Dhaka, by our own riders",
-      text: "{slots} delivery slots a day, including a midnight surprise slot. Sending from abroad? Pay by card and we'll keep you posted on WhatsApp.",
+      text: "{slots} delivery slots a day, including a midnight surprise slot. Pay by bKash Send Money, or cash on delivery in Dhaka city.",
     },
     reminder: { title: "Never miss a birthday again", text: "Save important dates and we'll remind you a few days before.", button: "Set a reminder" },
   },
@@ -96,7 +96,7 @@ export const defaultSiteContent: SiteContent = {
     popularLabel: "Popular",
     messagePlaceholder: "Write your message. We hand-write it on a Phool Ghor card.",
     messageIdeas: ["Happy birthday! Wishing you the most beautiful year.", "Happy anniversary, my love. Here's to forever.", "Thinking of you and sending love.", "Congratulations! So proud of you."],
-    trustBadges: ["7-day freshness promise", "Photo before delivery", "Secure mobile & card payment"],
+    trustBadges: ["7-day freshness promise", "Photo before delivery", "bKash or cash on delivery"],
     flowerCare: "Trim 2 cm off each stem at an angle, place in fresh water with the flower food sachet and change the water every two days. Keep away from direct sun, fruit and the AC. Most arrangements last 5–8 days.",
     plantCare: "Keep in bright, indirect light and away from AC vents. Water when the top 2 cm of soil is dry, roughly once a week, and never leave the pot standing in water.",
     deliveryExtra: "We call the recipient before arriving and send you a photo of the arrangement before it leaves our studio.",
@@ -109,13 +109,8 @@ export const defaultSiteContent: SiteContent = {
     heading: "Fresh every morning",
     body: "Our stems arrive before dawn: roses and gerberas from growers near Jashore and Savar, tulips and orchids flown in each week. Every bouquet is hand-tied to order, never pre-made, and checked by a second florist before it goes out.\n\nWe use our own riders rather than courier services, so your flowers travel upright, cool and fast, and someone who cares hands them over.",
     image: "/products/garden-party.jpg",
-    stats: [
-      { value: "2019", label: "Studio opened in Banani" },
-      { value: "14", label: "Florists and riders" },
-      { value: "38k+", label: "Deliveries across Dhaka" },
-      { value: "4.9★", label: "Average customer rating" },
-    ],
-    note: "Phool Ghor is a demo storefront built by VibeFlow. Figures and contact details are illustrative.",
+    stats: [],
+    note: "",
   },
   faq: {
     eyebrow: "Help",
@@ -134,8 +129,8 @@ export const defaultSiteContent: SiteContent = {
       {
         title: "Payment",
         items: [
-          { q: "Which payment methods do you accept?", a: "Mobile financial services (bKash, Nagad), Visa, Mastercard and Amex (including international cards), and cash on delivery in Dhaka city." },
-          { q: "I live abroad. Can I order?", a: "Yes, many of our customers do. Pay by international card, and we'll keep you updated on WhatsApp with a photo before delivery." },
+          { q: "Which payment methods do you accept?", a: "bKash (Send Money) and cash on delivery. Cash on delivery is available in Dhaka city. For Greater Dhaka, please pay by bKash. At checkout we show our bKash number: send the total, then enter your transaction ID (TrxID)." },
+          { q: "I live abroad. Can I order?", a: "Yes. We don't take international cards at the moment, so ask someone in Bangladesh to pay for you by bKash Send Money, or choose cash on delivery in Dhaka city. We'll keep you updated on WhatsApp with a photo before delivery." },
           { q: "Are prices inclusive of VAT?", a: "Yes. The price you see includes VAT. Delivery is added at checkout." },
         ],
       },
@@ -170,6 +165,12 @@ export const defaultSiteContent: SiteContent = {
       { name: "ZZ plant", image: "/products/zz-plant.jpg", text: "Happy almost anywhere, even in low light. Water only when the soil is completely dry, every 2–3 weeks." },
     ],
   },
+};
+
+/** What saved content may look like: the defaults, plus an example item for lists that start empty. */
+export const siteContentShape: SiteContent = {
+  ...defaultSiteContent,
+  about: { ...defaultSiteContent.about, stats: [{ value: "", label: "" }] },
 };
 
 const isObject = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value);

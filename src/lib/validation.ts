@@ -6,6 +6,7 @@ import { colours, occasions, productTypes } from "@/lib/catalog";
 import { normalizeBdPhone } from "@/lib/delivery";
 import { MAX_SAVED_ADDRESSES } from "@/lib/order-model";
 import { defaultShopData } from "@/lib/shop-model";
+import { siteContentShape } from "@/lib/site-content";
 import { contactTopics } from "@/lib/messages";
 import { memberRoles } from "@/lib/team";
 
@@ -307,7 +308,7 @@ export const shopPatchSchema = z
     addons: z.array(addon).max(50),
     delivery,
     content: shaped(defaultShopData.content, "content"),
-    site: shaped(defaultShopData.site, "site"),
+    site: shaped(siteContentShape, "site"),
     reviews: z.array(review).max(500),
     offers: z.array(offer).max(100),
     theme: z

@@ -74,7 +74,7 @@ export default function HomeEditor() {
           />
         </Section>
 
-        <Section title="Reviews strip" text="The moving row of reviews. The reviews themselves are in Reviews.">
+        <Section title="Reviews strip" text="The moving row of reviews. The reviews themselves are in Reviews. Set the number of ratings to 0 to hide the star rating.">
           <HeadingFields value={draft.reviews} onChange={(value) => set("reviews", { ...draft.reviews, ...value })} />
           <div className="grid gap-4 sm:grid-cols-2">
             <NumberInput label="Average rating shown" value={draft.reviews.rating} min={0} max={5} step={0.1} onChange={(rating) => set("reviews", { ...draft.reviews, rating: Math.min(5, Math.max(0, rating)) })} />

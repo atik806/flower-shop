@@ -253,7 +253,7 @@ export default function HomeView() {
               <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-rose-ink">{home.reviews.eyebrow}</p>
               <h2 className="display-font mt-2 text-3xl font-bold tracking-[-0.03em] text-ink sm:text-4xl">{home.reviews.title}</h2>
             </div>
-            <Rating value={home.reviews.rating} count={home.reviews.count} size={16} />
+            {home.reviews.count > 0 && <Rating value={home.reviews.rating} count={home.reviews.count} size={16} />}
           </Reveal>
           <ReviewsCarousel reviews={reviews} />
         </div>
