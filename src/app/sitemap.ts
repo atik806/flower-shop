@@ -1,18 +1,17 @@
 import type { MetadataRoute } from "next";
-import { siteUrl } from "@/lib/site-url";
 import { occasions } from "@/lib/catalog";
+import { absoluteUrl, linkableImages, occasionIndexable } from "@/lib/seo";
 import { getShopDataRaw } from "@/lib/shop-data.server";
 import { normalize, visibleProducts } from "@/lib/shop-model";
 
-const BASE = siteUrl;
-
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  // Products as the admin has them now: deleted and hidden ones are left out.
-  const products = visibleProducts(normalize(await getShopDataRaw()));
-  const pages = ["", "/shop", "/delivery", "/care", "/faq", "/contact", "/about", "/track"];
+  // As the admin has it now: deleted and hidden products, and switched-off occasions, are left out.
+  const data = normalize(await getShopDataRaw());
+  const pages = ["/", "/shop", "/delivery", "/care", "/faq", "/contact", "/about", "/track"];
   return [
-    ...pages.map((path) => ({ url: `${BASE}${path}`, changeFrequency: "weekly" as const, priority: path === "" ? 1 : 0.6 })),
-    ...occasions.map((o) => ({ url: `${BASE}/occasions/${o.slug}`, changeFrequency: "weekly" as const, priority: 0.8 })),
-    ...products.map((p) => ({ url: `${BASE}/product/${p.slug}`, changeFrequency: "weekly" as const, priority: 0.7, ...(p.images[0]?.startsWith("/") ? { images: [`${BASE}${p.images[0]}`] } : {}) })),
+    ...pages.map((path) => ({ url: absoluteUrl(path) })),
+    ...occasions.filter((occasion) => occasionIndexable(occasion.slug, data)).map((occasion) => ({ url: absoluteUrl(`/occasions/${occasion.slug}`) })),
+    // Image addresses are written into the XML as they are, so "&" and friends must be encoded.
+    ...visibleProducts(data).map((product) => ({ url: absoluteUrl(`/product/${product.slug}`), images: linkableImages(product.images).map((src) => encodeURI(absoluteUrl(src)).replace(/&/g, "&amp;")) })),
   ];
 }

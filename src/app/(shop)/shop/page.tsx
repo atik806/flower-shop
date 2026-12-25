@@ -1,16 +1,26 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
-import ShopView, { ShopSkeleton } from "./shop-view";
+import JsonLd from "@/components/json-ld";
+import { breadcrumbLd, flowerWords, pageMeta, productListLd } from "@/lib/seo";
+import { getShopDataRaw } from "@/lib/shop-data.server";
+import { normalize, visibleProducts } from "@/lib/shop-model";
+import ShopView from "./shop-view";
 
-export const metadata: Metadata = {
-  title: "Shop flowers & plants",
-  description: "Browse roses, lilies, orchids, sunflowers, gerberas, tulips and plants. Filter by occasion, colour and price. Same-day delivery in Dhaka.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const data = normalize(await getShopDataRaw());
+  return pageMeta({
+    title: "Buy Flowers Online in Dhaka: All Bouquets",
+    description: `Browse ${flowerWords(data)}, hand-tied by our florists. Free message card with every order and same-day delivery in Dhaka.`,
+    // Filtered addresses (?type=…, ?sort=…) all point search engines here.
+    path: "/shop",
+  });
+}
 
-export default function ShopPage() {
+export default async function ShopPage() {
+  const products = visibleProducts(normalize(await getShopDataRaw())).sort((a, b) => b.popularity - a.popularity);
   return (
-    <Suspense fallback={<ShopSkeleton />}>
+    <>
+      <JsonLd graph={[breadcrumbLd([{ name: "All flowers", path: "/shop" }]), productListLd("All flowers", products)]} />
       <ShopView />
-    </Suspense>
+    </>
   );
 }

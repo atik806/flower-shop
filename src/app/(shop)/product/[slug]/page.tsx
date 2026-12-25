@@ -1,37 +1,34 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { products } from "@/lib/catalog";
-import { getShopDataRaw } from "@/lib/shop-data.server";
-import { findProduct, isListed, normalize, saleSizes } from "@/lib/shop-model";
+import JsonLd from "@/components/json-ld";
+import { products as seedProducts } from "@/lib/catalog";
+import { breadcrumbLd, linkableImages, pageMeta, productDescription, productLd } from "@/lib/seo";
+import { getLiveProduct, getShopDataRaw } from "@/lib/shop-data.server";
+import { findProduct, normalize, visibleProducts } from "@/lib/shop-model";
 import ProductReviews from "./product-reviews";
 import ProductShell from "./product-shell";
 
-export function generateStaticParams() {
-  return products.map((product) => ({ slug: product.slug }));
+/** Builds the pages of the products on sale now; ones added later are built on their first visit. */
+export async function generateStaticParams() {
+  const listed = visibleProducts(normalize(await getShopDataRaw()));
+  // Next needs at least one address here, even if the shop is empty.
+  return (listed.length > 0 ? listed : seedProducts.slice(0, 1)).map((product) => ({ slug: product.slug }));
 }
-
-/** The product as the shop sells it now (admin edits included), or undefined if it's deleted or hidden. */
-async function liveProduct(slug: string) {
-  const data = normalize(await getShopDataRaw());
-  const product = findProduct(slug, data);
-  return product && isListed(product, data) ? { product, data } : undefined;
-}
-
-/** Uploaded photos are data URLs; only real image paths are worth putting in metadata. */
-const linkableImages = (images: string[]) => images.filter((src) => !src.startsWith("data:"));
 
 export async function generateMetadata({ params }: PageProps<"/product/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const live = await liveProduct(slug);
+  const live = await getLiveProduct(slug);
   if (!live) return { title: "Product not found", robots: { index: false } };
-  const { product, data } = live;
-  const prices = saleSizes(product, data).map((size) => size.price);
-  const images = linkableImages(product.images).slice(0, 1);
-  return {
-    title: `${product.name}: ${product.tagline}`,
-    description: `${product.description} ${prices.length > 1 ? "From " : ""}৳${Math.min(...prices).toLocaleString("en-IN")}. ${product.sameDay ? "Same-day delivery in Dhaka." : "Next-day delivery in Dhaka."}`,
-    ...(images.length ? { openGraph: { images } } : {}),
-  };
+  const { product, prices } = live;
+  const lowest = prices.reduce((low, next) => (next.price < low.price ? next : low));
+  const photo = linkableImages(product.images)[0];
+  return pageMeta({
+    title: product.name,
+    description: productDescription(product, lowest, prices.length > 1),
+    path: `/product/${product.slug}`,
+    image: photo ? { src: photo, alt: product.name } : undefined,
+  });
 }
 
 export default function ProductPage({ params }: PageProps<"/product/[slug]">) {
@@ -58,46 +55,23 @@ function ProductSkeleton() {
 
 async function ProductContent({ params }: { params: PageProps<"/product/[slug]">["params"] }) {
   const { slug } = await params;
-  const live = await liveProduct(slug);
-  // Deleted or hidden: the shell shows "not found" / "not available" with suggestions.
-  if (!live) {
-    return (
-      <div className="mx-auto max-w-[1240px] px-5 pb-20 pt-6 lg:px-8">
-        <ProductShell slug={slug}>
-          <ProductReviews slug={slug} />
-        </ProductShell>
-      </div>
-    );
-  }
-
-  const { product, data } = live;
-  const prices = saleSizes(product, data).map((size) => size.price);
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    name: product.name,
-    description: product.description,
-    image: linkableImages(product.images),
-    brand: { "@type": "Brand", name: "Phool Ghor" },
-    // Google rejects an AggregateRating with no reviews, and a new product has none yet.
-    ...(product.reviewCount > 0 ? { aggregateRating: { "@type": "AggregateRating", ratingValue: product.rating, reviewCount: product.reviewCount } } : {}),
-    offers: {
-      "@type": "AggregateOffer",
-      priceCurrency: "BDT",
-      lowPrice: Math.min(...prices),
-      highPrice: Math.max(...prices),
-      availability: product.soldOut ? "https://schema.org/OutOfStock" : "https://schema.org/InStock",
-    },
-  };
+  const live = await getLiveProduct(slug);
+  // Deleted or never existed: a real "not found". Hidden for now: the shell says so, with suggestions.
+  if (!live && !findProduct(slug, normalize(await getShopDataRaw()))) notFound();
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      {live && (
+        <JsonLd
+          graph={[
+            productLd(live.product, live.prices, live.data),
+            breadcrumbLd([{ name: "All flowers", path: "/shop" }, { name: live.product.name, path: `/product/${slug}` }]),
+          ]}
+        />
+      )}
       <div className="mx-auto max-w-[1240px] px-5 pb-20 pt-6 lg:px-8">
         <ProductShell slug={slug}>
-
-        <ProductReviews slug={slug} />
-
+          <ProductReviews slug={slug} />
         </ProductShell>
       </div>
     </>
