@@ -3,7 +3,7 @@
 An online florist in Dhaka: same-day flower delivery, bouquets and plants. Flowers only: no cakes.
 Shop data, orders, coupons and customer accounts live in **Firebase** (Firestore + Authentication,
 free Spark plan, project `phoolghor-35d77`, database in `asia-south1`). No online payment is taken
-yet: bKash, Nagad and card are recorded as the chosen method only.
+yet: customers pay by bKash Send Money (checked by hand) or cash on delivery.
 
 Built with Next.js 16 (App Router, Turbopack, `cacheComponents`), React 19, Tailwind CSS 4 and Firebase.
 
@@ -33,7 +33,7 @@ starts reloading in a loop. Stop the dev server first, or restart it after the b
 | `/occasions/[slug]` | Occasion landing pages (birthday, anniversary, love, …), statically generated |
 | `/product/[slug]` | Product page: size, delivery date + time slot, free card message, add-ons, reviews |
 | `/cart` | Full basket |
-| `/checkout` | 4 steps: delivery & recipient → your details → payment (bKash / Nagad / card / COD) → review |
+| `/checkout` | 2 steps: delivery details → payment (bKash Send Money or cash on delivery) and confirm |
 | `/order?id=PG-…` | Confirmation and tracking timeline |
 | `/track` | Order lookup by order number + sender's or recipient's mobile |
 | `/account` | Optional Google sign-in. Orders (reorder), my coupons, wishlist, saved addresses, occasion reminders |
@@ -209,11 +209,11 @@ Message ids are kept in `telegramMessages/{orderId}` (server only).
 - **Order status** is set by the admin; the customer's order page checks for updates every minute.
 - **Coupons** come off the item total after offers; delivery is never discounted. One coupon per order.
 
-## Placeholder content
+## Built-in content
 
-The phone numbers, WhatsApp number, email and studio address in the footer and contact page are
-placeholders. The headline stats (rating, review and delivery counts) and the reviews are
-illustrative. Replace them before using this for a real shop.
+A new shop, or one reset in the admin, starts with the text in `src/lib/site-content.ts` and the
+starter products in `src/lib/catalog.ts`. Contact details, reviews and headline figures start empty:
+fill them in from the admin with real ones. Payments start as bKash (Send Money) and cash on delivery.
 
 ## Code map
 

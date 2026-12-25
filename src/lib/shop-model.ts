@@ -6,7 +6,7 @@ import { addons as seedAddons, type Addon } from "@/lib/addons";
 import { colours, matchesQuery, occasions, products as seedProducts, productTypes, type OccasionSlug, type Product, type ProductType } from "@/lib/catalog";
 import { defaultDelivery, normalizeBdPhone, type DeliveryConfig } from "@/lib/delivery";
 import { defaultOffers, fromPricing, priceSize, type Offer } from "@/lib/offers";
-import { reviews as seedReviews, type Review } from "@/lib/reviews";
+import type { Review } from "@/lib/reviews";
 import { defaultSiteContent, mergeContent, type SiteContent } from "@/lib/site-content";
 
 export type SectionKey = "plants";
@@ -96,9 +96,10 @@ export const defaultShopData: ShopData = {
   sections: { plants: true },
   sizeChoice: false,
   occasions: Object.fromEntries(occasions.map((o) => [o.slug, true])) as Record<OccasionSlug, boolean>,
-  payments: { bkash: true, nagad: true, card: true, cod: true },
+  payments: { bkash: true, nagad: false, card: false, cod: true },
   paymentAccounts: { bkash: { number: "01886500542", kind: "personal" }, nagad: { number: "", kind: "personal" } },
-  products: seedProducts,
+  // The starter products' ratings are samples, so they are never shown or sent to search engines.
+  products: seedProducts.map((product) => ({ ...product, reviewCount: 0 })),
   addons: seedAddons.map((addon) => ({ ...addon, enabled: true })),
   delivery: defaultDelivery,
   content: {
@@ -112,15 +113,16 @@ export const defaultShopData: ShopData = {
       secondaryButton: "Send today",
     },
     contact: {
-      phone: "09612-345678",
-      whatsapp: "+880 1700-000000",
-      email: "hello@phoolghor.example",
-      address: "Road 11, Banani, Dhaka",
+      // Empty until the admin fills them in (Store content): empty ones are left off the shop.
+      phone: "",
+      whatsapp: "",
+      email: "",
+      address: "",
       hours: "9 am – 10 pm, every day",
     },
   },
   site: defaultSiteContent,
-  reviews: seedReviews,
+  reviews: [],
   offers: defaultOffers,
   theme: defaultTheme,
 };

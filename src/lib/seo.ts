@@ -7,7 +7,7 @@ import type { OccasionSlug } from "@/lib/catalog";
 import { phoneLink } from "@/lib/contact-links";
 import { formatClock, normalizeBdPhone } from "@/lib/delivery";
 import type { Pricing } from "@/lib/offers";
-import { defaultShopData, stockedTypes, visibleProducts, walletLabel, walletMethods, type AdminProduct, type ShopData } from "@/lib/shop-model";
+import { stockedTypes, visibleProducts, walletLabel, walletMethods, type AdminProduct, type ShopData } from "@/lib/shop-model";
 import { siteUrl } from "@/lib/site-url";
 
 export const SITE_NAME = "Phool Ghor";
@@ -129,9 +129,8 @@ export function shopLd(data: ShopData, lowest: number, highest: number) {
       logo: absoluteUrl("/brand/phool-ghor-logo.png"),
       image: absoluteUrl(shareImage.url),
       description: `Online florist in Dhaka, Bangladesh, delivering hand-tied bouquets the same day for orders placed by ${cutoffWords(data)}.`,
-      // The sample phone and address the shop started with are not real, so they are never published.
       ...(normalizeBdPhone(contact.phone) ? { telephone: phoneLink(contact.phone).slice(4) } : {}),
-      ...(contact.address.trim() && contact.address !== defaultShopData.content.contact.address
+      ...(contact.address.trim()
         ? { address: { "@type": "PostalAddress", streetAddress: contact.address.trim(), addressLocality: "Dhaka", addressCountry: "BD" } }
         : {}),
       areaServed: data.delivery.zones.flatMap((zone) => zone.areas).map((name) => ({ "@type": "Place", name })),

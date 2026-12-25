@@ -76,7 +76,11 @@ export default function TrackView() {
         </section>
       )}
       <p className="mt-12 text-sm text-muted">
-        Need help? Call <a href={phoneLink(contact.phone)} className="tap font-bold text-ink underline underline-offset-4 hover:text-rose-ink">{contact.phone}</a> or message us on WhatsApp <a href={whatsappLink(contact.whatsapp)} target="_blank" rel="noopener noreferrer" className="tap font-bold text-ink underline underline-offset-4 hover:text-rose-ink">{contact.whatsapp}</a>, {contact.hours}.
+        {contact.phone && contact.whatsapp ? (
+          <>Need help? Call <a href={phoneLink(contact.phone)} className="tap font-bold text-ink underline underline-offset-4 hover:text-rose-ink">{contact.phone}</a> or message us on WhatsApp <a href={whatsappLink(contact.whatsapp)} target="_blank" rel="noopener noreferrer" className="tap font-bold text-ink underline underline-offset-4 hover:text-rose-ink">{contact.whatsapp}</a>{contact.hours && `, ${contact.hours}`}.</>
+        ) : (
+          <>Need help? <Link href="/contact" className="tap font-bold text-ink underline underline-offset-4 hover:text-rose-ink">Contact us</Link>.</>
+        )}
       </p>
     </div>
   );
