@@ -14,6 +14,7 @@ import { auth } from "@/lib/firebase/client";
 import { resetShopData, SAVE_ERROR_EVENT, sectionInfo, useShopData, type SectionKey } from "@/lib/shop-data";
 import { toast } from "@/lib/shop-state";
 import { roleAtLeast, roleInfo, type TeamRole } from "@/lib/team";
+import { markTeamDevice } from "@/lib/team-device";
 import { useAdminLiveData, useAllOrders } from "./admin-data";
 import { RoleProvider, useCan, useRole, useTeamRole } from "./team-role";
 import { Button, inputClass } from "./ui";
@@ -339,6 +340,11 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   const [menuOpen, setMenuOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   useAdminLiveData(Boolean(role));
+
+  // The team's own visits to the shop would drown out the customers in the visitor numbers.
+  useEffect(() => {
+    if (role) markTeamDevice();
+  }, [role]);
 
   useEffect(() => {
     const onError = (event: Event) => toast("Couldn't save", (event as CustomEvent<string>).detail);

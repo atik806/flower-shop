@@ -215,6 +215,15 @@ Message ids are kept in `telegramMessages/{orderId}` (server only).
 - `public/images/share-cover.jpg` (1200×630) is the picture for shared links; product links use the product's photo.
 - Google Search Console: set `GOOGLE_SITE_VERIFICATION` on Vercel (Production), redeploy, verify, then submit `/sitemap.xml`.
 
+## Visitor numbers
+
+Vercel → project `phool-ghor` → **Analytics** counts shop visits (`src/components/visitor-analytics.tsx`). It must be
+enabled there once. No cookies, and the admin pages don't load it.
+
+- The path customers take is visible as page counts: `/product/…` → `/checkout` → `/order` (an order was placed).
+- Everything after `?` is removed before sending, because order links carry the order number. Only `utm_…` tags stay.
+- A browser that has signed in to the admin is not counted (`src/lib/team-device.ts`).
+
 ## Rules worth knowing
 
 - **Same-day cut-off** defaults to 2 pm Dhaka time, and slots need 3 hours' notice. Both can be changed in the admin; the defaults are in `defaultDelivery` in `src/lib/delivery.ts`.
