@@ -12,6 +12,7 @@ export function phoneLink(phone: string) {
   return `tel:${international ? "+" : ""}${internationalDigits(phone)}`;
 }
 
-export const whatsappLink = (number: string) => `https://wa.me/${internationalDigits(number)}`;
+/** Opens a WhatsApp chat, with `text` already typed in for the customer to send. */
+export const whatsappLink = (number: string, text?: string) => `https://wa.me/${internationalDigits(number)}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
 
 export const emailLink = (email: string) => `mailto:${email.trim()}`;

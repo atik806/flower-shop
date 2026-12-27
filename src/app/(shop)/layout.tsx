@@ -1,5 +1,6 @@
 import { ViewTransition } from "react";
 import Overlays from "@/components/overlays";
+import VisitorAnalytics from "@/components/visitor-analytics";
 import ShopGate from "@/components/shop-gate";
 import SiteFooter from "@/components/site-footer";
 import SiteHeader from "@/components/site-header";
@@ -27,6 +28,7 @@ export default async function ShopLayout({ children }: Readonly<{ children: Reac
       <SiteFooter />
       <Overlays />
       </ShopGate>
+      <VisitorAnalytics />
     </ThemeScope>
     </AuthProvider>
     </ShopDataProvider>

@@ -5,11 +5,12 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, ViewTransition } from "react";
 import { AccordionItem } from "@/components/accordion";
 import DeliveryPicker from "@/components/delivery-picker";
-import { CameraIcon, CheckIcon, LeafIcon, ShieldIcon, TruckIcon } from "@/components/icons";
+import { CameraIcon, CheckIcon, LeafIcon, ShieldIcon, TruckIcon, WhatsAppIcon } from "@/components/icons";
 import { flyToBasket } from "@/components/motion";
 import { Rating, WishlistButton } from "@/components/product-card";
 import { formatPrice } from "@/lib/addons";
 import { typeLabel, type Size } from "@/lib/catalog";
+import { whatsappLink } from "@/lib/contact-links";
 import { formatClock, formatDate } from "@/lib/delivery";
 import PriceTag from "@/components/price-tag";
 import { offerText } from "@/lib/offers";
@@ -17,6 +18,7 @@ import { enabledAddons, findProduct, saleSizes, sizeFor, sizePricing, useShopDat
 import { addToCart, cartOpenStore, deliveryStore, linePrice, toast } from "@/lib/shop-state";
 
 const MESSAGE_LIMIT = 200;
+const shopUrl = "https://phoolghor.store";
 
 export default function ProductDetail({ slug }: { slug: string }) {
   const data = useShopData();
@@ -58,6 +60,10 @@ export default function ProductDetail({ slug }: { slug: string }) {
     midnightSlot?.surcharge ? `Midnight surprise delivery is +${formatPrice(midnightSlot.surcharge)}.` : "",
     page.deliveryExtra,
   ].filter(Boolean).join(" ");
+
+  // The link is the page's own address, so the shop can see exactly which bouquet the customer means.
+  const whatsapp = data.content.contact.whatsapp.trim();
+  const whatsappText = `Hi Phool Ghor! ${soldOut ? "Is this bouquet coming back" : "I'd like to order this bouquet"}: ${product.name} (${formatPrice(pricing.price)})${soldOut ? "?" : ""}\n${shopUrl}/product/${slug}`;
 
   const add = (thenCheckout: boolean) => {
     if (soldOut) return;
@@ -269,13 +275,25 @@ export default function ProductDetail({ slug }: { slug: string }) {
               )}
             </p>
           </div>
-          <div className="mt-4 grid grid-cols-[1fr_auto] gap-3">
+          <div className={`mt-4 grid gap-2 sm:grid-cols-[1fr_auto] sm:gap-3 ${whatsapp ? "grid-cols-[1fr_auto_auto]" : "grid-cols-[1fr_auto]"}`}>
             <button type="button" onClick={() => add(false)} disabled={soldOut} className="press bg-rose py-4 text-xs font-bold uppercase tracking-[0.14em] text-white shadow-[0_10px_26px_rgba(165,82,97,0.28)] hover:bg-rose-dark disabled:cursor-not-allowed disabled:bg-line-strong disabled:shadow-none">
               {soldOut ? "Sold out" : "Add to basket"}
             </button>
             <button type="button" onClick={() => add(true)} disabled={soldOut} className="press disabled:cursor-not-allowed disabled:opacity-40 border border-line-strong px-5 py-4 text-xs font-bold uppercase tracking-[0.14em] text-ink hover:border-rose-ink hover:text-rose-ink">
               Buy now
             </button>
+            {whatsapp && (
+              // Phones: a square logo button, so the bar that stays on screen keeps its height.
+              <a
+                href={whatsappLink(whatsapp, whatsappText)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="press flex w-12 items-center justify-center gap-2.5 border border-line-strong text-xs font-bold text-ink hover:border-[#1a9e50] sm:col-span-2 sm:w-auto sm:py-3.5"
+              >
+                <WhatsAppIcon size={20} className="shrink-0 text-[#1a9e50]" />
+                <span className="sr-only sm:not-sr-only">{soldOut ? "Ask on WhatsApp" : "Order on WhatsApp"}</span>
+              </a>
+            )}
           </div>
         </div>
 
