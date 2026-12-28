@@ -6,7 +6,11 @@ import { ChatIcon, MailIcon, PhoneIcon, PinIcon } from "@/components/icons";
 import NewsletterForm from "@/components/newsletter-form";
 import { emailLink, phoneLink, whatsappLink } from "@/lib/contact-links";
 import { enabledOccasions, hasStockedType, useShopData, type ShopData } from "@/lib/shop-data";
+import { landingPath, openLandings } from "@/lib/landing";
 import { walletLabel, walletMethods } from "@/lib/shop-model";
+
+/** Search pages worth a link on every page; the rest are linked from the home page. */
+const footerLandings = ["rose-bouquets", "birthday-flowers", "midnight-flower-delivery", "flower-bouquet-price"];
 
 const buildColumns = (data: ShopData) => [
   {
@@ -19,6 +23,7 @@ const buildColumns = (data: ShopData) => [
     ],
   },
   ...(enabledOccasions(data).length > 0 ? [{ title: "Occasions", links: enabledOccasions(data).slice(0, 6).map((o) => [o.label, `/occasions/${o.slug}`]) }] : []),
+  { title: "Popular", links: [...openLandings(data).filter((landing) => footerLandings.includes(landing.slug)).map((landing) => [landing.label, landingPath(landing)]), ["বাংলা", "/bn"]] },
   { title: "Help", links: [["Track your order", "/track"], ["Delivery information", "/delivery"], ["Flower care", "/care"], ["FAQ", "/faq"], ["Contact us", "/contact"]] },
   { title: "Phool Ghor", links: [["Our story", "/about"], ["Your account", "/account"], ["Wishlist", "/account#wishlist"]] },
 ];

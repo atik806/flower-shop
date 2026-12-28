@@ -3,7 +3,8 @@ import { cacheLife, cacheTag, revalidateTag } from "next/cache";
 import { after } from "next/server";
 import { adminDb, hasAdminCredentials } from "@/lib/firebase/admin";
 import { priceSize, type Pricing } from "@/lib/offers";
-import { findProduct, isListed, normalize, saleSizes, visibleProducts, type AdminProduct, type ShopData } from "@/lib/shop-model";
+import { findLanding, landingOpen, landingProducts } from "@/lib/landing";
+import { findProduct, fromPricingOf, isListed, normalize, saleSizes, visibleProducts, type AdminProduct, type ShopData } from "@/lib/shop-model";
 
 export const SHOP_DOC = "shop/data";
 export const SHOP_TAG = "shop";
@@ -87,4 +88,18 @@ export async function getShopPriceRange(): Promise<{ data: ShopData; lowest: num
   else cacheLife("max");
   const prices = visibleProducts(data).filter((product) => !product.soldOut).flatMap((product) => saleSizes(product, data).map((size) => priceSize(product, size, data.offers).price));
   return { data, lowest: prices.length ? Math.min(...prices) : 0, highest: prices.length ? Math.max(...prices) : 0 };
+}
+
+export type LandingData = { data: ShopData; items: { product: AdminProduct; price: number }[] };
+
+/** A search page's products with today's prices, or null while it has nothing to show. Cached for the same reason. */
+export async function getLandingData(slug: string): Promise<LandingData | null> {
+  "use cache";
+  cacheTag(SHOP_TAG);
+  const data = normalize(await getShopDataRaw());
+  if (hasDatedOffer(data)) cacheLife("hours");
+  else cacheLife("max");
+  const landing = findLanding(slug);
+  if (!landing || !landingOpen(landing, data)) return null;
+  return { data, items: landingProducts(landing, data).map((product) => ({ product, price: fromPricingOf(product, data).price })) };
 }

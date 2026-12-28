@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import JsonLd from "@/components/json-ld";
 import { getOccasion, occasions } from "@/lib/catalog";
-import { breadcrumbLd, occasionIndexable, occasionProducts, occasionSearchName, pageMeta, productListLd } from "@/lib/seo";
+import { breadcrumbLd, occasionCanonical, occasionIndexable, occasionProducts, occasionSearchName, pageMeta, productListLd } from "@/lib/seo";
 import { getShopDataRaw } from "@/lib/shop-data.server";
 import { normalize, occasionFor } from "@/lib/shop-model";
 import ShopView, { ShopSkeleton } from "../../shop/shop-view";
@@ -21,10 +21,11 @@ export async function generateMetadata({ params }: PageProps<"/occasions/[slug]"
   return pageMeta({
     title: `${occasionSearchName[slug]} Delivery in Dhaka`,
     description: `${occasion.intro} Order online for same-day delivery across Dhaka.`,
-    path: `/occasions/${slug}`,
+    path: occasionCanonical(slug, data),
     image: { src: image, alt: `${occasionSearchName[slug]} bouquet from Phool Ghor, Dhaka` },
     // An occasion the admin switched off isn't linked from the shop, so it stays out of search too.
-    index: occasionIndexable(slug, data),
+    // Unless it points to its search page: "noindex" there could be read as meant for that page too.
+    index: occasionIndexable(slug, data) || occasionCanonical(slug, data) !== `/occasions/${slug}`,
   });
 }
 
