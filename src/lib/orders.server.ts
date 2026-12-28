@@ -1,5 +1,5 @@
 import "server-only";
-import { randomInt, randomUUID, timingSafeEqual } from "node:crypto";
+import { createHash, randomInt, randomUUID, timingSafeEqual } from "node:crypto";
 import { FieldValue, type Transaction } from "firebase-admin/firestore";
 import { couponDiscount, normalizeCode, normalizeCoupon, type Coupon } from "@/lib/coupons";
 import { addDays, availableSlots, dhakaNow, normalizeBdPhone, zoneForArea } from "@/lib/delivery";
@@ -21,6 +21,8 @@ export type OrderInput = {
   couponCode?: string;
   /** Signed-in customers: add the recipient to their saved addresses under this label. */
   saveAddress?: { label: string } | null;
+  /** The same for every try at one order, so sending it again doesn't make a second one. */
+  requestKey?: string;
 };
 
 export class OrderError extends Error {
@@ -161,15 +163,36 @@ const ID_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 function newOrderId() {
   return `PG-${Array.from({ length: 8 }, () => ID_ALPHABET[randomInt(ID_ALPHABET.length)]).join("")}`;
 }
+/** The order number a request key always leads to, so a repeated request finds its order. */
+function orderIdFor(requestKey: string) {
+  return `PG-${Array.from(createHash("sha256").update(requestKey).digest().subarray(0, 8), (byte) => ID_ALPHABET[byte % ID_ALPHABET.length]).join("")}`;
+}
 export const isOrderId = (id: string) => /^PG-(\d{6}|[A-HJ-NP-Z2-9]{8})$/.test(id);
 
-/** Create the order: price it, use the coupon (counted atomically) and save it. */
-export async function createOrder(input: OrderInput, data: ShopData, caller: Caller | null): Promise<Order> {
+/**
+ * Create the order: price it, use the coupon (counted atomically) and save it.
+ * `repeated`: this request was already answered with an order (the customer's connection dropped
+ * and they tried again), which is returned as it is. The request key is that order's `trackKey`,
+ * the secret of the browser that placed it, so nobody else can get an order back this way.
+ */
+export async function createOrder(input: OrderInput, data: ShopData, caller: Caller | null): Promise<{ order: Order; repeated: boolean }> {
+  const { requestKey } = input;
+  const db = adminDb();
+  const requestedId = requestKey ? orderIdFor(requestKey) : null;
+  // Looked up before the checks: the coupon, TrxID or delivery slot may be used up by now, by this very order.
+  if (requestKey && requestedId) {
+    const earlier = await getOrder(requestedId);
+    if (earlier && sameKey(requestKey, earlier.trackKey)) return { order: earlier, repeated: true };
+  }
+
   const valid = validateOrder(input, data);
   const code = input.couponCode ? normalizeCode(String(input.couponCode)) : "";
-  const db = adminDb();
 
-  const order = await db.runTransaction(async (tx) => {
+  const { order, repeated } = await db.runTransaction(async (tx) => {
+    // Again inside the transaction: the first try may still have been on its way.
+    const earlier = requestedId ? ((await tx.get(db.collection("orders").doc(requestedId))).data() as Order | undefined) : undefined;
+    if (requestKey && earlier && sameKey(requestKey, earlier.trackKey)) return { order: earlier, repeated: true };
+
     let discount = 0;
     let couponWrites: (() => void) | null = null;
     if (code) {
@@ -193,7 +216,7 @@ export async function createOrder(input: OrderInput, data: ShopData, caller: Cal
     }
 
     // Pick an unused order number.
-    let id = newOrderId();
+    let id = requestedId ?? newOrderId();
     for (let tries = 0; tries < 5 && (await tx.get(db.collection("orders").doc(id))).exists; tries++) id = newOrderId();
 
     const { subtotal, deliveryFee, surcharge } = valid.charges;
@@ -228,7 +251,7 @@ export async function createOrder(input: OrderInput, data: ShopData, caller: Cal
       total: Math.max(0, subtotal + deliveryFee + surcharge - discount),
       status: 0,
       ...(caller ? { uid: caller.uid } : {}),
-      trackKey: randomUUID(),
+      trackKey: requestKey ?? randomUUID(),
     };
     couponWrites?.();
     tx.create(db.collection("orders").doc(id), next);
@@ -252,10 +275,10 @@ export async function createOrder(input: OrderInput, data: ShopData, caller: Cal
       }),
     };
     tx.create(db.collection(ORDER_SOURCES).doc(id), sources);
-    return next;
+    return { order: next, repeated: false };
   });
 
-  if (caller && input.saveAddress) {
+  if (!repeated && caller && input.saveAddress) {
     const label = str(input.saveAddress.label, 40) || valid.recipient.name;
     const userRef = db.doc(`users/${caller.uid}`);
     await db
@@ -268,7 +291,7 @@ export async function createOrder(input: OrderInput, data: ShopData, caller: Cal
       })
       .catch((error) => console.error("[orders] save address", error));
   }
-  return order;
+  return { order, repeated };
 }
 
 /**

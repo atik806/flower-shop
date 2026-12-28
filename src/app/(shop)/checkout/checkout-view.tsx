@@ -72,6 +72,9 @@ function AddressPicker({ addresses, onPick }: { addresses: SavedAddress[]; onPic
   );
 }
 
+/** How long to wait for the shop to answer when placing an order. */
+const ORDER_TIMEOUT_MS = 30_000;
+
 function CouponBox({ lines, applied, onApply, signedIn }: { lines: CartLine[]; applied: AppliedCoupon | null; onApply: (coupon: AppliedCoupon | null) => void; signedIn: boolean }) {
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
@@ -89,7 +92,7 @@ function CouponBox({ lines, applied, onApply, signedIn }: { lines: CartLine[]; a
     if (!value.trim()) return setError("Enter a code.");
     setBusy(true);
     setError("");
-    const { data } = await apiFetch("/api/coupons/validate", { method: "POST", json: { code: value, lines } });
+    const { data } = await apiFetch("/api/coupons/validate", { method: "POST", json: { code: value, lines } }).catch(() => ({ data: { error: "We couldn't check that code. Check your internet and try again." } }));
     setBusy(false);
     const result = data as { ok?: boolean; error?: string; code?: string; discount?: number; description?: string };
     if (result.ok && result.code) {
@@ -162,6 +165,7 @@ export default function CheckoutView({ onlinePayments }: { onlinePayments: boole
   const [turnstileReset, setTurnstileReset] = useState(0);
   const [placing, setPlacing] = useState(false);
   const [placeError, setPlaceError] = useState("");
+  const attempt = useRef<{ content: string; key: string } | null>(null);
   const [coupon, setCoupon] = useState<AppliedCoupon | null>(null);
   const [saveAddress, setSaveAddress] = useState(false);
   const [pickingTime, setPickingTime] = useState(false);
@@ -326,27 +330,38 @@ export default function CheckoutView({ onlinePayments }: { onlinePayments: boole
     }
     setPlacing(true);
     setPlaceError("");
-    void apiFetch("/api/orders", {
+    const details = {
+      lines,
+      delivery: { date: delivery.date, slot: delivery.slot },
+      sender: from,
+      recipient: deliverTo,
+      payment,
+      wallet: wallet ? { from: walletFrom, trxId } : null,
+      couponCode: coupon?.code,
+      saveAddress: signedIn && saveAddress ? { label: addressLabel.trim() || deliverTo.name.trim() } : null,
+    };
+    // The same order sent again keeps its key, so the server never saves it twice.
+    const content = JSON.stringify(details);
+    if (attempt.current?.content !== content) attempt.current = { content, key: crypto.randomUUID() };
+    const failed = (message: string) => {
+      setPlacing(false);
+      setPlaceError(message);
+      // A token is good for one check only.
+      setTurnstileToken("");
+      setTurnstileReset((n) => n + 1);
+    };
+    // Weak mobile data can leave a request hanging: stop waiting after a while.
+    const abort = new AbortController();
+    const timer = window.setTimeout(() => abort.abort(), ORDER_TIMEOUT_MS);
+    const request = apiFetch("/api/orders", {
       method: "POST",
-      json: {
-        lines,
-        delivery: { date: delivery.date, slot: delivery.slot },
-        sender: from,
-        recipient: deliverTo,
-        payment,
-        wallet: wallet ? { from: walletFrom, trxId } : null,
-        couponCode: coupon?.code,
-        saveAddress: signedIn && saveAddress ? { label: addressLabel.trim() || deliverTo.name.trim() } : null,
-        turnstileToken: turnstileToken || undefined,
-      },
-    }).then(({ ok, data }) => {
+      json: { ...details, requestKey: attempt.current.key, turnstileToken: turnstileToken || undefined },
+      signal: abort.signal,
+    }).finally(() => window.clearTimeout(timer));
+    void request.then(({ ok, data }) => {
       const result = data as { order?: Order; paymentUrl?: string | null; error?: string };
       if (!ok || !result.order) {
-        setPlacing(false);
-        setPlaceError(result.error ?? "We couldn't place your order. Please try again.");
-        // A token is good for one check only.
-        setTurnstileToken("");
-        setTurnstileReset((n) => n + 1);
+        failed(result.error ?? "We couldn't place your order. Please try again.");
         return;
       }
       rememberOrder(result.order);
@@ -355,6 +370,11 @@ export default function CheckoutView({ onlinePayments }: { onlinePayments: boole
       // Online payment: off to the gateway; it sends the customer back to the order page.
       if (result.paymentUrl) window.location.assign(result.paymentUrl);
       else router.push(`/order?id=${result.order.id}`);
+    }, () => {
+      // No answer: the order may or may not have reached the shop.
+      const { phone, whatsapp } = data.content.contact;
+      const reach = phone || whatsapp;
+      failed(`The connection dropped before we could confirm your order. Check your internet and tap Place order again: we'll only place it once.${reach ? ` Still stuck? Call ${reach}.` : ""}`);
     });
   };
 
