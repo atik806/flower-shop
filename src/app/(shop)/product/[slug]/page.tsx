@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import JsonLd from "@/components/json-ld";
-import { products as seedProducts } from "@/lib/catalog";
-import { landings } from "@/lib/landing";
+import { products as seedProducts, typeLabel } from "@/lib/catalog";
+import { landings, openLandings, landingPath } from "@/lib/landing";
 import { breadcrumbLd, linkableImages, pageMeta, productDescription, productLd } from "@/lib/seo";
 import { getLiveProduct, getShopDataRaw } from "@/lib/shop-data.server";
 import { findProduct, normalize, visibleProducts } from "@/lib/shop-model";
@@ -62,13 +62,15 @@ async function ProductContent({ params }: { params: PageProps<"/product/[slug]">
   // Deleted or never existed: a real "not found". Hidden for now: the shell says so, with suggestions.
   if (!live && !findProduct(slug, normalize(await getShopDataRaw()))) notFound();
 
+  const category = live && openLandings(live.data).find((landing) => landing.type === live.product.type);
+
   return (
     <>
       {live && (
         <JsonLd
           graph={[
             productLd(live.product, live.prices, live.data),
-            breadcrumbLd([{ name: "All flowers", path: "/shop" }, { name: live.product.name, path: `/product/${slug}` }]),
+            breadcrumbLd([{ name: "All flowers", path: "/shop" }, ...(category ? [{ name: typeLabel(live.product.type), path: landingPath(category) }] : []), { name: live.product.name, path: `/product/${slug}` }]),
           ]}
         />
       )}

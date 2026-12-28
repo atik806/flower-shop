@@ -5,6 +5,7 @@ import { ChevronRightIcon } from "@/components/icons";
 import { Reveal } from "@/components/motion";
 import ProductCard from "@/components/product-card";
 import { typeLabel } from "@/lib/catalog";
+import { landingPath, landingsOf, typePath } from "@/lib/landing";
 import { findProduct, isListed, relatedFrom, sectionForType, sectionInfo, useShopData } from "@/lib/shop-data";
 import { useHydrated } from "@/lib/store";
 import ProductDetail from "./product-detail";
@@ -48,12 +49,13 @@ export default function ProductShell({ slug, children }: { slug: string; childre
   }
 
   const related = relatedFrom(product, data);
+  const categories = landingsOf(product, data);
   return (
     <>
       <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap items-center gap-1.5 text-xs text-subtle">
         <Link href="/" className="tap hover:text-rose-ink">Home</Link>
         <ChevronRightIcon size={12} />
-        <Link href={`/shop?type=${product.type}`} className="tap hover:text-rose-ink">{typeLabel(product.type)}</Link>
+        <Link href={typePath(product.type, data)} className="tap hover:text-rose-ink">{typeLabel(product.type)}</Link>
         <ChevronRightIcon size={12} />
         <span aria-current="page" className="text-ink">{product.name}</span>
       </nav>
@@ -73,6 +75,20 @@ export default function ProductShell({ slug, children }: { slug: string; childre
             ))}
           </div>
         </section>
+      )}
+      {categories.length > 0 && (
+        <nav aria-label="Similar flowers" className="mt-14 border-t border-line pt-8">
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-rose-ink">See more like this</p>
+          <ul className="mt-4 flex flex-wrap gap-3">
+            {categories.map((landing) => (
+              <li key={landing.slug}>
+                <Link href={landingPath(landing)} className="press block rounded-full border border-line bg-surface px-4 py-2 text-sm font-semibold text-muted hover:border-rose-ink hover:text-rose-ink">
+                  {landing.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
       )}
     </>
   );

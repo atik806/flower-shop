@@ -12,6 +12,7 @@ import { BagIcon, ChevronDownIcon, CloseIcon, HeartIcon, MenuIcon, SearchIcon, U
 import ThemeToggle from "@/components/theme-toggle";
 import { formatPrice } from "@/lib/addons";
 import { formatClock } from "@/lib/delivery";
+import { colourPath, landingPath, openLandings, typePath } from "@/lib/landing";
 import { enabledOccasions, fromPricingOf, hasStockedType, stockedColours, stockedTypes, visibleProducts, searchProducts, useShopData, type ShopData } from "@/lib/shop-data";
 import { cartCount, cartOpenStore, cartStore, wishlistStore } from "@/lib/shop-state";
 
@@ -20,6 +21,15 @@ type Menu = {
   href: string;
   columns?: { title: string; links: { label: string; href: string }[] }[];
   feature?: { title: string; text: string; href: string; image: string };
+};
+
+/** The flower pages, then any other flower type in stock that has no page of its own. */
+const flowerLinks = (data: ShopData) => {
+  const pages = openLandings(data).filter((landing) => landing.group === "flower");
+  return [
+    ...pages.map((landing) => ({ label: landing.label, href: landingPath(landing) })),
+    ...stockedTypes(data).filter((type) => type.slug !== "plants" && !pages.some((landing) => landing.type === type.slug)).map((type) => ({ label: type.label, href: typePath(type.slug, data) })),
+  ];
 };
 
 function buildMenus(data: ShopData): Menu[] {
@@ -40,8 +50,8 @@ function buildMenus(data: ShopData): Menu[] {
       label: "Flowers",
       href: "/shop",
       columns: [
-        { title: "By flower", links: stockedTypes(data).filter((t) => t.slug !== "plants").map((t) => ({ label: t.label, href: `/shop?type=${t.slug}` })) },
-        { title: "By colour", links: stockedColours(data).filter((c) => ["red", "pink", "white", "yellow"].includes(c.slug)).map((c) => ({ label: `${c.label} flowers`, href: `/shop?colour=${c.slug}` })) },
+        { title: "By flower", links: flowerLinks(data) },
+        { title: "By colour", links: stockedColours(data).filter((c) => ["red", "pink", "white", "yellow"].includes(c.slug)).map((c) => ({ label: `${c.label} flowers`, href: colourPath(c.slug, data) })) },
       ].filter((column) => column.links.length > 0),
       feature: { title: "Same-day picks", text: `Order by ${cutoff} and it arrives today.`, href: "/shop?sameDay=1", image: featureImage },
     },
@@ -180,6 +190,20 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
             ))}
           </ul>
         </div>
+        {flowerLinks(data).length > 0 && (
+        <div>
+          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-rose-ink">By flower</p>
+          <ul className="mt-3 grid grid-cols-2 gap-x-4">
+            {flowerLinks(data).map(({ label, href }) => (
+              <li key={href}>
+                <Link onClick={onClose} href={href} className="block py-2 text-sm text-muted">
+                  {label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+        )}
         {enabledOccasions(data).length > 0 && (
         <div>
           <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-rose-ink">Occasions</p>
