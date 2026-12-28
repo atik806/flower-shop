@@ -30,11 +30,11 @@ export async function POST(request: Request) {
       const reach = phone || whatsapp;
       return json({ error: `The shop is closed right now, so this order wasn't placed. If you already sent the payment, contact us${reach ? ` on ${reach}` : ""} and we'll sort it out.` }, 503);
     }
-    const order = await createOrder(parsed.data as OrderInput, shop, caller);
+    const { order, repeated } = await createOrder(parsed.data as OrderInput, shop, caller);
     // Tell the shop on Telegram, after the customer has their answer (off unless set up).
-    after(() => notifyNewOrder(order));
+    if (!repeated) after(() => notifyNewOrder(order));
     let paymentUrl: string | null = null;
-    if (order.payment !== "cod" && onlinePaymentsEnabled()) {
+    if (order.payment !== "cod" && order.paymentStatus !== "paid" && onlinePaymentsEnabled()) {
       try {
         paymentUrl = await startPayment(order);
       } catch (error) {

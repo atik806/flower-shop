@@ -63,6 +63,8 @@ export const orderInputSchema = z.object({
   couponCode: text(30).optional().nullable(),
   saveAddress: z.object({ label: text(40) }).nullable().optional(),
   turnstileToken: text(2048).optional(),
+  /** Made by the checkout and repeated when the same order is sent again after a dropped connection. */
+  requestKey: z.uuid().optional(),
 });
 
 export const couponValidateSchema = z.object({
