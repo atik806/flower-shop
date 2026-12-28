@@ -40,7 +40,7 @@ const landingBn: Record<string, string> = {
   "rose-bouquets": "গোলাপ ফুলের তোড়া", "lily-bouquets": "লিলি ফুলের তোড়া", "gerbera-bouquets": "জারবেরা ফুলের তোড়া", "chrysanthemum-bouquets": "চন্দ্রমল্লিকা ফুলের তোড়া",
   "flower-bag-bouquets": "ব্যাগে সাজানো ফুল", "birthday-flowers": "জন্মদিনের ফুল", "anniversary-flowers": "বিবাহবার্ষিকীর ফুল", "valentines-day-flowers": "ভালোবাসা দিবসের ফুল",
   "mothers-day-flowers": "আম্মুর জন্য ফুল", "congratulations-flowers": "অভিনন্দনের ফুল", "get-well-soon-flowers": "অসুস্থ প্রিয়জনের জন্য ফুল", "midnight-flower-delivery": "রাত ১২টায় ফুল ডেলিভারি",
-  "flower-bouquet-price": "ফুলের তোড়ার দাম",
+  "flower-bouquet-price": "ফুলের তোড়ার দাম", "best-flower-shop-in-dhaka": "ভালো ফুলের দোকান চেনার উপায়",
 };
 
 export async function generateMetadata(): Promise<Metadata> {
