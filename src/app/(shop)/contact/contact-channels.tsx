@@ -10,7 +10,7 @@ export default function ContactChannels() {
     { icon: PhoneIcon, label: "Call", value: contact.phone, href: phoneLink(contact.phone) },
     { icon: ChatIcon, label: "WhatsApp", value: contact.whatsapp, href: whatsappLink(contact.whatsapp) },
     { icon: MailIcon, label: "Email", value: contact.email, href: emailLink(contact.email) },
-    { icon: PinIcon, label: "Studio", value: contact.address && `${contact.address} (pick-up by appointment)` },
+    { icon: PinIcon, label: "Studio", value: contact.address },
     { icon: ClockIcon, label: "Hours", value: contact.hours },
   ].filter((channel) => channel.value);
   return (
