@@ -44,7 +44,6 @@ export function LandingLinks({ data, except }: { data: ShopData; except?: string
 
 /** Says in plain words what the shop is and where it delivers: the part of the home page search engines quote. */
 export default function ShopGuide({ data, lowest, highest }: { data: ShopData; lowest: number; highest: number }) {
-  const address = data.content.contact.address.trim();
   const midnight = midnightWords(data);
   const questions: { q: string; a: string; link?: { href: string; text: string } }[] = [
     ...(lowest > 0 ? [{ q: "How much does a flower bouquet cost in Dhaka?", a: `Our bouquets cost ${lowest === highest ? formatPrice(lowest) : `${formatPrice(lowest)} to ${formatPrice(highest)}`}, with wrapping and a message card included. Delivery: ${feeWords(data)}.` }] : []),
@@ -64,7 +63,7 @@ export default function ShopGuide({ data, lowest, highest }: { data: ShopData; l
             <h2 className="display-font text-3xl font-bold tracking-[-0.03em] text-ink sm:text-4xl">Your online flower shop in Dhaka</h2>
             <p className="mt-5 text-[15px] leading-7 text-muted">
               Phool Ghor (<span lang="bn">{SITE_NAME_BN}</span>) is a flower shop in Dhaka, Bangladesh, for anyone who wants to send fresh flowers in Dhaka without going to the market. We make bouquets with {flowerWords(data)} and deliver them to homes, offices and hospitals across the city.
-              {address && ` Our studio is at ${address}, Dhaka.`}
+              {" "}We are a delivery-only shop: order online, by phone or on WhatsApp, and we bring the flowers to you.
             </p>
             <p lang="bn" className="mt-4 text-[15px] leading-8 text-muted">
               ঢাকায় অনলাইনে ফুল কিনতে চান? ফুল ঘর একটি অনলাইন ফুলের দোকান। পছন্দের ফুলের তোড়া বেছে নিন, আমরা পৌঁছে দেব আপনার প্রিয়জনের ঠিকানায়।{" "}

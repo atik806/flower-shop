@@ -43,7 +43,7 @@ async function AreaGuide() {
     <section>
       <h2 className="display-font text-3xl font-bold text-ink">Looking for a flower shop near you?</h2>
       <p className="mt-4 max-w-[640px] text-sm leading-7 text-muted">
-        We have one studio and bring the flowers to you, so you can order from anywhere in the city. These are some of the places we deliver to.
+        We are a delivery-only shop: we bring the flowers to you, so you can order from anywhere in the city. These are some of the places we deliver to.
       </p>
       <dl className="mt-6 grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
         {shown.map(({ area, name, text }) => (
