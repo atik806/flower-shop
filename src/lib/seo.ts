@@ -19,10 +19,11 @@ export const SITE_NAME_BN = "ফুল ঘর";
  * smaller search engines read it; what counts is that the same words are in the titles and page text.
  */
 const shopKeywords = [
-  "flower shop in dhaka", "online flower shop in dhaka", "best flower shop in dhaka", "flower shop near me", "florist dhaka",
-  "flower delivery dhaka", "online flower delivery dhaka", "same day flower delivery dhaka", "flower delivery bangladesh", "send flowers to dhaka",
-  "phool", "phool ghor", "phool store dhaka", "phool shop in dhaka", "fuler dokan", "fuler dokan dhaka", "ful delivery dhaka",
-  "ফুল ঘর", "ফুলের দোকান", "ফুলের দোকান ঢাকা", "অনলাইন ফুলের দোকান", "ফুল ডেলিভারি ঢাকা", "ফুলের তোড়া",
+  "flowers in dhaka", "flower shop in dhaka", "online flower shop in dhaka", "bouquet shop in dhaka", "online flower shop in bangladesh", "best flower shop in dhaka", "flower shop near me", "florist dhaka",
+  "flower delivery dhaka", "online flower delivery dhaka", "same day flower delivery dhaka", "flower home delivery in dhaka", "flower bouquet delivery in dhaka",
+  "flower delivery bangladesh", "send flowers to dhaka", "order flowers dhaka",
+  "phool", "phool ghor", "phool store dhaka", "phool shop in dhaka", "phool store near me", "fuler dokan", "fuler dokan dhaka", "fuler dokan near me", "fuler tora", "ful delivery dhaka",
+  "ফুল ঘর", "ফুলের দোকান", "ফুলের দোকান ঢাকা", "অনলাইন ফুলের দোকান", "অনলাইন ফুল ডেলিভারি", "ফুল ডেলিভারি ঢাকা", "ফুলের তোড়া", "ফুলের তোড়া দাম", "ফুলের বুকেট", "ফুলের বুকে",
 ];
 
 /** The shop's own pages elsewhere: tells Google they are all the same business. */

@@ -43,9 +43,9 @@ export const landingCopy: Record<string, LandingCopy> = {
     bangla: "গোলাপ ফুলের তোড়া অনলাইনে অর্ডার করুন, ঢাকার যেকোনো ঠিকানায় পৌঁছে দেব।",
     sections: (f) => [
       { title: "Which colour of rose to send", text: "Red roses are the classic for love and anniversaries. Pink says thank you or happy birthday, white suits a wedding, an apology or a quiet moment, and lavender is the unusual choice for someone who has had plenty of red ones." },
-      { title: "How much is a rose bouquet in Dhaka?", text: `Our rose bouquets cost ${priceSpan(f)}. The wrapping and a hand-written message card are included. Delivery is added at checkout: ${f.fees}.` },
+      { title: "How much is a rose bouquet in Dhaka?", text: `Our rose bouquets cost ${priceSpan(f)}. The wrapping and a hand-written message card are included. Delivery is added at checkout: ${f.fees}. For a small bouquet or a big one of 50 or 100 roses, message us and we will give you a price.` },
     ],
-    keywords: ["rose bouquet dhaka", "red rose bouquet", "rose delivery dhaka", "rose bouquet price in bangladesh", "golap ful", "golap fuler tora", "গোলাপ ফুল", "গোলাপ ফুলের তোড়া"],
+    keywords: ["rose bouquet dhaka", "red rose bouquet", "rose delivery dhaka", "rose bouquet price in bangladesh", "red rose bouquet price in bangladesh", "white rose bouquet price in bangladesh", "50 rose bouquet price", "100 rose bouquet price", "golap ful", "golap fuler tora", "গোলাপ ফুল", "গোলাপ ফুলের তোড়া", "গোলাপ ফুলের তোড়া দাম", "লাল গোলাপ ফুলের তোড়া"],
   },
   "lily-bouquets": {
     title: "Lily Bouquet Delivery in Dhaka",
@@ -53,11 +53,12 @@ export const landingCopy: Record<string, LandingCopy> = {
     description: (f) => `Lily bouquets from ${f.lowest}: pink stargazer, Oriental and white lilies with roses and lisianthus. Same-day delivery in Dhaka, order by ${f.cutoff}.`,
     intro: (f) => `Big, scented lilies arranged with roses, lisianthus and asters. From ${f.lowest}, delivered in Dhaka the same day if you order by ${f.cutoff}.`,
     bangla: "লিলি ফুলের তোড়া অর্ডার করুন, ঢাকায় হোম ডেলিভারি।",
-    sections: () => [
+    sections: (f) => [
+      { title: "Lily bouquet price in Bangladesh", text: `Our lily bouquets cost ${priceSpan(f)}, wrapping and message card included. We arrange lilies with other flowers and sell them as a bouquet, not by the piece.` },
       { title: "Why some lilies arrive in bud", text: "Lilies open one after another over several days. A few closed buds on the day of delivery is a good sign: the bouquet will still be opening when other flowers have finished." },
       { title: "Before you put them on the table", text: "Pull off the orange pollen as each flower opens, because it stains clothes and tablecloths. Lilies are poisonous to cats, so choose roses or gerberas for a home with a cat." },
     ],
-    keywords: ["lily bouquet dhaka", "lily flower price in bangladesh", "white lily bouquet", "pink lily bouquet", "stargazer lily", "লিলি ফুল", "লিলি ফুলের তোড়া"],
+    keywords: ["lily bouquet dhaka", "lily flower price in bangladesh", "lily bouquet price in bangladesh", "white lily bouquet", "pink lily bouquet", "stargazer lily", "লিলি ফুল", "লিলি ফুলের তোড়া", "লিলি ফুলের দাম"],
   },
   "gerbera-bouquets": {
     title: "Gerbera Bouquet Delivery in Dhaka",
@@ -65,11 +66,12 @@ export const landingCopy: Record<string, LandingCopy> = {
     description: (f) => `Bright gerbera daisy bouquets from ${f.lowest} in red, orange, pink and white. Same-day flower delivery in Dhaka when you order by ${f.cutoff}.`,
     intro: (f) => `Large, cheerful daisies in strong colours, from ${f.lowest}. An easy choice when you don't know their favourite flower.`,
     bangla: "জারবেরা ফুলের তোড়া, ঢাকায় একই দিনে ডেলিভারি।",
-    sections: () => [
+    sections: (f) => [
+      { title: "Gerbera bouquet price in Bangladesh", text: `Our bouquets with gerberas cost ${priceSpan(f)}, wrapping and message card included. Delivery is added at checkout: ${f.fees}.` },
       { title: "When gerberas are the right choice", text: "They look happy without being romantic, so they suit friends, colleagues, teachers and anyone who is unwell. They have almost no scent, which many hospital rooms and offices prefer." },
       { title: "Keeping gerberas upright", text: "Their stems are soft. Stand them in a few centimetres of water, not a full vase, and change it every two days." },
     ],
-    keywords: ["gerbera bouquet dhaka", "gerbera flower price in bangladesh", "gerbera daisy bouquet", "জারবেরা ফুল", "জারবেরা ফুলের তোড়া"],
+    keywords: ["gerbera bouquet dhaka", "gerbera flower price in bangladesh", "gerbera daisy bouquet", "জারবেরা ফুল", "জারবেরা ফুলের তোড়া", "জারবেরা ফুলের দাম"],
   },
   "chrysanthemum-bouquets": {
     title: "Chrysanthemum Bouquet Delivery in Dhaka",
@@ -184,11 +186,11 @@ export const landingCopy: Record<string, LandingCopy> = {
     heading: "Flower bouquet prices in Dhaka, Bangladesh",
     description: (f) => `Flower bouquet price list for Dhaka: ${f.count} fresh bouquets from ${f.lowest} to ${f.highest}. Wrapping and card included. Pay by ${f.pay}.`,
     intro: (f) => `What each bouquet in our shop costs today, from ${f.lowest} to ${f.highest}. The price includes VAT, wrapping and a hand-written message card.`,
-    bangla: "ফুলের তোড়ার দাম: আজকের মূল্য তালিকা দেখে অনলাইনে অর্ডার করুন।",
+    bangla: "ফুলের তোড়া দাম কত? আজকের মূল্য তালিকা দেখে অনলাইনে অর্ডার করুন।",
     sections: (f) => [
       { title: "What is added at checkout", text: `Only delivery: ${f.fees}. You can pay by ${f.pay}.` },
       { title: "Why bouquet prices change", text: "Imported stems such as lilies cost more than flowers grown in Jashore and Savar, and prices at the wholesale markets jump around Pohela Falgun, Valentine's Day, 21 February and Pohela Boishakh. The list on this page is always our current price." },
     ],
-    keywords: ["flower bouquet price in bangladesh", "flower price in dhaka", "bouquet price", "cheap flower bouquet dhaka", "fuler tora price", "ফুলের তোড়ার দাম", "ফুলের দাম"],
+    keywords: ["flower bouquet price in bangladesh", "flower price in dhaka", "bouquet price", "small flower bouquet price in bangladesh", "mini flower bouquet price in bangladesh", "cheap flower bouquet dhaka", "fuler tora price", "ফুলের তোড়া দাম", "ফুলের তোড়ার দাম", "ফুলের বুকেট দাম", "ফুলের দাম"],
   },
 };
