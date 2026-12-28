@@ -40,6 +40,7 @@ export const landings: Landing[] = [
   { slug: "get-well-soon-flowers", label: "Get well soon flowers", group: "occasion", occasion: "get-well", pick: forOccasion("get-well") },
   { slug: "midnight-flower-delivery", label: "Midnight flower delivery", group: "service", needs: (data) => !!midnightSlot(data), pick: () => true },
   { slug: "flower-bouquet-price", label: "Flower bouquet prices", group: "service", pick: () => true },
+  { slug: "best-flower-shop-in-dhaka", label: "Choosing a flower shop in Dhaka", group: "service", pick: () => true },
 ];
 
 /** The products on a landing page, most popular first. Plants are not flowers to give in a bouquet. */

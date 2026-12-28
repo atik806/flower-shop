@@ -70,6 +70,8 @@ export default function HomeView() {
             <p className="animate-rise mb-4 text-[11px] font-bold uppercase tracking-[0.22em] text-[#f3c9cf]">{hero.eyebrow}</p>
             <h1 className="animate-rise display-font text-[40px] font-bold leading-[1.02] tracking-[-0.03em] sm:text-[56px]" style={{ animationDelay: "100ms" }}>
               {dayText(hero.title)}
+              {/* The admin writes the line above; this one always says what the shop is, for people and for search. */}
+              <span className="mt-4 block text-[20px] font-normal leading-snug tracking-normal text-white/90 sm:text-[24px]">Your online flower shop in Dhaka</span>
             </h1>
             <p className="animate-rise mt-4 text-[16px] leading-7 text-white/85" style={{ animationDelay: "200ms" }}>
               {dayText(hero.text)}

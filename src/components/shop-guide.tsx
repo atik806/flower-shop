@@ -46,8 +46,13 @@ export function LandingLinks({ data, except }: { data: ShopData; except?: string
 export default function ShopGuide({ data, lowest, highest }: { data: ShopData; lowest: number; highest: number }) {
   const address = data.content.contact.address.trim();
   const midnight = midnightWords(data);
-  const questions = [
+  const questions: { q: string; a: string; link?: { href: string; text: string } }[] = [
     ...(lowest > 0 ? [{ q: "How much does a flower bouquet cost in Dhaka?", a: `Our bouquets cost ${lowest === highest ? formatPrice(lowest) : `${formatPrice(lowest)} to ${formatPrice(highest)}`}, with wrapping and a message card included. Delivery: ${feeWords(data)}.` }] : []),
+    {
+      q: "Which is the best flower shop in Dhaka?",
+      a: "It depends on what you need. To choose loose flowers by hand and bargain, go to Shahbag flower market. To send a finished bouquet to someone's door, an online flower shop like Phool Ghor is easier.",
+      link: { href: "/flowers/best-flower-shop-in-dhaka", text: "How to choose a flower shop" },
+    },
     { q: "Can I get flowers delivered today?", a: `Yes. Order by ${cutoffWords(data)} and we deliver in Dhaka the same day.${midnight ? ` There is also a midnight slot, ${midnight}, in Dhaka city.` : ""}` },
     { q: "How do I pay?", a: `Pay by ${paymentWords(data)}. ${data.payments.cod ? "Cash on delivery is for the areas marked on our delivery page." : ""}`.trim() },
   ];
@@ -68,10 +73,13 @@ export default function ShopGuide({ data, lowest, highest }: { data: ShopData; l
           </Reveal>
           <Reveal delay={120}>
             <dl className="divide-y divide-line border-y border-line">
-              {questions.map(({ q, a }) => (
+              {questions.map(({ q, a, link }) => (
                 <div key={q} className="py-5">
                   <dt className="font-bold text-ink">{q}</dt>
-                  <dd className="mt-2 text-sm leading-6 text-muted">{a}</dd>
+                  <dd className="mt-2 text-sm leading-6 text-muted">
+                    {a}
+                    {link && <> <Link href={link.href} className="tap font-semibold text-rose-ink">{link.text} →</Link></>}
+                  </dd>
                 </div>
               ))}
             </dl>

@@ -193,4 +193,21 @@ export const landingCopy: Record<string, LandingCopy> = {
     ],
     keywords: ["flower bouquet price in bangladesh", "flower price in dhaka", "bouquet price", "small flower bouquet price in bangladesh", "mini flower bouquet price in bangladesh", "cheap flower bouquet dhaka", "fuler tora price", "ফুলের তোড়া দাম", "ফুলের তোড়ার দাম", "ফুলের বুকেট দাম", "ফুলের দাম"],
   },
+  // A buyer's guide. It must stay fair: the shop has no customer ratings to call itself the best with.
+  "best-flower-shop-in-dhaka": {
+    title: "Best Flower Shop in Dhaka: How to Choose",
+    heading: "How to choose the best flower shop in Dhaka",
+    description: (f) => `Looking for the best flower shop in Dhaka? Compare Shahbag market with online delivery, and see what to check first. Bouquets from ${f.lowest}.`,
+    intro: () => "The best flower shop depends on what you need: loose flowers at a bargain, or a finished bouquet at someone's door today. Here is how the two compare, and what to ask any shop before you pay.",
+    bangla: "ঢাকায় ভালো ফুলের দোকান খুঁজছেন? অর্ডার করার আগে দাম, ডেলিভারির সময় আর ফুলের ছবি দেখে নিন।",
+    sections: (f) => [
+      { title: "Is the full price clear?", text: `Ask for the total with wrapping and delivery before you pay. Ours is on every bouquet: ${priceSpan(f)} with wrapping and a hand-written card, then delivery (${f.fees}).` },
+      { title: "Will you see the real bouquet?", text: "A photo on a website shows the design, not the flowers you will get. Ask for a picture of yours. We send one before it goes out for delivery." },
+      { title: "When will it arrive?", text: `Look for a cut-off time and a delivery slot, not just "same day". With us, order by ${f.cutoff} for delivery in Dhaka today, or book up to ${f.bookableDays} days ahead.` },
+      { title: "What if the flowers wilt early?", text: "Ask what the shop does about it. Send us a photo within 24 hours of delivery and we replace the arrangement or refund you, under our 7-day freshness promise." },
+      { title: "Can you reach a real person?", text: "Call or message before you order and see who answers. We are a delivery-only shop, so there is no counter to visit, but our phone and WhatsApp numbers are at the bottom of every page." },
+      { title: "How do you pay?", text: `Be careful with a shop you don't know that only takes full payment in advance. You can pay us by ${f.pay}; the delivery page shows which areas have which.` },
+    ],
+    keywords: ["best flower shop in dhaka", "best flower shop dhaka", "best online flower shop in dhaka", "best flower shop in bangladesh", "best flower delivery in dhaka", "flower shop dhaka", "flower shop in dhaka city", "which flower shop is best", "shahbag flower market", "ঢাকার সেরা ফুলের দোকান", "ভালো ফুলের দোকান"],
+  },
 };
