@@ -32,7 +32,6 @@ function factsOf({ data, items }: LandingData): LandingFacts {
     midnightExtra: extra > 0 ? formatPrice(extra) : "",
     midnightTime: midnightWords(data),
     bookableDays: data.delivery.bookableDays,
-    address: data.content.contact.address.trim(),
   };
 }
 
