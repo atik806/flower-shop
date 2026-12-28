@@ -10,7 +10,7 @@ const body = DM_Sans({ subsets: ["latin"], variable: "--font-body", display: "sw
 // these are the fallbacks for the rest (basket, checkout, not found…).
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: { default: "Phool Ghor | Same-day flower delivery in Dhaka", template: "%s | Phool Ghor" },
+  title: { default: "Phool Ghor | Online flower shop in Dhaka", template: "%s | Phool Ghor" },
   description: "Hand-tied bouquets, delivered the same day across Dhaka.",
   applicationName: "Phool Ghor",
   openGraph: { type: "website", siteName: "Phool Ghor", locale: "en_BD", images: [{ url: "/images/share-cover.jpg", width: 1200, height: 630, alt: "Phool Ghor: same-day flower delivery in Dhaka" }] },

@@ -6,11 +6,24 @@ import { formatPrice } from "@/lib/addons";
 import type { OccasionSlug } from "@/lib/catalog";
 import { phoneLink } from "@/lib/contact-links";
 import { formatClock, normalizeBdPhone } from "@/lib/delivery";
+import { landingForOccasion, midnightSlot, openLandings } from "@/lib/landing";
 import type { Pricing } from "@/lib/offers";
 import { stockedTypes, visibleProducts, walletLabel, walletMethods, type AdminProduct, type ShopData } from "@/lib/shop-model";
 import { siteUrl } from "@/lib/site-url";
 
 export const SITE_NAME = "Phool Ghor";
+export const SITE_NAME_BN = "ফুল ঘর";
+
+/**
+ * What people type to find a flower shop here, for the keywords tag. Google ignores that tag and a few
+ * smaller search engines read it; what counts is that the same words are in the titles and page text.
+ */
+const shopKeywords = [
+  "flower shop in dhaka", "online flower shop in dhaka", "best flower shop in dhaka", "flower shop near me", "florist dhaka",
+  "flower delivery dhaka", "online flower delivery dhaka", "same day flower delivery dhaka", "flower delivery bangladesh", "send flowers to dhaka",
+  "phool", "phool ghor", "phool store dhaka", "phool shop in dhaka", "fuler dokan", "fuler dokan dhaka", "ful delivery dhaka",
+  "ফুল ঘর", "ফুলের দোকান", "ফুলের দোকান ঢাকা", "অনলাইন ফুলের দোকান", "ফুল ডেলিভারি ঢাকা", "ফুলের তোড়া",
+];
 
 /** The shop's own pages elsewhere: tells Google they are all the same business. */
 const profiles = ["https://www.facebook.com/profile.php?id=61597215223636", "https://www.instagram.com/phoolghor/"];
@@ -39,9 +52,14 @@ type PageMeta = {
   image?: { src: string; alt: string };
   /** False keeps the page out of search results. */
   index?: boolean;
+  /** Searches this page answers, put before the shop's general ones. */
+  keywords?: string[];
+  /** The same page in the other language. */
+  languages?: { en: string; bn: string };
+  locale?: "en_BD" | "bn_BD";
 };
 
-export function pageMeta({ title, description, path, image, index = true }: PageMeta): Metadata {
+export function pageMeta({ title, description, path, image, index = true, keywords = [], languages, locale = "en_BD" }: PageMeta): Metadata {
   const full = `${title} | ${SITE_NAME}`;
   const text = clip(description);
   // Photos go through the image optimiser: originals can be 1 MB, and WhatsApp skips large previews.
@@ -49,10 +67,15 @@ export function pageMeta({ title, description, path, image, index = true }: Page
   return {
     title: { absolute: full },
     description: text,
-    alternates: { canonical: absoluteUrl(path) },
-    openGraph: { type: "website", siteName: SITE_NAME, locale: "en_BD", url: absoluteUrl(path), title: full, description: text, images },
+    keywords: [...new Set([...keywords, ...shopKeywords])],
+    alternates: {
+      canonical: absoluteUrl(path),
+      ...(languages ? { languages: { en: absoluteUrl(languages.en), bn: absoluteUrl(languages.bn), "x-default": absoluteUrl(languages.en) } } : {}),
+    },
+    openGraph: { type: "website", siteName: SITE_NAME, locale, url: absoluteUrl(path), title: full, description: text, images },
     twitter: { card: "summary_large_image", title: full, description: text, images },
-    ...(index ? {} : { robots: { index: false, follow: true } }),
+    // Large photo previews: flowers are chosen by the picture.
+    robots: index ? { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } : { index: false, follow: true },
   };
 }
 
@@ -60,8 +83,10 @@ export function pageMeta({ title, description, path, image, index = true }: Page
 
 const joinWords = (words: string[], last = "and") => (words.length > 1 ? `${words.slice(0, -1).join(", ")} ${last} ${words[words.length - 1]}` : (words[0] ?? ""));
 
-/** "lilies, gerberas and mixed bouquets": only what is in the shop now. */
+/** "roses, lilies and gerberas": only what is in the shop now. */
 export function flowerWords(data: ShopData) {
+  const flowers = openLandings(data).flatMap((landing) => landing.flowers ?? []);
+  if (flowers.length > 1) return joinWords(flowers);
   const types = stockedTypes(data).map((type) => type.label.toLowerCase());
   return joinWords([...types.filter((type) => type !== "mixed bouquets"), ...types.filter((type) => type === "mixed bouquets")]) || "fresh flowers";
 }
@@ -69,6 +94,12 @@ export function flowerWords(data: ShopData) {
 /** "bKash or cash on delivery" */
 export const paymentWords = (data: ShopData) =>
   joinWords([...walletMethods.filter((method) => data.payments[method]).map((method) => walletLabel[method]), ...(data.payments.card ? ["card"] : []), ...(data.payments.cod ? ["cash on delivery"] : [])], "or");
+
+/** "Dhaka city ৳150, Greater Dhaka ৳300" */
+export const feeWords = (data: ShopData) => data.delivery.zones.map((zone) => `${zone.label} ${formatPrice(zone.fee)}`).join(", ");
+
+/** "11:30 pm – 12:30 am", or "" while the midnight slot is off. */
+export const midnightWords = (data: ShopData) => midnightSlot(data)?.label.split("·").pop()!.trim() ?? "";
 
 export const cutoffWords = (data: ShopData) => formatClock(data.delivery.cutoffMinutes);
 
@@ -87,6 +118,12 @@ export const occasionSearchName: Record<OccasionSlug, string> = {
 
 /** Products on an occasion page. */
 export const occasionProducts = (slug: OccasionSlug, data: ShopData) => visibleProducts(data).filter((product) => product.occasions.includes(slug));
+
+/** The page search engines should show for an occasion: its search page if there is one, so the two don't compete. */
+export function occasionCanonical(slug: OccasionSlug, data: ShopData) {
+  const landing = landingForOccasion(slug, data);
+  return landing ? `/flowers/${landing.slug}` : `/occasions/${slug}`;
+}
 
 /** Only occasions that are switched on and have something to sell belong in search results. */
 export const occasionIndexable = (slug: OccasionSlug, data: ShopData) => data.occasions[slug] && occasionProducts(slug, data).length > 0;
@@ -125,10 +162,11 @@ export function shopLd(data: ShopData, lowest: number, highest: number) {
       "@type": "Florist",
       "@id": shopId,
       name: SITE_NAME,
+      alternateName: [SITE_NAME_BN, "Phool Ghor flower shop"],
       url: siteUrl,
       logo: absoluteUrl("/brand/phool-ghor-logo.png"),
       image: absoluteUrl(shareImage.url),
-      description: `Online florist in Dhaka, Bangladesh, delivering hand-tied bouquets the same day for orders placed by ${cutoffWords(data)}.`,
+      description: `Online flower shop in Dhaka, Bangladesh, delivering hand-tied bouquets the same day for orders placed by ${cutoffWords(data)}.`,
       ...(normalizeBdPhone(contact.phone) ? { telephone: phoneLink(contact.phone).slice(4) } : {}),
       ...(contact.address.trim()
         ? { address: { "@type": "PostalAddress", streetAddress: contact.address.trim(), addressLocality: "Dhaka", addressCountry: "BD" } }
@@ -140,7 +178,7 @@ export function shopLd(data: ShopData, lowest: number, highest: number) {
       paymentAccepted: paymentWords(data),
       sameAs: profiles,
     },
-    { "@type": "WebSite", "@id": `${siteUrl}/#website`, name: SITE_NAME, url: siteUrl, inLanguage: "en", publisher: { "@id": shopId } },
+    { "@type": "WebSite", "@id": `${siteUrl}/#website`, name: SITE_NAME, alternateName: SITE_NAME_BN, url: siteUrl, inLanguage: ["en", "bn"], publisher: { "@id": shopId } },
   ];
 }
 

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import JsonLd from "@/components/json-ld";
 import { products as seedProducts } from "@/lib/catalog";
+import { landings } from "@/lib/landing";
 import { breadcrumbLd, linkableImages, pageMeta, productDescription, productLd } from "@/lib/seo";
 import { getLiveProduct, getShopDataRaw } from "@/lib/shop-data.server";
 import { findProduct, normalize, visibleProducts } from "@/lib/shop-model";
@@ -24,9 +25,11 @@ export async function generateMetadata({ params }: PageProps<"/product/[slug]">)
   const lowest = prices.reduce((low, next) => (next.price < low.price ? next : low));
   const photo = linkableImages(product.images)[0];
   return pageMeta({
-    title: product.name,
+    // Long names already fill the title Google shows.
+    title: product.name.length <= 36 ? `${product.name}, Dhaka Delivery` : product.name,
     description: productDescription(product, lowest, prices.length > 1),
     path: `/product/${product.slug}`,
+    keywords: [product.name.toLowerCase(), ...landings.filter((landing) => landing.group !== "service" && landing.pick(product)).map((landing) => `${landing.label.toLowerCase()} dhaka`)],
     image: photo ? { src: photo, alt: product.name } : undefined,
   });
 }

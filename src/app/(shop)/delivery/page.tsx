@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { formatPrice } from "@/lib/addons";
-import { cutoffWords, pageMeta } from "@/lib/seo";
+import { cutoffWords, feeWords, pageMeta } from "@/lib/seo";
 import { getShopDataRaw } from "@/lib/shop-data.server";
 import { normalize } from "@/lib/shop-model";
 import Link from "next/link";
@@ -8,13 +7,16 @@ import { Reveal } from "@/components/motion";
 import PageIntro from "@/components/page-intro";
 import DeliveryDetails, { CutoffClock } from "./delivery-details";
 
+/** The areas people search for most; only the ones the admin delivers to are named. */
+const mainAreas = ["Gulshan", "Banani", "Dhanmondi", "Uttara", "Mirpur", "Bashundhara R/A"];
+
 export async function generateMetadata(): Promise<Metadata> {
   const data = normalize(await getShopDataRaw());
-  const fees = data.delivery.zones.map((zone) => `${zone.label} ${formatPrice(zone.fee)}`).join(", ");
-  const midnight = data.delivery.slots.some((slot) => slot.id === "midnight" && slot.enabled);
+  const areas = data.delivery.zones.flatMap((zone) => zone.areas);
   return pageMeta({
-    title: `Same-Day${midnight ? " & Midnight" : ""} Flower Delivery in Dhaka`,
-    description: `Order by ${cutoffWords(data)} for same-day flower delivery. Fees: ${fees}. See the areas we cover and today's time slots.`,
+    title: "Flower Delivery in Dhaka: Areas, Times & Fees",
+    description: `Flower delivery to ${mainAreas.filter((area) => areas.includes(area)).join(", ")} and more. ${feeWords(data)}. Order by ${cutoffWords(data)} for today.`,
+    keywords: areas.map((area) => `flower delivery ${area.toLowerCase()}`),
     path: "/delivery",
   });
 }
