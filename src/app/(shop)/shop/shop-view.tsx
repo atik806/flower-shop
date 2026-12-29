@@ -318,20 +318,3 @@ function Catalogue({ title, intro, lockedOccasion, query: search }: ShopViewProp
     </div>
   );
 }
-
-export function ShopSkeleton() {
-  return (
-    <div className="mx-auto max-w-[1240px] px-5 pb-20 pt-10 lg:px-8" aria-busy="true">
-      <div className="skeleton h-4 w-32 rounded" />
-      <div className="skeleton mt-4 h-12 w-80 max-w-full rounded" />
-      <div className="mt-12 grid grid-cols-2 gap-6 lg:ml-[290px] xl:grid-cols-3">
-        {Array.from({ length: 6 }, (_, i) => (
-          <div key={i}>
-            <div className="skeleton aspect-[4/5] rounded-md" />
-            <div className="skeleton mt-4 h-4 w-2/3 rounded" />
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}

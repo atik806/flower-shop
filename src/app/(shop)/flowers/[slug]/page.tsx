@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import JsonLd from "@/components/json-ld";
 import PageIntro from "@/components/page-intro";
 import ProductCard from "@/components/product-card";
@@ -11,9 +10,14 @@ import { findLanding, landings } from "@/lib/landing";
 import { landingCopy, type LandingFacts } from "@/lib/landing-copy";
 import { breadcrumbLd, cutoffWords, feeWords, midnightWords, pageMeta, paymentWords, productListLd } from "@/lib/seo";
 import { getLandingData, type LandingData } from "@/lib/shop-data.server";
-import { ShopSkeleton } from "../../shop/shop-view";
 
 type Props = PageProps<"/flowers/[slug]">;
+
+/**
+ * The page is sent complete, not as a loading skeleton that a script fills in: search engines and link
+ * previews that don't run scripts then see the text.
+ */
+export const instant = false;
 
 export function generateStaticParams() {
   return landings.map(({ slug }) => ({ slug }));
@@ -50,15 +54,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 }
 
-export default function LandingPage({ params }: Props) {
-  return (
-    <Suspense fallback={<ShopSkeleton />}>
-      <LandingContent params={params} />
-    </Suspense>
-  );
-}
-
-async function LandingContent({ params }: { params: Props["params"] }) {
+export default async function LandingPage({ params }: Props) {
   const { slug } = await params;
   const landing = findLanding(slug);
   const live = await getLandingData(slug);

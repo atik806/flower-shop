@@ -43,7 +43,7 @@ export const landingCopy: Record<string, LandingCopy> = {
     bangla: "গোলাপ ফুলের তোড়া অনলাইনে অর্ডার করুন, ঢাকার যেকোনো ঠিকানায় পৌঁছে দেব।",
     sections: (f) => [
       { title: "Which colour of rose to send", text: "Red roses are the classic for love and anniversaries. Pink says thank you or happy birthday, white suits a wedding, an apology or a quiet moment, and lavender is the unusual choice for someone who has had plenty of red ones." },
-      { title: "How much is a rose bouquet in Dhaka?", text: `Our rose bouquets cost ${priceSpan(f)}. The wrapping and a hand-written message card are included. Delivery is added at checkout: ${f.fees}. For a small bouquet or a big one of 50 or 100 roses, message us and we will give you a price.` },
+      { title: "Rose bouquet price in Bangladesh", text: `Our rose bouquets (golap fuler tora) cost ${priceSpan(f)}. The wrapping and a hand-written message card are included. Delivery is added at checkout: ${f.fees}. For a small bouquet or a big one of 50 or 100 roses, message us and we will give you a price.` },
     ],
     keywords: ["rose bouquet dhaka", "red rose bouquet", "rose delivery dhaka", "rose bouquet price in bangladesh", "red rose bouquet price in bangladesh", "white rose bouquet price in bangladesh", "50 rose bouquet price", "100 rose bouquet price", "golap ful", "golap fuler tora", "গোলাপ ফুল", "গোলাপ ফুলের তোড়া", "গোলাপ ফুলের তোড়া দাম", "লাল গোলাপ ফুলের তোড়া"],
   },
@@ -237,6 +237,7 @@ export const landingCopy: Record<string, LandingCopy> = {
     intro: (f) => `What each bouquet in our shop costs today, from ${f.lowest} to ${f.highest}. The price includes VAT, wrapping and a hand-written message card.`,
     bangla: "ফুলের তোড়া দাম কত? আজকের মূল্য তালিকা দেখে অনলাইনে অর্ডার করুন।",
     sections: (f) => [
+      { title: "Small flower bouquet price in Bangladesh", text: `Our lowest price is ${f.lowest}. For a mini bouquet, or a few stems on a smaller budget, message us with what you want to spend and we will tell you what we can make.` },
       { title: "What is added at checkout", text: `Only delivery: ${f.fees}. You can pay by ${f.pay}.` },
       { title: "Why bouquet prices change", text: "Imported stems such as lilies cost more than flowers grown in Jashore and Savar, and prices at the wholesale markets jump around Pohela Falgun, Valentine's Day, 21 February and Pohela Boishakh. The list on this page is always our current price." },
     ],

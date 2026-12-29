@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import JsonLd from "@/components/json-ld";
 import { products as seedProducts, typeLabel } from "@/lib/catalog";
 import { landings, openLandings, landingPath } from "@/lib/landing";
@@ -9,6 +8,12 @@ import { getLiveProduct, getShopDataRaw } from "@/lib/shop-data.server";
 import { findProduct, normalize, visibleProducts } from "@/lib/shop-model";
 import ProductReviews from "./product-reviews";
 import ProductShell from "./product-shell";
+
+/**
+ * The page is sent complete, not as a loading skeleton that a script fills in: search engines and link
+ * previews that don't run scripts then see the text.
+ */
+export const instant = false;
 
 /** Builds the pages of the products on sale now; ones added later are built on their first visit. */
 export async function generateStaticParams() {
@@ -34,29 +39,7 @@ export async function generateMetadata({ params }: PageProps<"/product/[slug]">)
   });
 }
 
-export default function ProductPage({ params }: PageProps<"/product/[slug]">) {
-  return (
-    <Suspense fallback={<ProductSkeleton />}>
-      <ProductContent params={params} />
-    </Suspense>
-  );
-}
-
-function ProductSkeleton() {
-  return (
-    <div className="mx-auto grid max-w-[1240px] gap-10 px-5 pb-20 pt-16 lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:px-8" aria-busy="true">
-      <div className="skeleton aspect-[4/5] rounded-lg" />
-      <div className="space-y-4">
-        <div className="skeleton h-4 w-24 rounded" />
-        <div className="skeleton h-12 w-3/4 rounded" />
-        <div className="skeleton h-24 rounded" />
-        <div className="skeleton h-28 rounded" />
-      </div>
-    </div>
-  );
-}
-
-async function ProductContent({ params }: { params: PageProps<"/product/[slug]">["params"] }) {
+export default async function ProductPage({ params }: PageProps<"/product/[slug]">) {
   const { slug } = await params;
   const live = await getLiveProduct(slug);
   // Deleted or never existed: a real "not found". Hidden for now: the shell says so, with suggestions.
