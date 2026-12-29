@@ -1,12 +1,17 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import JsonLd from "@/components/json-ld";
 import { getOccasion, occasions } from "@/lib/catalog";
 import { breadcrumbLd, occasionCanonical, occasionIndexable, occasionProducts, occasionSearchName, pageMeta, productListLd } from "@/lib/seo";
 import { getShopDataRaw } from "@/lib/shop-data.server";
 import { normalize, occasionFor } from "@/lib/shop-model";
-import ShopView, { ShopSkeleton } from "../../shop/shop-view";
+import ShopView from "../../shop/shop-view";
+
+/**
+ * The page is sent complete, not as a loading skeleton that a script fills in: search engines and link
+ * previews that don't run scripts then see the text.
+ */
+export const instant = false;
 
 export function generateStaticParams() {
   return occasions.map((occasion) => ({ slug: occasion.slug }));
@@ -29,15 +34,7 @@ export async function generateMetadata({ params }: PageProps<"/occasions/[slug]"
   });
 }
 
-export default function OccasionPage({ params }: PageProps<"/occasions/[slug]">) {
-  return (
-    <Suspense fallback={<ShopSkeleton />}>
-      <OccasionContent params={params} />
-    </Suspense>
-  );
-}
-
-async function OccasionContent({ params }: { params: PageProps<"/occasions/[slug]">["params"] }) {
+export default async function OccasionPage({ params }: PageProps<"/occasions/[slug]">) {
   const slug = getOccasion((await params).slug)?.slug;
   if (!slug) notFound();
   const data = normalize(await getShopDataRaw());

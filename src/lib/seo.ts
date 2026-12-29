@@ -131,7 +131,11 @@ export const occasionIndexable = (slug: OccasionSlug, data: ShopData) => data.oc
 
 export function productDescription(product: AdminProduct, pricing: Pricing, from: boolean) {
   const facts = `${from ? "From " : ""}${formatPrice(pricing.price)}. ${product.sameDay ? "Same-day" : "Next-day"} delivery in Dhaka.`;
-  return `${clip(product.description.split(/\n/)[0], 154 - facts.length)} ${facts}`;
+  const room = 154 - facts.length;
+  const text = product.description.split(/\n/)[0].replace(/\s+/g, " ").trim();
+  // Whole sentences if they say enough: better than ending on "Ready to…".
+  const whole = (text.slice(0, room).match(/^.*[.!?](?=\s|$)/)?.[0] ?? "").trim();
+  return `${text.length > room && whole.length >= 60 ? whole : clip(text, room)} ${facts}`;
 }
 
 // ---------- Structured data ----------

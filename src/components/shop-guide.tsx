@@ -63,7 +63,7 @@ export default function ShopGuide({ data, lowest, highest }: { data: ShopData; l
           <Reveal>
             <h2 className="display-font text-3xl font-bold tracking-[-0.03em] text-ink sm:text-4xl">Your online flower shop in Dhaka</h2>
             <p className="mt-5 text-[15px] leading-7 text-muted">
-              Phool Ghor (<span lang="bn">{SITE_NAME_BN}</span>) is a flower shop in Dhaka, Bangladesh, for anyone who wants to send fresh flowers in Dhaka without going to the market. We make bouquets with {flowerWords(data)} and deliver them to homes, offices and hospitals across the city.
+              Phool Ghor (<span lang="bn">{SITE_NAME_BN}</span>) is a flower shop (fuler dokan) in Dhaka, Bangladesh, for anyone who wants to send fresh flowers in Dhaka without going to the market. We make bouquets (fuler tora) with {flowerWords(data)} and deliver them to homes, offices and hospitals across the city.
               {" "}We are a delivery-only shop: order online, by phone or on WhatsApp, and we bring the flowers to you.
             </p>
             <p lang="bn" className="mt-4 text-[15px] leading-8 text-muted">
