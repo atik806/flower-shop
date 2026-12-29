@@ -7,6 +7,7 @@ import type { ShopData } from "@/lib/shop-model";
 
 const groups: { id: LandingGroup; title: string }[] = [
   { id: "flower", title: "By flower" },
+  { id: "colour", title: "By colour" },
   { id: "occasion", title: "By occasion" },
   { id: "service", title: "Good to know" },
 ];
@@ -15,7 +16,7 @@ const groups: { id: LandingGroup; title: string }[] = [
 export function LandingLinks({ data, except }: { data: ShopData; except?: string }) {
   const open = openLandings(data).filter((landing) => landing.slug !== except);
   return (
-    <div className="grid gap-8 sm:grid-cols-3">
+    <div className="grid grid-cols-2 gap-8 lg:grid-cols-4">
       {groups.map(({ id, title }) => {
         const links = open.filter((landing) => landing.group === id);
         if (links.length === 0 && id !== "service") return null;

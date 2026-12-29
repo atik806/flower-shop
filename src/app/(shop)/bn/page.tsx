@@ -37,6 +37,7 @@ const areaBn: Record<string, string> = {
 };
 
 const landingBn: Record<string, string> = {
+  "mixed-flower-bouquets": "মিক্সড ফুলের তোড়া", "red-flower-bouquets": "লাল ফুলের তোড়া", "pink-flower-bouquets": "গোলাপি ফুলের তোড়া", "white-flower-bouquets": "সাদা ফুলের তোড়া",
   "rose-bouquets": "গোলাপ ফুলের তোড়া", "lily-bouquets": "লিলি ফুলের তোড়া", "gerbera-bouquets": "জারবেরা ফুলের তোড়া", "chrysanthemum-bouquets": "চন্দ্রমল্লিকা ফুলের তোড়া",
   "flower-bag-bouquets": "ব্যাগে সাজানো ফুল", "birthday-flowers": "জন্মদিনের ফুল", "anniversary-flowers": "বিবাহবার্ষিকীর ফুল", "valentines-day-flowers": "ভালোবাসা দিবসের ফুল",
   "mothers-day-flowers": "আম্মুর জন্য ফুল", "congratulations-flowers": "অভিনন্দনের ফুল", "get-well-soon-flowers": "অসুস্থ প্রিয়জনের জন্য ফুল", "midnight-flower-delivery": "রাত ১২টায় ফুল ডেলিভারি",

@@ -9,8 +9,8 @@ import { enabledOccasions, hasStockedType, useShopData, type ShopData } from "@/
 import { landingPath, openLandings } from "@/lib/landing";
 import { walletLabel, walletMethods } from "@/lib/shop-model";
 
-/** Search pages worth a link on every page; the rest are linked from the home page. */
-const footerLandings = ["rose-bouquets", "birthday-flowers", "midnight-flower-delivery", "flower-bouquet-price"];
+/** Search pages worth a link on every page; the rest are linked from the home page. Flowers are under "Shop". */
+const footerLandings = ["birthday-flowers", "anniversary-flowers", "midnight-flower-delivery", "flower-bouquet-price"];
 
 const buildColumns = (data: ShopData) => [
   {
@@ -18,7 +18,7 @@ const buildColumns = (data: ShopData) => [
     links: [
       ["All flowers", "/shop"],
       ["Same-day delivery", "/shop?sameDay=1"],
-      ...(hasStockedType("roses", data) ? [["Roses", "/shop?type=roses"]] : []),
+      ...openLandings(data).filter((landing) => landing.group === "flower").map((landing) => [landing.label, landingPath(landing)]),
       ...(hasStockedType("plants", data) ? [["Plants", "/shop?type=plants"]] : []),
     ],
   },
