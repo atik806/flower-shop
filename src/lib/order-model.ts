@@ -147,6 +147,8 @@ export type Order = {
   trackKey?: string;
   /** Set on orders the team added by hand: how the customer ordered. Website orders have none. */
   channel?: OrderChannel;
+  /** Changes each time an order added by hand is edited, so two people can't overwrite each other's edit. */
+  revision?: string;
   demo?: boolean;
 };
 

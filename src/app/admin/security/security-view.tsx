@@ -17,6 +17,7 @@ const actionLabel: Record<string, string> = {
   "shop.reset": "Reset the shop",
   "order.update": "Updated an order",
   "order.create": "Added an order by hand",
+  "order.edit": "Edited an order added by hand",
   "order.delete": "Deleted an order added by hand",
   "coupon.create": "Created a coupon",
   "coupon.update": "Edited a coupon",

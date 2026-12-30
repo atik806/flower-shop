@@ -67,7 +67,10 @@ export const orderInputSchema = z.object({
   requestKey: z.uuid().optional(),
 });
 
-/** An order the team types in (phone call, WhatsApp…). Prices are what they agreed with the customer. */
+/**
+ * An order the team types in (phone call, WhatsApp…). Prices are what they agreed with the customer.
+ * A line's `id` is only used when editing: it says which saved line this is.
+ */
 export const manualOrderSchema = z
   .object({
     requestKey: z.uuid(),
@@ -75,10 +78,11 @@ export const manualOrderSchema = z
     lines: z
       .array(
         z.discriminatedUnion("kind", [
-          z.object({ kind: z.literal("product"), slug, sizeId: text(20), addons: z.array(text(40)).max(10), message: text(300).trim(), qty: z.number().int().min(1).max(500), price: money }).strict(),
+          z.object({ kind: z.literal("product"), id: id.optional(), slug, sizeId: text(20), addons: z.array(text(40)).max(10), message: text(300).trim(), qty: z.number().int().min(1).max(500), price: money }).strict(),
           z
             .object({
               kind: z.literal("custom"),
+              id: id.optional(),
               name: text(100).trim().min(1),
               detail: text(500).trim(),
               message: text(300).trim(),
@@ -108,6 +112,13 @@ export const manualOrderSchema = z
   })
   .strict();
 export type ManualOrderInput = z.infer<typeof manualOrderSchema>;
+
+/** The same form for an order already saved. Its status is changed in the order's details, not here. */
+export const manualOrderEditSchema = manualOrderSchema.omit({ status: true }).extend({
+  /** The order as it was when the form was opened: refused if someone changed it since. */
+  seen: z.object({ revision: text(64), paymentStatus: text(20) }).strict(),
+});
+export type ManualOrderEdit = z.infer<typeof manualOrderEditSchema>;
 
 export const couponValidateSchema = z.object({
   code: text(30).min(1),

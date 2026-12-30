@@ -35,6 +35,9 @@ export type OrderSources = {
   /** Orders added by hand: the team's private note, and who added it. */
   note?: string;
   addedBy?: string;
+  /** Who last edited it, and when. */
+  editedBy?: string;
+  editedAt?: string;
 };
 
 export const SOURCING_DOC = "private/sourcing";

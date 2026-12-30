@@ -8,7 +8,7 @@ import type { PaymentStatus } from "@/lib/order-model";
 import { setShopDataRaw, type ShopData } from "@/lib/shop-data";
 import { emptySourcing, normalizeSourcing, ORDER_SOURCES, type OrderSources, type ProductSource, type Sourcing } from "@/lib/sourcing";
 import { orderProgress, type Order, type OrderStatus } from "@/lib/shop-state";
-import type { ManualOrderInput } from "@/lib/validation";
+import type { ManualOrderEdit, ManualOrderInput } from "@/lib/validation";
 
 // ---------- Live orders (newest first) ----------
 
@@ -103,6 +103,12 @@ export async function addManualOrder(input: ManualOrderInput) {
   const { id, repeated } = data as { id?: string; repeated?: boolean };
   if (!ok || !id) throw new Error(apiError(data, "Couldn't save the order."));
   return { id, repeated: Boolean(repeated) };
+}
+
+/** Save changes to an order that was added by hand. */
+export async function editManualOrder(id: string, input: ManualOrderEdit) {
+  const { ok, data } = await apiFetch(`/api/admin/orders/${encodeURIComponent(id)}`, { method: "PUT", json: input });
+  if (!ok) throw new Error(apiError(data, "Couldn't save the order."));
 }
 
 /** Delete an order that was added by hand. */

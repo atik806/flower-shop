@@ -129,7 +129,7 @@ function OrderDetail({ order, now, onClose }: { order: Order; now: number; onClo
   const sourcing = useSourcing();
   const orderSources = useOrderSources();
   const sources = lineSources(order, orderSources[order.id], sourcing, data);
-  const { paymentRisk, note, addedBy } = orderSources[order.id] ?? {};
+  const { paymentRisk, note, addedBy, editedBy, editedAt } = orderSources[order.id] ?? {};
   const canDelete = useCan("admin") && Boolean(order.channel);
   const status = orderProgress(order, now);
   const setStatus = (next: OrderStatus) => {
@@ -158,6 +158,7 @@ function OrderDetail({ order, now, onClose }: { order: Order; now: number; onClo
           <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-rose-ink">{order.channel ? `Added by hand · ${channelLabel[order.channel]}` : order.uid ? "Signed-in customer" : "Guest order"}</p>
           <h2 className="display-font mt-1 text-2xl font-bold text-ink">{order.id}</h2>
           <p className="mt-1 text-xs text-subtle">Placed {new Date(order.placedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" })}{addedBy && ` by ${addedBy}`}</p>
+          {editedAt && <p className="mt-0.5 text-xs text-subtle">Edited {new Date(editedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" })}{editedBy && ` by ${editedBy}`}</p>}
         </div>
         <button type="button" onClick={onClose} aria-label="Close order" className="rounded-full p-2 text-muted hover:bg-blush">
           <CloseIcon />
@@ -193,6 +194,11 @@ function OrderDetail({ order, now, onClose }: { order: Order; now: number; onClo
             <a href={whatsappLink(order.sender.phone, confirmationText(order, data))} target="_blank" rel="noopener noreferrer" className="press mt-3 flex w-full items-center justify-center gap-2 rounded-md border border-line-strong py-3 text-xs font-bold uppercase tracking-[0.1em] text-ink hover:border-rose-ink">
               <WhatsAppIcon size={16} /> Send details to customer
             </a>
+          )}
+          {order.channel && (
+            <Link href={`/admin/orders/edit?id=${order.id}`} className="press mt-3 flex w-full items-center justify-center rounded-md border border-line-strong py-3 text-xs font-bold uppercase tracking-[0.1em] text-ink hover:border-rose-ink">
+              Edit order
+            </Link>
           )}
         </section>
 

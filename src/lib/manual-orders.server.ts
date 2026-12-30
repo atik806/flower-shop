@@ -1,13 +1,14 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 import { FieldValue } from "firebase-admin/firestore";
 import { addDays, dhakaNow, getSlot, normalizeBdPhone } from "@/lib/delivery";
 import { adminDb } from "@/lib/firebase/admin";
 import { CUSTOM_SLUG, type Order, type OrderLine, type OrderStatus } from "@/lib/order-model";
 import { getOrder, newOrderId, OrderError, orderIdFor, sameKey } from "@/lib/orders.server";
 import { findAddon, findProduct, isWallet, walletLabel, type ShopData, type WalletMethod } from "@/lib/shop-model";
-import { normalizeSourcing, ORDER_SOURCES, SOURCING_DOC, type OrderLineSource, type OrderSources } from "@/lib/sourcing";
-import type { ManualOrderInput } from "@/lib/validation";
+import { normalizeSourcing, ORDER_SOURCES, SOURCING_DOC, type OrderLineSource, type OrderSources, type ProductSource, type Sourcing } from "@/lib/sourcing";
+import type { ManualOrderEdit, ManualOrderInput } from "@/lib/validation";
 
 // Orders the team adds by hand (phone call, WhatsApp, Facebook…). Unlike the checkout, the team's
 // word is final: prices, delivery charge, area and time are what they agreed with the customer, so
@@ -29,7 +30,11 @@ function customerPhone(value: string, who: string) {
   return phone;
 }
 
-function validate(input: ManualOrderInput, data: ShopData) {
+/**
+ * Check the form and work out the totals. `before`: the saved order being edited. What it already has
+ * stays allowed (an old date, a time slot, product or extra the shop has since removed).
+ */
+function validate(input: Omit<ManualOrderInput, "status">, data: ShopData, before?: Order) {
   const { sender, recipient, delivery } = input;
   if (sender.name.length < 2) throw new OrderError("Enter the customer's name.");
   const senderPhone = customerPhone(sender.phone, "the customer");
@@ -42,29 +47,33 @@ function validate(input: ManualOrderInput, data: ShopData) {
   const today = dhakaNow().date;
   // 31 February rolls over to March, so it doesn't come back as it was typed.
   const real = !Number.isNaN(Date.parse(`${delivery.date}T00:00:00Z`)) && addDays(delivery.date, 0) === delivery.date;
-  if (!real || delivery.date < addDays(today, -MANUAL_DAYS_BACK) || delivery.date > addDays(today, MANUAL_DAYS_AHEAD)) {
+  if (delivery.date !== before?.delivery.date && (!real || delivery.date < addDays(today, -MANUAL_DAYS_BACK) || delivery.date > addDays(today, MANUAL_DAYS_AHEAD))) {
     throw new OrderError("Check the delivery date.");
   }
-  if (!getSlot(delivery.slot, data.delivery)) throw new OrderError("Choose the delivery time.");
+  if (delivery.slot !== before?.delivery.slot && !getSlot(delivery.slot, data.delivery)) throw new OrderError("Choose the delivery time.");
 
+  const usedIds = new Set<string>();
   const lines: OrderLine[] = input.lines.map((line) => {
+    const saved = before?.lines.find((item) => item.id === line.id && !usedIds.has(item.id));
+    const id = saved?.id ?? randomUUID();
+    usedIds.add(id);
     if (line.kind === "custom") {
-      return { id: randomUUID(), slug: CUSTOM_SLUG, sizeId: "classic", addons: [], message: line.message, qty: line.qty, name: line.name, price: line.price, ...(line.detail ? { detail: line.detail } : {}) };
+      return { id, slug: CUSTOM_SLUG, sizeId: "classic", addons: [], message: line.message, qty: line.qty, name: line.name, price: line.price, ...(line.detail ? { detail: line.detail } : {}) };
     }
+    const addons = [...new Set(line.addons)];
+    const same = saved?.slug === line.slug ? saved : undefined;
+    if (addons.some((addon) => !findAddon(addon, data) && !same?.addons.includes(addon))) throw new OrderError("An extra on this order was deleted. Pick the extras again.");
+    const typed = { id, addons, message: line.message, qty: line.qty, price: line.price };
+    // The same product as before keeps the name, size and photo it was sold with.
+    if (same && same.sizeId === line.sizeId) return { ...same, ...typed };
     const product = findProduct(line.slug, data);
     const size = product?.sizes.find((item) => item.id === line.sizeId) ?? product?.sizes[0];
     if (!product || !size) throw new OrderError("A product on this order was deleted. Pick it again.");
-    const addons = [...new Set(line.addons)];
-    if (addons.some((id) => !findAddon(id, data))) throw new OrderError("An extra on this order was deleted. Pick the extras again.");
     const image = product.images[0];
     return {
-      id: randomUUID(),
+      ...typed,
       slug: product.slug,
       sizeId: size.id,
-      addons,
-      message: line.message,
-      qty: line.qty,
-      price: line.price,
       name: product.name,
       ...(data.sizeChoice ? { sizeLabel: size.label } : {}),
       // Uploaded photos are large data URLs; keep only normal image paths on the order.
@@ -88,6 +97,25 @@ function validate(input: ManualOrderInput, data: ShopData) {
     sender: { ...sender, phone: senderPhone },
     recipient: { ...recipient, phone: recipientPhone },
   };
+}
+
+/** Where to buy each line. `before`: what an edited order already has, kept for products still on it. */
+function sourceLines(input: Pick<ManualOrderInput, "lines">, lines: OrderLine[], sourcing: Sourcing, before?: OrderSources) {
+  return lines.map((line, index): OrderLineSource => {
+    const typed = input.lines[index];
+    const kept = before?.lines?.find((item) => item.lineId === line.id && item.slug === line.slug);
+    const source: Partial<ProductSource> | undefined = typed.kind === "custom" ? { shop: typed.shop, phone: typed.shopPhone } : kept?.shop ? kept : sourcing.products[line.slug];
+    return {
+      lineId: line.id,
+      slug: line.slug,
+      name: line.name ?? line.slug,
+      size: line.sizeLabel ?? "",
+      qty: line.qty,
+      shop: source?.shop ?? "",
+      ...(source?.phone ? { phone: source.phone } : {}),
+      ...(source?.note ? { note: source.note } : {}),
+    };
+  });
 }
 
 /** Save an order added by hand. `repeated`: this form was already saved (the connection dropped and it was sent again). */
@@ -149,24 +177,95 @@ export async function createManualOrder(input: ManualOrderInput, data: ShopData,
       placedAt,
       addedBy,
       ...(input.note ? { note: input.note } : {}),
-      lines: valid.lines.map((line, index): OrderLineSource => {
-        const typed = input.lines[index];
-        const source = typed.kind === "custom" ? { shop: typed.shop, phone: typed.shopPhone, note: "" } : sourcing.products[line.slug];
-        return {
-          lineId: line.id,
-          slug: line.slug,
-          name: line.name ?? line.slug,
-          size: line.sizeLabel ?? "",
-          qty: line.qty,
-          shop: source?.shop ?? "",
-          ...(source?.phone ? { phone: source.phone } : {}),
-          ...(source?.note ? { note: source.note } : {}),
-        };
-      }),
+      lines: sourceLines(input, valid.lines, sourcing),
     };
     tx.create(db.collection(ORDER_SOURCES).doc(id), sources);
     return { order, repeated: false };
   });
+}
+
+/** Taka received so far, as the form means it. */
+const receivedOf = (order: Order) => (order.paymentStatus === "paid" || order.paymentStatus === "refunded" ? order.total : (order.advance ?? 0));
+
+/**
+ * Save changes to an order added by hand; null when it doesn't exist. Its number, date placed, status
+ * and tracking stay as they are. Sending the same form again (same request key) just saves it again.
+ */
+export async function editManualOrder(id: string, input: ManualOrderEdit, data: ShopData, editedBy: string): Promise<{ before: Order; order: Order } | null> {
+  const db = adminDb();
+  const ref = db.collection("orders").doc(id);
+  const sourcesRef = db.collection(ORDER_SOURCES).doc(id);
+  return db.runTransaction(async (tx) => {
+    const before = (await tx.get(ref)).data() as Order | undefined;
+    if (!before) return null;
+    if (!before.channel) throw new OrderError("Only orders added by hand can be edited.", 409);
+    const ownRetry = before.revision === input.requestKey;
+    if (!ownRetry && ((before.revision ?? "") !== input.seen.revision || (before.paymentStatus ?? "") !== input.seen.paymentStatus)) {
+      throw new OrderError("Someone changed this order while you were editing. Open it again to see the changes.", 409);
+    }
+
+    const valid = validate(input, data, before);
+    const oldSources = (await tx.get(sourcesRef)).data() as OrderSources | undefined;
+    const sourcing = normalizeSourcing((await tx.get(db.doc(SOURCING_DOC))).data());
+
+    // Move the lock on the transaction id when it (or the wallet) changed.
+    const method = trxWallet(input);
+    const oldRef = before.paymentRef ? walletDoc(trxWallet(before), before.paymentRef) : null;
+    const newRef = valid.trxId ? walletDoc(method, valid.trxId) : null;
+    const moved = oldRef?.path !== newRef?.path;
+    const ownsOld = moved && oldRef ? (await tx.get(oldRef)).data()?.orderId === id : false;
+    if (moved && newRef) {
+      const used = (await tx.get(newRef)).data() as { orderId?: string } | undefined;
+      if (used) throw new OrderError(`That ${walletLabel[method]} transaction ID is already on order ${used.orderId ?? "another order"}.`);
+    }
+
+    const now = new Date().toISOString();
+    const paid = input.received >= valid.total;
+    // "Not received" stays until something about the payment changes.
+    const stillFailed = before.paymentStatus === "failed" && before.payment === input.payment && receivedOf(before) === input.received && (before.paymentRef ?? "") === valid.trxId;
+    const paymentStatus = before.paymentStatus === "refunded" ? "refunded" : paid ? "paid" : input.payment === "cod" ? "cod" : stillFailed ? "failed" : "pending";
+    const order: Order = {
+      id,
+      placedAt: before.placedAt,
+      channel: input.channel,
+      lines: valid.lines,
+      delivery: input.delivery,
+      sender: valid.sender,
+      recipient: valid.recipient,
+      payment: input.payment,
+      paymentStatus,
+      ...(paid ? { paidAt: before.paidAt ?? now } : input.received > 0 ? { advance: input.received } : {}),
+      ...(valid.trxId ? { paymentRef: valid.trxId } : {}),
+      subtotal: valid.subtotal,
+      deliveryFee: input.deliveryFee,
+      surcharge: 0,
+      discount: input.discount,
+      total: valid.total,
+      status: before.status ?? 0,
+      ...(before.trackKey ? { trackKey: before.trackKey } : {}),
+      revision: input.requestKey,
+    };
+    tx.set(ref, order);
+    if (moved && oldRef && ownsOld) tx.delete(oldRef);
+    if (moved && newRef) tx.create(newRef, { orderId: id, at: FieldValue.serverTimestamp() });
+    const sources: OrderSources = {
+      orderId: id,
+      placedAt: before.placedAt,
+      ...(oldSources?.addedBy ? { addedBy: oldSources.addedBy } : {}),
+      editedBy,
+      editedAt: now,
+      ...(input.note ? { note: input.note } : {}),
+      lines: sourceLines(input, valid.lines, sourcing, oldSources),
+    };
+    tx.set(sourcesRef, sources);
+    return { before, order };
+  });
+}
+
+/** What an edit changed, for the activity log. */
+export function describeEdit(before: Order, after: Order) {
+  const changed = (["channel", "lines", "delivery", "sender", "recipient", "payment"] as const).filter((key) => !isDeepStrictEqual(before[key], after[key]));
+  return `edited ${changed.join(", ") || "details"}; total ৳${before.total}${after.total === before.total ? "" : ` → ৳${after.total}`}`;
 }
 
 /** Delete an order that was added by hand (a typing mistake or a test). Orders from the website can't be deleted. */
