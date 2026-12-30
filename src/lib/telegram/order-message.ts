@@ -3,7 +3,7 @@
 
 import { formatPrice } from "@/lib/addons";
 import { formatDate, getSlot } from "@/lib/delivery";
-import { orderLineInfo, orderProgress, orderSteps, paymentStatusLabel, type Order, type OrderStatus } from "@/lib/order-model";
+import { amountDue, channelLabel, orderLineInfo, orderProgress, orderSteps, paymentStatusLabel, type Order, type OrderStatus } from "@/lib/order-model";
 import { findAddon, walletLabel, type ShopData } from "@/lib/shop-model";
 import { groupByShop, type OrderSources } from "@/lib/sourcing";
 
@@ -47,7 +47,8 @@ export function orderMessage(order: Order, sources: OrderSources | null, data: S
     const extras = line.addons.map((id) => findAddon(id, data)?.name ?? id);
     const detail = [info.size, extras.length ? `+ ${extras.join(", ")}` : ""].filter(Boolean).join(" ");
     const card = line.message.trim() ? `\n   💌 <i>${esc(line.message.trim())}</i>` : "";
-    const entry = `• <b>${esc(info.name)}</b> × ${line.qty}${detail ? ` (${esc(detail)})` : ""}${card}`;
+    const custom = line.detail ? `\n   ✏️ ${esc(line.detail)}` : "";
+    const entry = `• <b>${esc(info.name)}</b> × ${line.qty}${detail ? ` (${esc(detail)})` : ""}${custom}${card}`;
     if (used + entry.length > ITEMS_BUDGET) {
       if (itemLines.length === index) itemLines.push(`…and ${order.lines.length - index} more (open in admin)`);
       return;
@@ -59,7 +60,7 @@ export function orderMessage(order: Order, sources: OrderSources | null, data: S
   const wallet = order.payment === "bkash" || order.payment === "nagad";
   const payment = [
     `${esc(METHOD_LABEL[order.payment] ?? order.payment)} — <b>${esc(paymentStatusLabel(order))}</b>`,
-    wallet && order.paymentRef ? `TrxID <code>${esc(order.paymentRef)}</code>` : "",
+    order.paymentRef && (wallet || order.channel) ? `TrxID <code>${esc(order.paymentRef)}</code>` : "",
     wallet && order.paymentFrom ? `From <code>${esc(order.paymentFrom)}</code>${order.paymentTo ? ` → ${esc(order.paymentTo)}` : ""}` : "",
     sources?.paymentRisk ? `⚠️ ${esc(sources.paymentRisk)}` : "",
   ];
@@ -68,8 +69,9 @@ export function orderMessage(order: Order, sources: OrderSources | null, data: S
     `Subtotal ${formatPrice(order.subtotal)}`,
     `Delivery ${formatPrice(order.deliveryFee)}`,
     order.surcharge ? `Time slot ${formatPrice(order.surcharge)}` : "",
-    order.discount ? `Coupon${order.coupon ? ` ${esc(order.coupon.code)}` : ""} −${formatPrice(order.discount)}` : "",
+    order.discount ? `${order.coupon ? `Coupon ${esc(order.coupon.code)}` : "Discount"} −${formatPrice(order.discount)}` : "",
     `<b>Total ${formatPrice(order.total)}</b>`,
+    order.advance && amountDue(order) > 0 ? `Advance −${formatPrice(order.advance)}\n<b>Still to pay ${formatPrice(amountDue(order))}</b>` : "",
   ];
 
   const buyFrom = sources?.lines?.length
@@ -82,7 +84,7 @@ export function orderMessage(order: Order, sources: OrderSources | null, data: S
   };
 
   const text = [
-    `${STATUS_ICON[status]} <b>Order ${esc(order.id)}</b> — <b>${formatPrice(order.total)}</b>\n${status + 1}/4 · ${orderSteps[status]}`,
+    `${STATUS_ICON[status]} <b>Order ${esc(order.id)}</b> — <b>${formatPrice(order.total)}</b>\n${status + 1}/4 · ${orderSteps[status]}${order.channel ? `\n✍️ Added by hand · ${channelLabel[order.channel]}` : ""}`,
     section("Items", itemLines),
     section("Delivery", [`${esc(formatDate(order.delivery.date, "long"))} · ${esc(slot?.label ?? order.delivery.slot)}`]),
     section("Deliver to", [
@@ -98,6 +100,7 @@ export function orderMessage(order: Order, sources: OrderSources | null, data: S
     section("Payment", payment),
     section("Money", money),
     section("Buy from", buyFrom),
+    section("Note (team only)", [sources?.note ? esc(sources.note.slice(0, 400)) : ""]),
     `<i>Placed ${esc(placedTime(order.placedAt))}</i>`,
   ]
     .filter(Boolean)

@@ -1,9 +1,10 @@
 import { after } from "next/server";
 import { logAdmin } from "@/lib/audit.server";
-import { refreshOrderMessage } from "@/lib/telegram/notify.server";
-import { json, requireStaff } from "@/lib/firebase/server-auth";
+import { refreshOrderMessage, removeOrderMessage } from "@/lib/telegram/notify.server";
+import { json, requireAdmin, requireStaff } from "@/lib/firebase/server-auth";
+import { deleteManualOrder } from "@/lib/manual-orders.server";
 import type { OrderStatus } from "@/lib/order-model";
-import { describeOrderChange, isOrderId, updateOrderAdmin } from "@/lib/orders.server";
+import { describeOrderChange, isOrderId, OrderError, updateOrderAdmin } from "@/lib/orders.server";
 import { sameOrigin } from "@/lib/security/guard";
 import { orderAdminPatchSchema } from "@/lib/validation";
 
@@ -25,4 +26,24 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   // Keep the order's Telegram message in step (after the response, so the admin isn't kept waiting).
   after(() => refreshOrderMessage(id));
   return json({ ok: true });
+}
+
+/** Admins: delete an order that was added by hand by mistake. Website orders can't be deleted. */
+export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  if (!sameOrigin(request)) return json({ error: "Not allowed." }, 403);
+  const { caller, error } = await requireAdmin(request);
+  if (error) return error;
+  const id = (await params).id.toUpperCase();
+  if (!isOrderId(id)) return json({ error: "Order not found." }, 404);
+  try {
+    const order = await deleteManualOrder(id);
+    if (!order) return json({ error: "Order not found." }, 404);
+    await logAdmin(request, caller, "order.delete", id, `added by hand, ৳${order.total}`);
+    after(() => removeOrderMessage(id));
+    return json({ ok: true });
+  } catch (error) {
+    if (error instanceof OrderError) return json({ error: error.message }, error.status);
+    console.error("[orders] delete", error);
+    return json({ error: "We couldn't delete the order. Please try again." }, 500);
+  }
 }

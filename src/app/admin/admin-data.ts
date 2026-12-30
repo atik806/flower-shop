@@ -8,6 +8,7 @@ import type { PaymentStatus } from "@/lib/order-model";
 import { setShopDataRaw, type ShopData } from "@/lib/shop-data";
 import { emptySourcing, normalizeSourcing, ORDER_SOURCES, type OrderSources, type ProductSource, type Sourcing } from "@/lib/sourcing";
 import { orderProgress, type Order, type OrderStatus } from "@/lib/shop-state";
+import type { ManualOrderInput } from "@/lib/validation";
 
 // ---------- Live orders (newest first) ----------
 
@@ -94,6 +95,20 @@ export async function updatePaymentStatus(id: string, paymentStatus: PaymentStat
 async function patchOrder(id: string, patch: { status?: OrderStatus; paymentStatus?: PaymentStatus }) {
   const { ok, data } = await apiFetch(`/api/admin/orders/${encodeURIComponent(id)}`, { method: "PATCH", json: patch });
   if (!ok) throw new Error(apiError(data, "Couldn't update the order."));
+}
+
+/** Add an order that came in by phone, WhatsApp… `repeated`: it was already saved by an earlier try. */
+export async function addManualOrder(input: ManualOrderInput) {
+  const { ok, data } = await apiFetch("/api/admin/orders", { method: "POST", json: input });
+  const { id, repeated } = data as { id?: string; repeated?: boolean };
+  if (!ok || !id) throw new Error(apiError(data, "Couldn't save the order."));
+  return { id, repeated: Boolean(repeated) };
+}
+
+/** Delete an order that was added by hand. */
+export async function deleteManualOrder(id: string) {
+  const { ok, data } = await apiFetch(`/api/admin/orders/${encodeURIComponent(id)}`, { method: "DELETE" });
+  if (!ok) throw new Error(apiError(data, "Couldn't delete the order."));
 }
 
 export const currentStatus = (order: Order, now?: number) => orderProgress(order, now);

@@ -32,6 +32,9 @@ export type OrderSources = {
   lines?: OrderLineSource[];
   /** SSLCommerz marked the payment as risky (risk_level 1). Check it before sending the order. */
   paymentRisk?: string;
+  /** Orders added by hand: the team's private note, and who added it. */
+  note?: string;
+  addedBy?: string;
 };
 
 export const SOURCING_DOC = "private/sourcing";

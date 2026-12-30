@@ -1,6 +1,7 @@
 // Orders and basket pricing. Plain module (no "use client") so the order API prices orders
 // with exactly the same code the checkout uses to show the total.
 
+import { formatPrice } from "@/lib/addons";
 import type { Size } from "@/lib/catalog";
 import { deliveryFee, getSlot, zoneForArea } from "@/lib/delivery";
 import { findAddon, findProduct, sizePricing, unavailableReason, type PaymentMethod, type ShopData } from "@/lib/shop-model";
@@ -19,7 +20,24 @@ export type CartLine = {
  * order is placed, so the order still reads properly after the product is edited or deleted.
  * Orders placed before this have only the slug.
  */
-export type OrderLine = CartLine & { name?: string; sizeLabel?: string; image?: string };
+export type OrderLine = CartLine & {
+  name?: string;
+  sizeLabel?: string;
+  image?: string;
+  /** Orders added by hand: the price of one, as agreed with the customer (extras included). */
+  price?: number;
+  /** Custom items: what to make, e.g. "30 red roses, white wrap". */
+  detail?: string;
+};
+
+/** The `slug` of a custom item (not in the catalogue). Product slugs can't contain ":", so it never matches one. */
+export const CUSTOM_SLUG = "custom:item";
+export const isCustomLine = (line: Pick<CartLine, "slug">) => line.slug === CUSTOM_SLUG;
+
+/** How an order that didn't come through the website reached the shop. */
+export const orderChannels = ["phone", "whatsapp", "facebook", "instagram", "other"] as const;
+export type OrderChannel = (typeof orderChannels)[number];
+export const channelLabel: Record<OrderChannel, string> = { phone: "Phone call", whatsapp: "WhatsApp", facebook: "Facebook", instagram: "Instagram", other: "Other" };
 
 /** Name, size and photo for an order line: the live product first, then the copy saved on the order. */
 export function orderLineInfo(line: OrderLine, data: ShopData) {
@@ -49,12 +67,21 @@ export type OrderStatus = 0 | 1 | 2 | 3;
 
 export type PaymentStatus = "cod" | "pending" | "paid" | "failed" | "refunded";
 
-/** Words for an order's payment, for customers and the admin. */
 /** Saved delivery addresses per customer (account page and checkout). */
 export const MAX_SAVED_ADDRESSES = 10;
 
-export function paymentStatusLabel(order: Pick<Order, "payment" | "paymentStatus" | "paymentFrom">) {
-  if (order.payment === "cod") return "Collect on delivery";
+/** Taka the customer still has to pay (an order added by hand may have an advance). */
+export function amountDue(order: Pick<Order, "total" | "paymentStatus" | "advance">) {
+  if (order.paymentStatus === "paid" || order.paymentStatus === "refunded") return 0;
+  return Math.max(0, order.total - (order.advance ?? 0));
+}
+
+/** Words for an order's payment, for customers and the admin. */
+export function paymentStatusLabel(order: Pick<Order, "payment" | "paymentStatus" | "paymentFrom" | "total" | "advance">) {
+  if (order.payment === "cod") {
+    if (order.paymentStatus === "paid") return "Paid";
+    return order.advance ? `Collect ${formatPrice(amountDue(order))} on delivery` : "Collect on delivery";
+  }
   switch (order.paymentStatus) {
     case "paid":
       return "Paid";
@@ -73,7 +100,7 @@ export function paymentStatusLabel(order: Pick<Order, "payment" | "paymentStatus
 export function publicOrderView(order: Order): Order {
   return {
     ...order,
-    lines: order.lines.map((line) => ({ ...line, message: "" })),
+    lines: order.lines.map((line) => ({ ...line, message: "", detail: undefined })),
     sender: { name: order.sender.anonymous ? "" : order.sender.name.split(" ")[0], phone: "", email: "", anonymous: order.sender.anonymous },
     recipient: { ...order.recipient, name: order.recipient.name.split(" ")[0], phone: "", address: "", landmark: "" },
     trackKey: undefined,
@@ -103,10 +130,12 @@ export type Order = {
   paymentFrom?: string;
   paymentTo?: string;
   paidAt?: string;
+  /** Orders added by hand: taka already received when only part of the total was paid. */
+  advance?: number;
   subtotal: number;
   deliveryFee: number;
   surcharge: number;
-  /** Taka taken off by a coupon (0 when none). */
+  /** Taka taken off by a coupon, or by the shop on an order added by hand (0 when none). */
   discount?: number;
   coupon?: { code: string; discount: number };
   total: number;
@@ -116,6 +145,8 @@ export type Order = {
   uid?: string;
   /** Secret that lets the browser that placed a guest order read it back. */
   trackKey?: string;
+  /** Set on orders the team added by hand: how the customer ordered. Website orders have none. */
+  channel?: OrderChannel;
   demo?: boolean;
 };
 

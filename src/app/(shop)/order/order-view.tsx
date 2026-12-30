@@ -11,7 +11,7 @@ import { findAddon, useShopData } from "@/lib/shop-data";
 import { formatDate, getSlot, relativeDayLabel } from "@/lib/delivery";
 import { useAuth } from "@/lib/auth";
 import { apiError, apiFetch } from "@/lib/firebase/fetch";
-import { lineDetail, orderLineInfo, paymentStatusLabel } from "@/lib/order-model";
+import { amountDue, lineDetail, orderLineInfo, paymentStatusLabel } from "@/lib/order-model";
 import { ordersStore, rememberOrder, type Order } from "@/lib/shop-state";
 import { useHydrated } from "@/lib/store";
 
@@ -81,7 +81,8 @@ export default function OrderView() {
   const fresh = openedAt - new Date(order.placedAt).getTime() < 60_000;
   // bKash / Nagad sent by hand: the shop checks it, there is nothing to pay here.
   const manualWallet = Boolean(order.paymentFrom);
-  const needsPayment = !manualWallet && order.payment !== "cod" && (order.paymentStatus === "pending" || order.paymentStatus === "failed");
+  // An order the shop added by hand is paid to the shop directly, not through this page.
+  const needsPayment = !manualWallet && !order.channel && order.payment !== "cod" && (order.paymentStatus === "pending" || order.paymentStatus === "failed");
 
   const payNow = async () => {
     setPaying(true);
@@ -168,6 +169,7 @@ export default function OrderView() {
                   <div className="text-xs">
                     <p className="display-font text-sm font-semibold text-ink">{line.qty} × {info.name}</p>
                     <p className="text-subtle">{lineDetail(info.size, line.addons.map((a) => findAddon(a, data)?.name ?? "Extra"))}</p>
+                    {line.detail && <p className="text-subtle">{line.detail}</p>}
                     {line.message && <p className="mt-1 italic text-muted">“{line.message}”</p>}
                   </div>
                 </li>
@@ -179,7 +181,14 @@ export default function OrderView() {
             <div className="flex justify-between gap-4"><dt className="text-muted">Payment</dt><dd className="text-ink">{paymentLabel[order.payment]} · {paymentStatusLabel(order)}</dd></div>
             <div className="flex justify-between gap-4"><dt className="text-muted">Delivery</dt><dd className="text-ink">{order.deliveryFee + order.surcharge === 0 ? "Free" : formatPrice(order.deliveryFee + order.surcharge)}</dd></div>
             {order.coupon && <div className="flex justify-between gap-4 font-semibold text-sale"><dt>Coupon {order.coupon.code}</dt><dd>−{formatPrice(order.coupon.discount)}</dd></div>}
+            {!order.coupon && Boolean(order.discount) && <div className="flex justify-between gap-4 font-semibold text-sale"><dt>Discount</dt><dd>−{formatPrice(order.discount ?? 0)}</dd></div>}
             <div className="flex justify-between gap-4 border-t border-line pt-3 font-bold"><dt className="text-ink">Total</dt><dd className="text-ink">{formatPrice(order.total)}</dd></div>
+            {Boolean(order.advance) && amountDue(order) > 0 && (
+              <>
+                <div className="flex justify-between gap-4"><dt className="text-muted">Paid in advance</dt><dd className="text-ink">−{formatPrice(order.advance ?? 0)}</dd></div>
+                <div className="flex justify-between gap-4 font-bold"><dt className="text-ink">Still to pay</dt><dd className="text-ink">{formatPrice(amountDue(order))}</dd></div>
+              </>
+            )}
           </dl>
         </section>
       </div>

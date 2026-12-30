@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { addDays, dhakaNow, formatClock, getSlot } from "@/lib/delivery";
 import { findProduct, sectionInfo, useShopData, type SectionKey } from "@/lib/shop-data";
+import { isCustomLine, orderLineInfo } from "@/lib/order-model";
 import { orderProgress, type Order } from "@/lib/shop-state";
 import { useAllOrders } from "./admin-data";
 import { Card, money, PageHeader, Stat, StatusPill } from "./ui";
@@ -25,7 +26,8 @@ export default function OverviewView() {
   const byStatus = [0, 1, 2, 3].map((status) => orders.filter((order) => orderProgress(order, now) === status).length);
 
   const sales = new Map<string, number>();
-  orders.forEach((order) => order.lines.forEach((line) => sales.set(line.slug, (sales.get(line.slug) ?? 0) + line.qty)));
+  // Custom items are one-offs, so they can't be best sellers.
+  orders.forEach((order) => order.lines.filter((line) => !isCustomLine(line)).forEach((line) => sales.set(line.slug, (sales.get(line.slug) ?? 0) + line.qty)));
   const top = [...sales.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
 
   const soldOut = data.products.filter((p) => p.soldOut);
@@ -46,17 +48,17 @@ export default function OverviewView() {
         <Card title="Recent orders" actions={<Link href="/admin/orders" className="text-xs font-bold text-rose-ink">All orders →</Link>}>
           <ul className="divide-y divide-line">
             {orders.slice(0, 6).map((order) => {
-              const product = findProduct(order.lines[0]?.slug ?? "", data);
+              const first = order.lines[0] ? orderLineInfo(order.lines[0], data) : undefined;
               return (
                 <li key={order.id}>
                   <Link href={`/admin/orders?id=${order.id}`} className="flex items-center gap-3 py-3 hover:bg-blush-soft sm:gap-4">
-                    {product ? <Image src={product.images[0]} alt="" width={44} height={52} className="h-[52px] w-11 shrink-0 rounded object-cover" /> : <span className="h-[52px] w-11 shrink-0 rounded bg-cream" />}
+                    {first?.image ? <Image src={first.image} alt="" width={44} height={52} className="h-[52px] w-11 shrink-0 rounded object-cover" /> : <span className="h-[52px] w-11 shrink-0 rounded bg-cream" />}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold text-ink">
                         {order.id} · {order.recipient.name}
                       </span>
                       <span className="block truncate text-xs text-subtle">
-                        {product?.name ?? "Removed product"} · {order.delivery.date === today ? "Today" : order.delivery.date}, {getSlot(order.delivery.slot, data.delivery)?.label}
+                        {first?.name ?? "No items"} · {order.delivery.date === today ? "Today" : order.delivery.date}, {getSlot(order.delivery.slot, data.delivery)?.label}
                       </span>
                     </span>
                     <span className="hidden text-sm font-bold text-ink sm:block">{money(order.total)}</span>

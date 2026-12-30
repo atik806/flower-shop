@@ -55,3 +55,17 @@ export async function refreshOrderMessage(orderId: string) {
     console.error("[telegram] refresh", orderId, error instanceof Error ? error.message : error);
   }
 }
+
+/** Take down the message of a deleted order. Never throws (Telegram only allows it for 48 hours). */
+export async function removeOrderMessage(orderId: string) {
+  if (!telegramEnabled()) return;
+  try {
+    const ref = adminDb().collection(TELEGRAM_MESSAGES).doc(orderId);
+    const saved = (await ref.get()).data() as { chatId?: string; messageId?: number } | undefined;
+    if (!saved?.chatId || !saved.messageId) return;
+    await ref.delete();
+    await telegram("deleteMessage", { chat_id: saved.chatId, message_id: saved.messageId });
+  } catch (error) {
+    console.error("[telegram] remove", orderId, error instanceof Error ? error.message : error);
+  }
+}
