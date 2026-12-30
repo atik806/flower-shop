@@ -84,9 +84,11 @@ is sent to Telegram, counts in the sales figures, and the customer can follow it
   A TrxID is optional and can't be used again, here or on the website.
 - The private note, the shop a custom item is bought from and who added the order are in `orderSources/{id}` (team only).
 - **Send details to customer** on the order opens WhatsApp with the order number and tracking link typed in.
-- An admin or the owner can delete an order added by hand; website orders can't be deleted.
+- **Edit order** on the order opens the same form (`/admin/orders/edit?id=PG-…`). The number, status and tracking stay the same,
+  prices stay as agreed, and the Telegram message is updated. A save is refused if someone else changed the order meanwhile (`revision`).
+- An admin or the owner can delete an order added by hand; website orders can't be edited or deleted.
 
-Code: `src/app/admin/orders/new/`, `POST /api/admin/orders`, `src/lib/manual-orders.server.ts`. These orders carry `channel`.
+Code: `src/app/admin/orders/order-form.tsx`, `POST /api/admin/orders`, `PUT /api/admin/orders/[id]`, `src/lib/manual-orders.server.ts`. These orders carry `channel`.
 
 ### Closing the shop
 

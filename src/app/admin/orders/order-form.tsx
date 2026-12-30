@@ -3,16 +3,16 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { PlusIcon, SearchIcon, TrashIcon } from "@/components/icons";
 import { deliveryFee, dhakaNow, getSlot, normalizeBdPhone, zoneForArea } from "@/lib/delivery";
-import { channelLabel, linePrice, orderChannels, type OrderChannel } from "@/lib/order-model";
-import { enabledAddons, findProduct, useShopData, type ShopData } from "@/lib/shop-data";
+import { channelLabel, isCustomLine, linePrice, orderChannels, type Order, type OrderChannel } from "@/lib/order-model";
+import { enabledAddons, findAddon, findProduct, useShopData, type ShopData } from "@/lib/shop-data";
 import { toast } from "@/lib/shop-state";
-import { knownShops, phoneForShop } from "@/lib/sourcing";
+import { knownShops, phoneForShop, type OrderSources } from "@/lib/sourcing";
 import type { ManualOrderInput } from "@/lib/validation";
-import { addManualOrder, useSourcing } from "../../admin-data";
-import { Button, Card, Field, inputClass, money, PageHeader, statusLabels, Switch } from "../../ui";
+import { addManualOrder, editManualOrder, useSourcing } from "../admin-data";
+import { Button, Card, Field, inputClass, money, PageHeader, statusLabels, Switch } from "../ui";
 
 /** One item while it's being typed. Amounts stay text until saved; `price: null` follows the shop's price. */
 type Draft = {
@@ -28,9 +28,36 @@ type Draft = {
   price: string | null;
   shop: string;
   shopPhone: string;
+  /** Set when this line is already on the order being edited. */
+  savedId?: string;
 };
 
+type Existing = { order: Order; sources: OrderSources };
+
+/** The saved lines as the form edits them. Prices are kept as agreed, whatever the shop charges now. */
+const draftsOf = ({ order, sources }: Existing): Draft[] =>
+  order.lines.map((line) => {
+    const source = sources.lines?.find((item) => item.lineId === line.id);
+    const custom = isCustomLine(line);
+    return {
+      key: line.id,
+      savedId: line.id,
+      kind: custom ? "custom" : "product",
+      slug: custom ? "" : line.slug,
+      sizeId: line.sizeId,
+      addons: line.addons,
+      name: line.name ?? "",
+      detail: line.detail ?? "",
+      message: line.message,
+      qty: String(line.qty),
+      price: String(line.price ?? 0),
+      shop: custom ? (source?.shop ?? "") : "",
+      shopPhone: custom ? (source?.phone ?? "") : "",
+    };
+  });
+
 const OTHER_AREA = "__other";
+const isOtherArea = (area: string, data: ShopData) => !zoneForArea(area, data.delivery);
 const chip = (active: boolean) =>
   `rounded-full border px-3.5 py-2 text-xs font-semibold transition ${active ? "border-rose bg-rose text-white" : "border-line text-muted hover:border-rose-ink"}`;
 
@@ -85,12 +112,16 @@ function ItemCard({ line, number, data, errors, onChange, onRemove }: { line: Dr
   const sourcing = useSourcing();
   const product = line.kind === "product" ? findProduct(line.slug, data) : undefined;
   const auto = autoPrice(line, data);
+  // Extras already on the order stay listed even if the shop has switched them off since.
+  const extras = [...enabledAddons(data), ...line.addons.filter((id) => !enabledAddons(data).some((addon) => addon.id === id)).map((id) => findAddon(id, data) ?? { id, name: "Removed extra", price: 0 })];
   const error = (field: string) => errors[`${line.key}.${field}`];
   return (
     <li className="rounded-md border border-line bg-paper p-4">
       <div className="flex items-start gap-3">
         {product ? (
           <Image src={product.images[0]} alt="" width={44} height={52} className="h-[52px] w-11 shrink-0 rounded object-cover" />
+        ) : line.kind === "product" ? (
+          <span className="h-[52px] w-11 shrink-0 rounded bg-cream" />
         ) : (
           <span className="flex h-[52px] w-11 shrink-0 items-center justify-center rounded bg-blush text-lg" aria-hidden="true">✏️</span>
         )}
@@ -124,13 +155,13 @@ function ItemCard({ line, number, data, errors, onChange, onRemove }: { line: Dr
         <Field label="How many" error={error("qty")}>
           <input type="number" inputMode="numeric" min={1} max={500} value={line.qty} onChange={(e) => onChange({ qty: e.target.value })} className={inputClass} />
         </Field>
-        <Field label="Price of one (৳)" error={error("price")} hint={line.kind === "custom" ? undefined : line.price === null ? "The shop's price. Type over it to change it." : `The shop's price is ${money(auto)}.`}>
+        <Field label="Price of one (৳)" error={error("price")} hint={!product ? undefined : line.price === null ? "The shop's price. Type over it to change it." : `The shop's price is ${money(auto)}.`}>
           <input inputMode="numeric" value={line.price ?? String(auto)} onChange={(e) => onChange({ price: e.target.value })} placeholder="2500" className={inputClass} />
         </Field>
-        {line.kind === "product" && enabledAddons(data).length > 0 && (
+        {line.kind === "product" && extras.length > 0 && (
           <div className="sm:col-span-2">
             <Group label="Extras">
-              {enabledAddons(data).map((addon) => {
+              {extras.map((addon) => {
                 const on = line.addons.includes(addon.id);
                 return (
                   <button key={addon.id} type="button" aria-pressed={on} onClick={() => onChange({ addons: on ? line.addons.filter((id) => id !== addon.id) : [...line.addons, addon.id] })} className={chip(on)}>
@@ -139,7 +170,7 @@ function ItemCard({ line, number, data, errors, onChange, onRemove }: { line: Dr
                 );
               })}
             </Group>
-            {line.price !== null && line.addons.length > 0 && <p className="mt-1.5 text-[11px] text-subtle">You typed the price yourself, so include the extras in it.</p>}
+            {line.price !== null && <p className="mt-1.5 text-[11px] text-subtle">The price above was set by hand, so it doesn&apos;t change with the extras.</p>}
           </div>
         )}
         <Field label="Card message" hint="Optional. Written on the card." className="sm:col-span-2">
@@ -169,30 +200,57 @@ function ItemCard({ line, number, data, errors, onChange, onRemove }: { line: Dr
   );
 }
 
-export default function NewOrderView() {
+/**
+ * The form for a new order. Next.js keeps a page's state after you leave it: a half-typed order is
+ * still there when you come back, but once it's saved the next visit starts with an empty form.
+ */
+export function NewOrderForm() {
+  const [round, setRound] = useState(0);
+  const savedRef = useRef(false);
+  useLayoutEffect(
+    () => () => {
+      if (!savedRef.current) return;
+      savedRef.current = false;
+      setRound((n) => n + 1);
+    },
+    [],
+  );
+  return <OrderForm key={round} onSaved={() => { savedRef.current = true; }} />;
+}
+
+/** Add an order by hand, or edit one that was (`existing`). */
+export default function OrderForm({ existing, onSaved }: { existing?: Existing; onSaved?: () => void }) {
+  const saved = existing?.order;
   const data = useShopData();
   const sourcing = useSourcing();
   const router = useRouter();
   const pageRef = useRef<HTMLDivElement>(null);
-  // The same for every try at saving this order, so a dropped connection can't save it twice.
+  // The same for every try at saving this form, so a dropped connection can't add the order twice.
   const [requestKey] = useState(() => crypto.randomUUID());
-  const [channel, setChannel] = useState<OrderChannel>("phone");
-  const [lines, setLines] = useState<Draft[]>([]);
+  const [channel, setChannel] = useState<OrderChannel>(saved?.channel ?? "phone");
+  const [lines, setLines] = useState<Draft[]>(() => (existing ? draftsOf(existing) : []));
   const [picking, setPicking] = useState(false);
-  const [sender, setSender] = useState({ name: "", phone: "", email: "", anonymous: false });
-  const [samePerson, setSamePerson] = useState(false);
-  const [recipient, setRecipient] = useState({ name: "", phone: "", area: "", address: "", landmark: "" });
-  const [otherArea, setOtherArea] = useState("");
-  const [date, setDate] = useState(() => dhakaNow().date);
-  const [slot, setSlot] = useState("");
-  const [fee, setFee] = useState<string | null>(null);
-  const [discount, setDiscount] = useState("");
-  const [payment, setPayment] = useState<ManualOrderInput["payment"]>("cod");
-  const [paid, setPaid] = useState<"none" | "part" | "full">("none");
-  const [advance, setAdvance] = useState("");
-  const [trxId, setTrxId] = useState("");
+  const [sender, setSender] = useState(saved?.sender ?? { name: "", phone: "", email: "", anonymous: false });
+  const [samePerson, setSamePerson] = useState(Boolean(saved && saved.sender.name === saved.recipient.name && saved.sender.phone === saved.recipient.phone));
+  const [recipient, setRecipient] = useState(() =>
+    saved ? { ...saved.recipient, area: zoneForArea(saved.recipient.area, data.delivery) ? saved.recipient.area : OTHER_AREA } : { name: "", phone: "", area: "", address: "", landmark: "" },
+  );
+  const [otherArea, setOtherArea] = useState(saved && isOtherArea(saved.recipient.area, data) ? saved.recipient.area : "");
+  const [date, setDate] = useState(() => saved?.delivery.date ?? dhakaNow().date);
+  const [slot, setSlot] = useState(saved?.delivery.slot ?? "");
+  const [fee, setFee] = useState<string | null>(saved ? String(saved.deliveryFee + saved.surcharge) : null);
+  const [discount, setDiscount] = useState(saved?.discount ? String(saved.discount) : "");
+  const [payment, setPayment] = useState<ManualOrderInput["payment"]>(saved && saved.payment !== "card" ? saved.payment : "cod");
+  const wasPaid = saved?.paymentStatus === "paid" || saved?.paymentStatus === "refunded";
+  const [paid, setPaid] = useState<"none" | "part" | "full">(wasPaid ? "full" : saved?.advance ? "part" : "none");
+  // While editing, "Paid in full" means this much: if the total changes after it, the form asks again.
+  const [paidTotal, setPaidTotal] = useState<number | null>(saved && wasPaid ? saved.total : null);
+  const [advance, setAdvance] = useState(saved?.advance ? String(saved.advance) : "");
+  const [trxId, setTrxId] = useState(saved?.paymentRef ?? "");
+  // The order as this form opened it; the server refuses the save if someone changed it since.
+  const [seen] = useState({ revision: saved?.revision ?? "", paymentStatus: saved?.paymentStatus ?? "" });
   const [status, setStatus] = useState(0);
-  const [note, setNote] = useState("");
+  const [note, setNote] = useState(existing?.sources.note ?? "");
   const [tried, setTried] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -204,6 +262,12 @@ export default function NewOrderView() {
   const discountAmount = discount.trim() ? taka(discount) : 0;
   const total = Math.max(0, subtotal + (feeAmount ?? 0) - (discountAmount ?? 0));
   const received = paid === "full" ? total : paid === "part" ? (taka(advance) ?? 0) : 0;
+
+  /** Before a new area or time: a charge that is just the usual one follows the change. */
+  const followFee = () => {
+    if (fee !== null && taka(fee) === autoFee) setFee(null);
+  };
+  const paidDiffers = paid === "full" && paidTotal !== null && paidTotal !== total;
 
   const patchLine = (key: string, patch: Partial<Draft>) => setLines((list) => list.map((line) => (line.key === key ? { ...line, ...patch } : line)));
   const addLine = (line: Partial<Draft>) =>
@@ -236,6 +300,12 @@ export default function NewOrderView() {
       if (!amount) e.advance = "Enter the amount received.";
       else if (amount >= total) e.advance = "That's the whole total. Choose “Paid in full”.";
     }
+    if (paidDiffers) {
+      e.paid =
+        total > (paidTotal ?? 0)
+          ? `The total is now ${money(total)}, but ${money(paidTotal ?? 0)} was paid. Choose “An advance”, or press “Paid in full” again if the rest has been paid.`
+          : `The total is now ${money(total)}, but ${money(paidTotal ?? 0)} was paid. Press “Paid in full” again once you've given back the difference.`;
+    }
     if (paid !== "none" && trxId.trim() && !/^[A-Za-z0-9]{6,20}$/.test(trxId.replace(/[\s-]/g, ""))) e.trxId = "6 to 20 letters and numbers, or leave it empty.";
     return e;
   };
@@ -250,11 +320,11 @@ export default function NewOrderView() {
     }
     setSaving(true);
     try {
-      const { id, repeated } = await addManualOrder({
+      const input: Omit<ManualOrderInput, "status"> = {
         requestKey,
         channel,
         lines: lines.map((line) => {
-          const common = { message: line.message.trim(), qty: Number(line.qty), price: unitPrice(line, data) };
+          const common = { ...(line.savedId ? { id: line.savedId } : {}), message: line.message.trim(), qty: Number(line.qty), price: unitPrice(line, data) };
           return line.kind === "product"
             ? { kind: "product" as const, slug: line.slug, sizeId: line.sizeId, addons: line.addons, ...common }
             : { kind: "custom" as const, name: line.name.trim(), detail: line.detail.trim(), shop: line.shop.trim(), shopPhone: line.shopPhone.trim(), ...common };
@@ -273,15 +343,22 @@ export default function NewOrderView() {
         payment,
         received,
         trxId: paid === "none" ? "" : trxId.trim(),
-        status,
         note: note.trim(),
-      });
+      };
+      if (saved) {
+        await editManualOrder(saved.id, { ...input, seen });
+        toast(`${saved.id} saved`, "If the customer should know, send them the new details on WhatsApp.");
+        router.push(`/admin/orders?id=${saved.id}`);
+        return;
+      }
+      const { id, repeated } = await addManualOrder({ ...input, status });
       if (repeated) toast(`${id} was already saved`, "Changes made after the first try are not in it. Check the order.");
       else toast(`Order ${id} added`, "You can send the customer their order number on WhatsApp.");
+      onSaved?.();
       router.push(`/admin/orders?id=${id}`);
     } catch (error) {
       // A dropped connection has no message for people: fetch throws a TypeError.
-      if (error instanceof TypeError) toast("No answer from the shop", "Check your internet connection and press Save again. It won't be added twice.");
+      if (error instanceof TypeError) toast("No answer from the shop", "Check your internet connection and press Save again. It won't be saved twice.");
       else toast("Order not saved", (error as Error).message);
       setSaving(false);
     }
@@ -290,9 +367,9 @@ export default function NewOrderView() {
   return (
     <div ref={pageRef}>
       <PageHeader
-        title="Add an order"
-        text="For orders that come by phone, WhatsApp, Facebook or in person. It joins the same list as website orders, and the customer can track it."
-        actions={<Link href="/admin/orders" className="tap text-xs font-bold text-rose-ink">← All orders</Link>}
+        title={saved ? `Edit ${saved.id}` : "Add an order"}
+        text={saved ? "The order number stays the same, and the customer's tracking page shows the changes." : "For orders that come by phone, WhatsApp, Facebook or in person. It joins the same list as website orders, and the customer can track it."}
+        actions={<Link href={saved ? `/admin/orders?id=${saved.id}` : "/admin/orders"} className="tap text-xs font-bold text-rose-ink">{saved ? "← Back without saving" : "← All orders"}</Link>}
       />
       <datalist id="order-shops">{knownShops(sourcing).map((shop) => <option key={shop} value={shop} />)}</datalist>
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_300px]">
@@ -366,7 +443,7 @@ export default function NewOrderView() {
                 </>
               )}
               <Field label="Area" error={errors.area}>
-                <select value={recipient.area} onChange={(e) => setRecipient({ ...recipient, area: e.target.value })} className={inputClass}>
+                <select value={recipient.area} onChange={(e) => { followFee(); setRecipient({ ...recipient, area: e.target.value }); }} className={inputClass}>
                   <option value="">Choose an area</option>
                   {data.delivery.zones.map((item) => (
                     <optgroup key={item.id} label={item.label}>
@@ -391,9 +468,12 @@ export default function NewOrderView() {
                 <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={inputClass} />
               </Field>
               <Field label="Time" error={errors.slot}>
-                <select value={slot} onChange={(e) => setSlot(e.target.value)} className={inputClass}>
+                <select value={slot} onChange={(e) => { followFee(); setSlot(e.target.value); }} className={inputClass}>
                   <option value="">Choose a time</option>
                   {data.delivery.slots.filter((item) => item.enabled).map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+                  {saved && !data.delivery.slots.some((item) => item.enabled && item.id === saved.delivery.slot) && (
+                    <option value={saved.delivery.slot}>{getSlot(saved.delivery.slot, data.delivery)?.label ?? saved.delivery.slot}</option>
+                  )}
                 </select>
               </Field>
             </div>
@@ -416,15 +496,20 @@ export default function NewOrderView() {
                 </Field>
               </div>
               <Group label="Paying by">
-                {([["cod", "Cash on delivery"], ["bkash", "bKash"], ...(data.payments.nagad ? [["nagad", "Nagad"] as const] : [])] as const).map(([value, label]) => (
+                {([["cod", "Cash on delivery"], ["bkash", "bKash"], ...(data.payments.nagad || saved?.payment === "nagad" ? [["nagad", "Nagad"] as const] : [])] as const).map(([value, label]) => (
                   <button key={value} type="button" aria-pressed={payment === value} onClick={() => setPayment(value)} className={chip(payment === value)}>
                     {label}
                   </button>
                 ))}
               </Group>
-              <Group label="Money received so far">
+              <Group label="Money received so far" error={errors.paid}>
                 {([["none", "Nothing yet"], ["part", "An advance"], ["full", "Paid in full"]] as const).map(([value, label]) => (
-                  <button key={value} type="button" aria-pressed={paid === value} onClick={() => setPaid(value)} className={chip(paid === value)}>
+                  <button key={value} type="button" aria-pressed={paid === value} onClick={() => {
+                      // What was paid before the edit is now part of the new total.
+                      if (value === "part" && paidDiffers && !advance) setAdvance(String(paidTotal));
+                      if (value === "full" && saved) setPaidTotal(total);
+                      setPaid(value);
+                    }} className={chip(paid === value)}>
                     {label}
                   </button>
                 ))}
@@ -446,11 +531,13 @@ export default function NewOrderView() {
 
           <Card title="For your team">
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Order status" hint="Change it if the order is already on its way or delivered.">
-                <select value={status} onChange={(e) => setStatus(Number(e.target.value))} className={inputClass}>
-                  {statusLabels.map((label, index) => <option key={label} value={index}>{label}</option>)}
-                </select>
-              </Field>
+              {!saved && (
+                <Field label="Order status" hint="Change it if the order is already on its way or delivered.">
+                  <select value={status} onChange={(e) => setStatus(Number(e.target.value))} className={inputClass}>
+                    {statusLabels.map((label, index) => <option key={label} value={index}>{label}</option>)}
+                  </select>
+                </Field>
+              )}
               <Field label="Private note" hint="Optional. Customers never see it." className="sm:col-span-2">
                 <textarea value={note} maxLength={1000} rows={3} onChange={(e) => setNote(e.target.value)} className={inputClass} />
               </Field>
@@ -468,7 +555,7 @@ export default function NewOrderView() {
             {received > 0 && <div className="flex justify-between font-semibold text-ink"><dt>Still to pay</dt><dd>{money(Math.max(0, total - received))}</dd></div>}
           </dl>
           <Button onClick={() => void save()} disabled={saving} className="mt-5 w-full">
-            {saving ? "Saving…" : "Save order"}
+            {saving ? "Saving…" : saved ? "Save changes" : "Save order"}
           </Button>
           {Object.keys(errors).length > 0 && !saving && <p role="alert" className="mt-3 text-xs font-semibold text-rose-ink">Some details are missing. Check the fields marked in red, then save again.</p>}
         </aside>
