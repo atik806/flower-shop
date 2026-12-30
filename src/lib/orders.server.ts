@@ -160,11 +160,11 @@ export async function previewCoupon(codeInput: string, lines: CartLine[], data: 
 // Order numbers: PG- and 8 characters from 32 easy-to-read ones (no I, O, 0, 1), about a trillion
 // possibilities, so they can't be guessed. Older orders keep their 6-digit numbers.
 const ID_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-function newOrderId() {
+export function newOrderId() {
   return `PG-${Array.from({ length: 8 }, () => ID_ALPHABET[randomInt(ID_ALPHABET.length)]).join("")}`;
 }
 /** The order number a request key always leads to, so a repeated request finds its order. */
-function orderIdFor(requestKey: string) {
+export function orderIdFor(requestKey: string) {
   return `PG-${Array.from(createHash("sha256").update(requestKey).digest().subarray(0, 8), (byte) => ID_ALPHABET[byte % ID_ALPHABET.length]).join("")}`;
 }
 export const isOrderId = (id: string) => /^PG-(\d{6}|[A-HJ-NP-Z2-9]{8})$/.test(id);
@@ -333,7 +333,7 @@ export async function getOrder(rawId: string) {
   return snap.exists ? (snap.data() as Order) : null;
 }
 
-const sameKey = (a: string, b: string | undefined) => {
+export const sameKey = (a: string, b: string | undefined) => {
   // Compare lengths in bytes: timingSafeEqual throws when they differ.
   const x = Buffer.from(a);
   const y = Buffer.from(b ?? "");

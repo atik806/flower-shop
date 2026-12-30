@@ -52,6 +52,7 @@ and writes the generated password to `admin-credentials.local.txt` (gitignored).
 | Overview | Today's orders and sales, open orders, orders by status, best sellers, sold-out and hidden products |
 | Open / close shop | Close the whole website to customers with one switch, and write what they read while it's closed (heading, message, when you open again). See "Closing the shop" below |
 | Orders | Search and filter orders, open one to see the items, card message and address, and move it through Placed → Arranging → Out for delivery → Delivered. The customer's `/order` and `/track` pages follow along. Each order shows a private **Buy from** list (items grouped by the shop you buy them from, with the shop's phone), and you can search orders by shop |
+| Orders → Add order | Type in an order that came by phone, WhatsApp, Facebook, Instagram or in person: products from the shop and/or custom items at any price. See "Orders added by hand" below |
 | Products | Add, edit, hide or mark sold out. You can change names, sizes and prices, photos (from the library or uploaded), occasions, colours, badges, star rating, number of ratings and best-seller rank. Products you added can be deleted. Each product has a private **Bought from** box (shop name, phone, note); it's required for new products, and the list can be filtered by shop or "Shop not set" |
 | Coupons | Codes customers type at checkout: percent (with optional cap) or taka off, whole basket / product types / chosen products, minimum spend, start and end dates, uses per account and in total, "signed-in customers only", "show in My coupons", and one "welcome gift" coupon every new account gets once |
 | Offers | Put products on sale: a percentage or taka amount off, for all products, product types or chosen products, with optional start and end dates and an on/off switch. The shop shows the sale price, the old price crossed out, "Save ৳…" and a tag on the product photo. The basket and checkout show the savings. A demo "Rose week" offer (20% off roses) is included |
@@ -71,6 +72,21 @@ the admin and written only through `/api/admin/sourcing` and the order API, so c
 them: they are not in the public `shop/data` document or the order document.
 
 "Reset shop settings…" in the sidebar puts every setting back to the original values (orders and coupons are kept, and a closed shop stays closed).
+
+### Orders added by hand
+
+Admin → Orders → **Add order** (everyone on the team). The order joins the same list as website orders,
+is sent to Telegram, counts in the sales figures, and the customer can follow it on `/track`.
+
+- Prices, delivery charge, discount, area and time are what the team agreed with the customer, so sold-out or
+  hidden products, past dates, any area and the time after the same-day cut-off are allowed, also while the shop is closed.
+- Money already received is saved as an advance (`advance`) or paid in full; the order shows what is still to pay.
+  A TrxID is optional and can't be used again, here or on the website.
+- The private note, the shop a custom item is bought from and who added the order are in `orderSources/{id}` (team only).
+- **Send details to customer** on the order opens WhatsApp with the order number and tracking link typed in.
+- An admin or the owner can delete an order added by hand; website orders can't be deleted.
+
+Code: `src/app/admin/orders/new/`, `POST /api/admin/orders`, `src/lib/manual-orders.server.ts`. These orders carry `channel`.
 
 ### Closing the shop
 
@@ -106,7 +122,7 @@ Adding someone gives the owner a one-time link to send them; they choose their o
   database reads. Admin saves go to `PUT /api/admin/shop`, which checks the admin claim, writes the
   document and revalidates the tag. Firestore documents are capped at 1 MiB, so uploaded photos
   (stored as data URLs) should stay few and small.
-- **Orders** are created only by `POST /api/orders`. The server re-prices the basket from its own copy
+- **Orders** are created only by `POST /api/orders` (customers) and `POST /api/admin/orders` (the team). The server re-prices the basket from its own copy
   of the shop data, checks the delivery slot, and uses the coupon inside a transaction.
   Guests read their order back with a secret `trackKey`, or on `/track` with order number + phone.
 - **Coupons** are in `coupons/{CODE}`; only the admin and the server can read them. Per-account use is

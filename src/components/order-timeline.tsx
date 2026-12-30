@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { CheckIcon } from "@/components/icons";
+import { formatPrice } from "@/lib/addons";
+import { amountDue } from "@/lib/order-model";
 import { orderProgress, orderSteps, type Order } from "@/lib/shop-state";
 
 /** The first step's line depends on how (and whether) the order has been paid. */
 function receivedLine(order: Order) {
-  if (order.payment === "cod") return "We've received your order. You'll pay our rider in cash on delivery.";
   if (order.paymentStatus === "paid") return "We've received your order and payment.";
+  if (order.payment === "cod") return `We've received your order. You'll pay our rider ${order.advance ? `the remaining ${formatPrice(amountDue(order))} ` : ""}in cash on delivery.`;
   return "We've received your order. We'll start on it once the payment goes through.";
 }
 

@@ -4,7 +4,7 @@ import { z } from "zod";
 import { paletteIds, snowAmounts } from "@/lib/theme";
 import { colours, occasions, productTypes } from "@/lib/catalog";
 import { normalizeBdPhone } from "@/lib/delivery";
-import { MAX_SAVED_ADDRESSES } from "@/lib/order-model";
+import { MAX_SAVED_ADDRESSES, orderChannels } from "@/lib/order-model";
 import { defaultShopData } from "@/lib/shop-model";
 import { siteContentShape } from "@/lib/site-content";
 import { contactTopics } from "@/lib/messages";
@@ -66,6 +66,48 @@ export const orderInputSchema = z.object({
   /** Made by the checkout and repeated when the same order is sent again after a dropped connection. */
   requestKey: z.uuid().optional(),
 });
+
+/** An order the team types in (phone call, WhatsApp…). Prices are what they agreed with the customer. */
+export const manualOrderSchema = z
+  .object({
+    requestKey: z.uuid(),
+    channel: z.enum(orderChannels),
+    lines: z
+      .array(
+        z.discriminatedUnion("kind", [
+          z.object({ kind: z.literal("product"), slug, sizeId: text(20), addons: z.array(text(40)).max(10), message: text(300).trim(), qty: z.number().int().min(1).max(500), price: money }).strict(),
+          z
+            .object({
+              kind: z.literal("custom"),
+              name: text(100).trim().min(1),
+              detail: text(500).trim(),
+              message: text(300).trim(),
+              qty: z.number().int().min(1).max(500),
+              price: money,
+              /** Private: the shop the item is bought from. */
+              shop: text(80).trim(),
+              shopPhone: text(30).trim(),
+            })
+            .strict(),
+        ]),
+      )
+      .min(1)
+      .max(30),
+    sender: z.object({ name: text(80).trim(), phone: text(20), email: text(120).trim().toLowerCase(), anonymous: z.boolean() }).strict(),
+    recipient: z.object({ name: text(80).trim(), phone: text(20), area: text(60).trim(), address: text(300).trim(), landmark: text(120).trim() }).strict(),
+    delivery: z.object({ date: isoDate, slot: text(64) }).strict(),
+    deliveryFee: money,
+    discount: money,
+    payment: z.enum(["cod", "bkash", "nagad"]),
+    /** Taka already received. */
+    received: money,
+    trxId: text(30),
+    status: z.number().int().min(0).max(3),
+    /** Private: only the team sees it. */
+    note: text(1000).trim(),
+  })
+  .strict();
+export type ManualOrderInput = z.infer<typeof manualOrderSchema>;
 
 export const couponValidateSchema = z.object({
   code: text(30).min(1),

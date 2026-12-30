@@ -1,17 +1,20 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Dialog } from "@/components/dialog";
-import { CheckIcon, CloseIcon, SearchIcon } from "@/components/icons";
+import { CheckIcon, CloseIcon, PlusIcon, SearchIcon, WhatsAppIcon } from "@/components/icons";
+import { whatsappLink } from "@/lib/contact-links";
 import { addDays, dhakaNow, formatDate, getSlot } from "@/lib/delivery";
 import { findAddon, useShopData } from "@/lib/shop-data";
 import { orderProgress, toast, type Order, type OrderStatus } from "@/lib/shop-state";
-import { lineDetail, orderLineInfo, paymentStatusLabel } from "@/lib/order-model";
+import { amountDue, channelLabel, isCustomLine, lineDetail, orderLineInfo, paymentStatusLabel } from "@/lib/order-model";
 import { groupByShop, NO_SHOP, type OrderLineSource, type OrderSources, type Sourcing } from "@/lib/sourcing";
-import { updatePaymentStatus, updateOrderStatus, useAllOrders, useOrderSources, useSourcing } from "../admin-data";
-import { Card, inputClass, money, PageHeader, statusLabels, StatusPill } from "../ui";
+import { deleteManualOrder, updatePaymentStatus, updateOrderStatus, useAllOrders, useOrderSources, useSourcing } from "../admin-data";
+import { useCan } from "../team-role";
+import { Button, Card, inputClass, money, PageHeader, statusLabels, StatusPill } from "../ui";
 
 /**
  * Where to buy each line of an order: the shop saved on the order when it was placed, or (older
@@ -58,13 +61,13 @@ function BuyFrom({ sources }: { sources: ReturnType<typeof lineSources> }) {
               <ul className="mt-1.5 space-y-1 text-xs text-muted">
                 {lines.map((line) => (
                   <li key={line.lineId}>
-                    {line.qty} × {line.name} ({line.size})
+                    {line.qty} × {line.name}{line.size && ` (${line.size})`}
                     {line.note && <span className="text-subtle"> · {line.note}</span>}
                     {line.current && <span className="text-subtle"> · current shop (none saved on this order)</span>}
                   </li>
                 ))}
               </ul>
-              {missing && <p className="mt-1.5 text-[11px] text-rose-ink">Set the shop on the product (Products → Edit → Bought from).</p>}
+              {missing && lines.some((line) => !isCustomLine(line)) && <p className="mt-1.5 text-[11px] text-rose-ink">Set the shop on the product (Products → Edit → Bought from).</p>}
             </li>
           );
         })}
@@ -75,12 +78,59 @@ function BuyFrom({ sources }: { sources: ReturnType<typeof lineSources> }) {
 
 const paymentLabel: Record<Order["payment"], string> = { bkash: "bKash", nagad: "Nagad", card: "Card", cod: "Cash on delivery" };
 
+/** The order in a WhatsApp message to the customer, with how to track it. */
+function confirmationText(order: Order, data: ReturnType<typeof useShopData>) {
+  const due = amountDue(order);
+  const slot = getSlot(order.delivery.slot, data.delivery)?.label;
+  return [
+    `Hello ${order.sender.name}, thank you for ordering from Phool Ghor. Your order number is ${order.id}.`,
+    order.lines.map((line) => `• ${line.qty} × ${orderLineInfo(line, data).name}`).join("\n"),
+    `Delivery: ${formatDate(order.delivery.date, "long")}${slot ? `, ${slot}` : ""}\nTo: ${order.recipient.name}, ${order.recipient.area}`,
+    `Total: ${money(order.total)}${due === 0 ? " (paid)" : order.advance ? ` (${money(order.advance)} received, ${money(due)} still to pay)` : ""}`,
+    `Track your order with this number and your mobile: ${window.location.origin}/track`,
+  ].join("\n\n");
+}
+
+/** Delete an order added by hand (a mistake or a test), after a second press. */
+function DeleteOrder({ id, onDeleted }: { id: string; onDeleted: () => void }) {
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const remove = async () => {
+    setBusy(true);
+    try {
+      await deleteManualOrder(id);
+      toast(`${id} deleted`);
+      onDeleted();
+    } catch (error) {
+      toast("Couldn't delete the order", (error as Error).message);
+      setBusy(false);
+    }
+  };
+  if (!asking) {
+    return (
+      <button type="button" onClick={() => setAsking(true)} className="text-xs font-semibold text-subtle hover:text-rose-ink">
+        Delete this order…
+      </button>
+    );
+  }
+  return (
+    <div className="rounded-md border border-rose/40 bg-blush-soft p-4">
+      <p className="text-sm text-ink">Delete {id}? It also leaves your sales figures, and the customer can no longer track it. This can&apos;t be undone.</p>
+      <div className="mt-3 flex gap-2">
+        <Button variant="danger" disabled={busy} onClick={() => void remove()}>{busy ? "Deleting…" : "Delete order"}</Button>
+        <Button variant="ghost" disabled={busy} onClick={() => setAsking(false)}>Keep it</Button>
+      </div>
+    </div>
+  );
+}
+
 function OrderDetail({ order, now, onClose }: { order: Order; now: number; onClose: () => void }) {
   const data = useShopData();
   const sourcing = useSourcing();
   const orderSources = useOrderSources();
   const sources = lineSources(order, orderSources[order.id], sourcing, data);
-  const paymentRisk = orderSources[order.id]?.paymentRisk;
+  const { paymentRisk, note, addedBy } = orderSources[order.id] ?? {};
+  const canDelete = useCan("admin") && Boolean(order.channel);
   const status = orderProgress(order, now);
   const setStatus = (next: OrderStatus) => {
     updateOrderStatus(order.id, next).then(
@@ -105,9 +155,9 @@ function OrderDetail({ order, now, onClose }: { order: Order; now: number; onClo
     <div className="flex h-full flex-col">
       <div className="flex items-start justify-between gap-3 border-b border-line px-6 py-5">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-rose-ink">{order.uid ? "Signed-in customer" : "Guest order"}</p>
+          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-rose-ink">{order.channel ? `Added by hand · ${channelLabel[order.channel]}` : order.uid ? "Signed-in customer" : "Guest order"}</p>
           <h2 className="display-font mt-1 text-2xl font-bold text-ink">{order.id}</h2>
-          <p className="mt-1 text-xs text-subtle">Placed {new Date(order.placedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" })}</p>
+          <p className="mt-1 text-xs text-subtle">Placed {new Date(order.placedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" })}{addedBy && ` by ${addedBy}`}</p>
         </div>
         <button type="button" onClick={onClose} aria-label="Close order" className="rounded-full p-2 text-muted hover:bg-blush">
           <CloseIcon />
@@ -139,7 +189,19 @@ function OrderDetail({ order, now, onClose }: { order: Order; now: number; onClo
               Mark as {statusLabels[status + 1].toLowerCase()}
             </button>
           )}
+          {order.channel && (
+            <a href={whatsappLink(order.sender.phone, confirmationText(order, data))} target="_blank" rel="noopener noreferrer" className="press mt-3 flex w-full items-center justify-center gap-2 rounded-md border border-line-strong py-3 text-xs font-bold uppercase tracking-[0.1em] text-ink hover:border-rose-ink">
+              <WhatsAppIcon size={16} /> Send details to customer
+            </a>
+          )}
         </section>
+
+        {note && (
+          <section>
+            <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Note · private</h3>
+            <p className="mt-2 whitespace-pre-line rounded-md bg-cream p-3 text-sm text-ink">{note}</p>
+          </section>
+        )}
 
         <section>
           <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Items</h3>
@@ -156,6 +218,8 @@ function OrderDetail({ order, now, onClose }: { order: Order; now: number; onClo
                     <p className="text-xs text-subtle">
                       {lineDetail(info.size, line.addons.map((id) => findAddon(id, data)?.name ?? id))}
                     </p>
+                    {line.detail && <p className="mt-1 whitespace-pre-line text-xs text-muted">{line.detail}</p>}
+                    {line.price !== undefined && <p className="mt-1 text-xs text-subtle">{money(line.price)} each</p>}
                     {line.message && <p className="mt-1.5 rounded bg-blush-soft px-2.5 py-1.5 text-xs italic text-muted">Card: “{line.message}”</p>}
                   </div>
                 </li>
@@ -195,12 +259,19 @@ function OrderDetail({ order, now, onClose }: { order: Order; now: number; onClo
             <div className="flex justify-between"><dt className="text-muted">Subtotal</dt><dd className="text-ink">{money(order.subtotal)}</dd></div>
             <div className="flex justify-between"><dt className="text-muted">Delivery</dt><dd className="text-ink">{order.deliveryFee + order.surcharge === 0 ? "Free" : money(order.deliveryFee + order.surcharge)}</dd></div>
             {order.coupon && <div className="flex justify-between font-semibold text-sale"><dt>Coupon {order.coupon.code}</dt><dd>−{money(order.coupon.discount)}</dd></div>}
+            {!order.coupon && Boolean(order.discount) && <div className="flex justify-between font-semibold text-sale"><dt>Discount</dt><dd>−{money(order.discount ?? 0)}</dd></div>}
             <div className="flex justify-between border-t border-line pt-2 font-bold"><dt className="text-ink">Total</dt><dd className="text-ink">{money(order.total)}</dd></div>
+            {Boolean(order.advance) && amountDue(order) > 0 && (
+              <>
+                <div className="flex justify-between"><dt className="text-muted">Advance received</dt><dd className="text-ink">−{money(order.advance ?? 0)}</dd></div>
+                <div className="flex justify-between font-bold"><dt className="text-rose-ink">Still to pay</dt><dd className="text-rose-ink">{money(amountDue(order))}</dd></div>
+              </>
+            )}
             <div className="flex justify-between pt-1"><dt className="text-muted">Payment</dt><dd className={unpaidOnline ? "font-semibold text-rose-ink" : "text-ink"}>{paymentLabel[order.payment]} ({paymentStatusLabel(order).toLowerCase()})</dd></div>
             {paymentRisk && (
               <p className="rounded-md bg-blush-soft px-3 py-2 text-xs font-semibold text-rose-ink">⚠ Risky payment: {paymentRisk}. Call the customer to confirm before sending.</p>
             )}
-            {order.paymentRef && <div className="flex justify-between"><dt className="text-muted">{order.paymentFrom ? "TrxID" : "Payment ref"}</dt><dd className="font-mono text-xs font-semibold text-ink">{order.paymentRef}</dd></div>}
+            {order.paymentRef && <div className="flex justify-between"><dt className="text-muted">{order.paymentFrom || order.channel ? "TrxID" : "Payment ref"}</dt><dd className="font-mono text-xs font-semibold text-ink">{order.paymentRef}</dd></div>}
             {order.paymentFrom && <div className="flex justify-between"><dt className="text-muted">Sent from</dt><dd className="font-mono text-xs text-ink">{order.paymentFrom}</dd></div>}
             {order.paymentTo && <div className="flex justify-between"><dt className="text-muted">Sent to</dt><dd className="font-mono text-xs text-ink">{order.paymentTo}</dd></div>}
           </dl>
@@ -210,6 +281,8 @@ function OrderDetail({ order, now, onClose }: { order: Order; now: number; onClo
                 <p className="text-xs text-muted">
                   Open {paymentLabel[order.payment]} ({order.paymentTo}) and look for {money(order.total)} from {order.paymentFrom} with TrxID <span className="font-mono font-semibold text-ink">{order.paymentRef}</span>. Don&apos;t send the order out until it&apos;s there.
                 </p>
+              ) : order.channel ? (
+                <p className="text-xs text-muted">Waiting for {money(amountDue(order))} by {paymentLabel[order.payment]}. Mark it as paid when the money arrives.</p>
               ) : (
                 <p className="text-xs text-muted">Not paid online yet. Don&apos;t send it out until the payment is confirmed. If the customer paid you another way, record it here.</p>
               )}
@@ -226,6 +299,8 @@ function OrderDetail({ order, now, onClose }: { order: Order; now: number; onClo
             </div>
           )}
         </section>
+
+        {canDelete && <DeleteOrder key={order.id} id={order.id} onDeleted={onClose} />}
       </div>
     </div>
   );
@@ -265,7 +340,15 @@ export default function OrdersView() {
 
   return (
     <>
-      <PageHeader title="Orders" text="Open an order to see the card message and address, and to move it along. The customer's tracking page updates as you go." />
+      <PageHeader
+        title="Orders"
+        text="Open an order to see the card message and address, and to move it along. The customer's tracking page updates as you go."
+        actions={
+          <Link href="/admin/orders/new" className="press inline-flex items-center gap-2 rounded-md bg-rose px-4 py-2.5 text-xs font-bold uppercase tracking-[0.1em] text-white transition hover:bg-rose-dark">
+            <PlusIcon size={14} /> Add order
+          </Link>
+        }
+      />
       <Card className="!p-0">
         <div className="flex flex-wrap items-center gap-3 border-b border-line p-4">
           <label className="relative min-w-[220px] flex-1">
@@ -306,6 +389,7 @@ export default function OrdersView() {
                     <span className="text-sm font-bold text-ink">
                       {order.id}
                       {order.demo && <span className="ml-1.5 align-middle text-[9px] font-bold uppercase tracking-wider text-subtle">sample</span>}
+                      {order.channel && <span className="mt-0.5 block text-[11px] font-semibold text-sage-ink">{channelLabel[order.channel]}</span>}
                     </span>
                     <span className="hidden min-w-0 md:block">
                       <span className="block truncate text-sm text-ink">{first?.name ?? "No items"}{items > 1 && ` +${items - 1}`}</span>
